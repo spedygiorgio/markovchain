@@ -1,3 +1,6 @@
+#' @include classesAndMethods.R
+NULL
+
 # In plain words: aggregateStates() reduces a chain with many states to a chain with only k
 # 'macro-states', grouping together states that behave similarly, while losing as little
 # information as possible. The reading guide for the code below:

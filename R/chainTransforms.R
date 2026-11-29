@@ -1,3 +1,6 @@
+#' @include classesAndMethods.R
+NULL
+
 #' Build a lazy version of a Markov chain
 #'
 #' Constructs the "lazy" chain associated with a \code{markovchain} object:

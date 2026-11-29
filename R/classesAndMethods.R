@@ -1422,7 +1422,9 @@ setMethod("predict", "markovchainList",
 
 #sort method for markovchain objects
 
-setGeneric("sort", function(x, decreasing=FALSE, ...) standardGeneric("sort"))
+suppressMessages(
+  setGeneric("sort", function(x, decreasing=FALSE, ...) standardGeneric("sort"))
+)
 
 # sort(): reorders the states alphabetically (rows and columns together).
 setMethod("sort", signature(x="markovchain"), function(x, decreasing = FALSE) {

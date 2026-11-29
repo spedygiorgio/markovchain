@@ -17,10 +17,12 @@ Sorry for the short interval since the last release. This update:
   p-values of `method = "simulation"` for chains that are not reversible, are;
 * collates the R sources explicitly, so that the S4 methods on the class
   `markovchain` are defined after the class and no message is printed while the
-  package is loaded.
+  package is loaded;
+* exports the method `sort()` for `markovchain` objects, which was documented
+  but could only be called as `markovchain:::sort()`.
 
-No exported function, signature or default has changed. The changes are listed
-in NEWS.md.
+No existing exported function, signature or default has changed. The changes
+are listed in NEWS.md.
 
 ## Test environments
 

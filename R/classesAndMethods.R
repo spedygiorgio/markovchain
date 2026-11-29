@@ -1422,9 +1422,10 @@ setMethod("predict", "markovchainList",
 
 #sort method for markovchain objects
 
-suppressMessages(
-  setGeneric("sort", function(x, decreasing=FALSE, ...) standardGeneric("sort"))
-)
+# The generic is derived from base::sort (same formals), as for dim() or t(), so that attaching the
+# package does not report sort() as masking base::sort.
+#' @exportMethod sort
+suppressMessages(setGeneric("sort"))
 
 # sort(): reorders the states alphabetically (rows and columns together).
 setMethod("sort", signature(x="markovchain"), function(x, decreasing = FALSE) {

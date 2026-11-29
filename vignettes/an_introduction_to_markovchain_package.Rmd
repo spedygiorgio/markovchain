@@ -434,7 +434,7 @@ name(mcWeather)
 The states, and the transition matrix accordingly, can be sorted alphabetically:
 
 ```{r sortMethod}
-markovchain:::sort(mcWeather)
+sort(mcWeather)
 ```
 
 Transition probabilities can be accessed directly through the `transitionProbability` method and the `"["` method.

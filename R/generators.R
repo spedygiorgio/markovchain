@@ -120,6 +120,111 @@ birthDeath <- function(p, q, states = NULL) {
       name = "Birth-Death Chain")
 }
 
+#' Build a continuous time birth-death Markov chain
+#'
+#' Constructs a [`ctmc`][ctmc-class] object for a birth-death process in
+#' continuous time: a chain on the states \eqn{0, 1, \ldots, n-1} (for
+#' example the number of customers in a queue, of infected people or of
+#' machines under repair) that, from state \eqn{k}, can only jump to
+#' \eqn{k+1} (a "birth", at rate \eqn{\lambda_k}) or to \eqn{k-1} (a
+#' "death", at rate \eqn{\mu_k}). It is the continuous time counterpart of
+#' [birthDeath()], with rates instead of probabilities.
+#'
+#' @param lambda A numeric vector of length \eqn{n-1} of non-negative birth
+#'   rates: `lambda[k]` is the rate of the jump from the `k`-th state to the
+#'   next one (from \eqn{k-1} to \eqn{k} with the default names).
+#' @param mu A numeric vector of non-negative death rates, the same length as
+#'   `lambda`: `mu[k]` is the rate of the jump from the `(k + 1)`-th state
+#'   back to the `k`-th one (from \eqn{k} to \eqn{k-1} with the default
+#'   names).
+#' @param states An optional character vector of \eqn{n} = `length(lambda) + 1`
+#'   unique state names. Defaults to `as.character(0:(n - 1))`, the size of
+#'   the population.
+#' @param name Name of the chain.
+#'
+#' @details The generator is tridiagonal: \eqn{Q_{k,k+1} = \lambda_k},
+#'   \eqn{Q_{k+1,k} = \mu_k} and each diagonal entry is minus the sum of the
+#'   other entries of its row. As for [birthDeath()], `lambda` and `mu` have
+#'   one element per pair of adjacent states, so there is no birth rate for
+#'   the last state nor death rate for the first one to be ignored.
+#'
+#'   When all the rates are positive the chain is irreducible and its
+#'   stationary distribution follows from the detailed balance equations,
+#'   \deqn{\pi_{k+1} = \pi_k \frac{\lambda_k}{\mu_k};}{pi[k+1] = pi[k] lambda[k] / mu[k];}
+#'   [steadyStates()] uses this closed form, computed on the log scale, for
+#'   every `ctmc` whose generator is that of an irreducible birth-death
+#'   process, whether it was built by this function or not. This is exact up
+#'   to rounding error and takes a linear time, where the general method
+#'   computes the eigenvectors of a dense matrix.
+#'
+#'   Common queueing and population models are birth-death processes (with
+#'   \eqn{K} the largest population and states \eqn{0, \ldots, K}):
+#'   \itemize{
+#'     \item M/M/c/K queue, arrivals at rate \eqn{\lambda} and \eqn{c}
+#'       servers of rate \eqn{\mu}: `lambda = rep(lambda, K)`,
+#'       `mu = pmin(1:K, c) * mu`;
+#'     \item finite source (machine repair) model, \eqn{K} machines failing
+#'       at rate \eqn{\lambda} each and \eqn{c} repairers:
+#'       `lambda = (K:1) * lambda`, `mu = pmin(1:K, c) * mu`;
+#'     \item M/M/\eqn{\infty} queue truncated at \eqn{K}:
+#'       `lambda = rep(lambda, K)`, `mu = (1:K) * mu`.
+#'   }
+#'
+#' @return A [`ctmc`][ctmc-class] object on \eqn{n} states, stored by rows.
+#'
+#' @references Kulkarni, V. G. (2011). Introduction to Modeling and Analysis
+#'   of Stochastic Systems, 2nd ed. Springer. Chapter 7.
+#'
+#'   Gross, D., Shortle, J. F., Thompson, J. M. and Harris, C. M. (2008).
+#'   Fundamentals of Queueing Theory, 4th ed. Wiley.
+#'
+#' @author Mauricio Ricardo Delgado Quintero
+#' @seealso [birthDeath()] for the discrete time version, [steadyStates()],
+#'   [ctmc-class]
+#'
+#' @examples
+#' # M/M/3/10 queue: arrivals at rate 2, three servers of rate 1
+#' queue <- birthDeathCTMC(lambda = rep(2, 10), mu = pmin(1:10, 3) * 1)
+#' pi <- steadyStates(queue)
+#' pi
+#' # mean number in the system and probability that an arrival is lost
+#' sum(pi * 0:10)
+#' pi[, "10"]
+#'
+#' # Five machines failing at rate 0.1 each, two repairers of rate 0.5
+#' repair <- birthDeathCTMC(lambda = (5:1) * 0.1, mu = pmin(1:5, 2) * 0.5)
+#' steadyStates(repair)
+#' @export
+birthDeathCTMC <- function(lambda, mu, states = NULL, name = "Birth-death CTMC") {
+  if (!is.numeric(lambda) || length(lambda) < 1L || anyNA(lambda) ||
+      any(!is.finite(lambda)) || any(lambda < 0)) {
+    stop("lambda must be a non-empty numeric vector of finite non-negative rates.")
+  }
+  if (!is.numeric(mu) || length(mu) != length(lambda) || anyNA(mu) ||
+      any(!is.finite(mu)) || any(mu < 0)) {
+    stop("mu must be a numeric vector of finite non-negative rates, the same length as lambda.")
+  }
+  n <- length(lambda) + 1L
+  if (is.null(states)) {
+    states <- as.character(seq_len(n) - 1L)
+  } else if (!is.character(states) || length(states) != n || anyNA(states) ||
+             anyDuplicated(states)) {
+    stop("states, if supplied, must be a character vector of ", n,
+         " unique, non-missing names.")
+  }
+  if (!is.character(name) || length(name) != 1L) {
+    stop("name must be a single character string.")
+  }
+
+  # Tridiagonal generator: births above the diagonal, deaths below, rows summing to zero.
+  Q <- matrix(0, n, n, dimnames = list(states, states))
+  Q[cbind(1:(n - 1), 2:n)] <- lambda
+  Q[cbind(2:n, 1:(n - 1))] <- mu
+  diag(Q) <- -rowSums(Q)
+
+  new("ctmc", states = states, byrow = TRUE, generator = Q, name = name)
+}
+
 #' Build a gambler's ruin Markov chain
 #'
 #' Constructs the classic gambler's ruin chain: a gambler with a fortune

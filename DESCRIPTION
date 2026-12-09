@@ -17,7 +17,7 @@ Authors@R: c(
     person("Shreyash", "Maheshwari", email = "coolshreysh1000@gmail.com", role = "ctb"),
     person("Reinhold", "Koch", role = "ctb"),
     person("Chen-Yang", "Su", email = "cysu@stanford.edu", role = "ctb", comment = c(ORCID = "0000-0001-6071-4660")),
-    person("Mauricio Ricardo", "Delgado Quintero", role = "ctb")
+    person("Mauricio Ricardo", "Delgado Quintero", role = "ctb", comment = c(ORCID = "0009-0008-0156-0057"))
   )
 Maintainer: Giorgio Alfredo Spedicato <spedicato_giorgio@yahoo.it>
 Description: Functions and S4 classes to create, manage and analyse discrete

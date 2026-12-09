@@ -248,3 +248,50 @@ test_that("a non-homogeneous cost minimization reproduces an independent course 
   expect_equal(as.vector(table(factor(sol$policy, levels = colnames(R)))),
                c(180, 624, 4, 1352, 0))
 })
+
+test_that("states are matched by name, not by position (regression)", {
+  # Example from the review of the pull request: action y takes every state to
+  # "b", but its markovchain lists the states in the order (b, a).
+  P1 <- new("markovchain", states = c("a", "b"), transitionMatrix = diag(2))
+  P2 <- new("markovchain", states = c("b", "a"),
+            transitionMatrix = matrix(c(1, 0, 1, 0), 2, byrow = TRUE))
+  r <- matrix(0, 2, 2, dimnames = list(NULL, c("x", "y")))
+  sol <- finiteHorizonMDP(list(x = P1, y = P2), r, horizon = 1,
+                          terminalValue = c(a = 0, b = 10))
+  expect_equal(sol$value[, 1], c(a = 10, b = 10))
+  expect_equal(sol$policy[, 1], c(a = "y", b = "x"))
+
+  # terminalValue and the rows of rewards in another order are reordered too
+  sol2 <- finiteHorizonMDP(list(x = P1, y = P2),
+                           matrix(c(1, 2, 0, 0), 2, dimnames = list(c("b", "a"), c("x", "y"))),
+                           horizon = 1, terminalValue = c(b = 10, a = 0))
+  expect_equal(sol2$value[, 1], c(a = 10, b = 11))
+  expect_equal(sol2$value[, 2], c(a = 0, b = 10))
+
+  # the same problem with named matrices in another order, homogeneous over 3 epochs,
+  # agrees with the one with all the matrices in the same order
+  set.seed(5)
+  rnd <- function() prop.table(matrix(runif(9), 3), 1)
+  st <- c("lo", "mid", "hi")
+  A <- rnd(); B <- rnd(); dimnames(A) <- dimnames(B) <- list(st, st)
+  R <- matrix(runif(6), 3, dimnames = list(st, c("A", "B")))
+  ref <- finiteHorizonMDP(list(A = A, B = B), R, horizon = 3, terminalValue = c(1, 2, 3))
+  perm <- c("hi", "lo", "mid")
+  alt <- finiteHorizonMDP(list(A = A, B = B[perm, perm]), R[perm, ], horizon = 3,
+                          terminalValue = c(lo = 1, mid = 2, hi = 3)[perm])
+  expect_equal(alt, ref)
+
+  # different epochs may also list the states in different orders
+  epochs <- list(list(A = A, B = B), list(A = A[perm, perm], B = B[rev(st), rev(st)]))
+  expect_equal(finiteHorizonMDP(epochs, R, terminalValue = 1:3)$value,
+               finiteHorizonMDP(list(list(A = A, B = B), list(A = A, B = B)), R,
+                                terminalValue = 1:3)$value)
+
+  # names that are not the same set of states are an error
+  C <- B; dimnames(C) <- list(c("lo", "mid", "top"), c("lo", "mid", "top"))
+  expect_error(finiteHorizonMDP(list(A = A, B = C), R, horizon = 1), "not those of the first action")
+  expect_error(finiteHorizonMDP(list(A = A, B = B), R, horizon = 1,
+                                terminalValue = c(lo = 1, mid = 2, top = 3)), "terminalValue")
+  R2 <- R; rownames(R2) <- c("lo", "mid", "top")
+  expect_error(finiteHorizonMDP(list(A = A, B = B), R2, horizon = 1), "rows of the rewards")
+})

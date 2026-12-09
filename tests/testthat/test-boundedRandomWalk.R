@@ -84,3 +84,7 @@ test_that("boundedRandomWalk rejects invalid input", {
   expect_error(boundedRandomWalk(function(k) 1 - pnorm(k), 0, 3), "distribution function")
   expect_error(boundedRandomWalk(inc, 0, 3, states = c("a", "b")), "states")
 })
+
+test_that("boundedRandomWalk checks the name", {
+  expect_error(boundedRandomWalk(c("-1" = 0.5, "1" = 0.5), 0, 3, name = 1), "name")
+})

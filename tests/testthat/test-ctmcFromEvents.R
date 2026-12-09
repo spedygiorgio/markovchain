@@ -129,3 +129,10 @@ test_that("ctmcFromEvents rejects invalid input", {
   expect_error(ctmcFromEvents(sp, ok, sep = ""), "sep")
   expect_error(ctmcFromEvents(sp, ok, outside = "wrap"), "should be one of")
 })
+
+test_that("ctmcFromEvents checks the name", {
+  sp <- data.frame(x = 0:2)
+  ok <- list(up = list(change = 1, rate = function(s) if (s[["x"]] < 2) 1 else 0))
+  expect_error(ctmcFromEvents(sp, ok, name = 1), "name")
+  expect_error(ctmcFromEvents(sp, ok, name = c("a", "b")), "name")
+})

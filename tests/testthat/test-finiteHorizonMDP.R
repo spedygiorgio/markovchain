@@ -295,3 +295,23 @@ test_that("states are matched by name, not by position (regression)", {
   R2 <- R; rownames(R2) <- c("lo", "mid", "top")
   expect_error(finiteHorizonMDP(list(A = A, B = B), R2, horizon = 1), "rows of the rewards")
 })
+
+test_that("finiteHorizonMDP covers the remaining input forms and checks", {
+  P <- list(a = diag(2), b = matrix(0.5, 2, 2))
+  R <- cbind(a = c(1, 2), b = c(0, 0))
+  # horizon taken from a list of rewards when the transitions are homogeneous
+  sol <- finiteHorizonMDP(P, list(R, R, R))
+  expect_equal(sol$horizon, 3)
+  expect_equal(sol$value, finiteHorizonMDP(P, R, horizon = 3)$value)
+  expect_error(finiteHorizonMDP(P, list(R, R), horizon = 3), "'rewards' must have one element per epoch")
+  expect_error(finiteHorizonMDP(list(a = matrix(0.5, 2, 3), b = diag(2)), R, horizon = 1),
+               "square matrices")
+  # the states may be named by the column names only
+  Pc <- lapply(P, function(m) { colnames(m) <- c("x", "y"); m })
+  expect_equal(rownames(finiteHorizonMDP(Pc, R, horizon = 1)$value), c("x", "y"))
+  Pd <- lapply(P, function(m) { dimnames(m) <- list(c("x", "x"), c("x", "x")); m })
+  expect_error(finiteHorizonMDP(Pd, R, horizon = 1), "unique names")
+  expect_error(finiteHorizonMDP(function(t) if (t == 1) P else list(a = diag(3), b = diag(3)),
+                                R, horizon = 2), "must all have 2 states")
+  expect_error(finiteHorizonMDP(P, cbind(R, c = 0), horizon = 1), "must be a 2 x 2 matrix")
+})

@@ -164,7 +164,9 @@ setValidity("ctmc",
     return(NULL)
   }
   # The eigenvector must be real (the stationary vector of a stochastic matrix is);
-  # a row when the chain is stored by rows, a column otherwise.
+  # a row when the chain is stored by rows, a column otherwise. eigen() of a
+  # non-symmetric matrix returns complex vectors, so the (zero) imaginary part is
+  # dropped once checked.
   if (transpose)
   {
     eigenTake <- as.matrix(t(eigenResults$vectors[,onesIndex])) 
@@ -172,14 +174,14 @@ setValidity("ctmc",
       warning("Eigenvector corresponding to largest eigenvalue has a non-zero imaginary part - the embedded Markov Chain must be irreducible, recurrent")
       return(NULL)
     }
-    out <- eigenTake
+    out <- Re(eigenTake)
   } else {
     eigenTake <- as.matrix(eigenResults$vectors[,onesIndex]) 
     if(colSums(Im(eigenTake)) != 0){
       warning("Eigenvector corresponding to largest eigenvalue has a non-zero imaginary part - the embedded Markov Chain must be irreducible, recurrent")
       return(NULL)
     }
-    out <- eigenTake
+    out <- Re(eigenTake)
   }
   return(out)
 }

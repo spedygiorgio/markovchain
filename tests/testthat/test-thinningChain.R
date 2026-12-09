@@ -79,3 +79,7 @@ test_that("thinningChain rejects invalid input", {
   expect_error(thinningChain(0.5, function(k) pnorm(k), 2), "distribution function")
   expect_error(thinningChain(0.5, ok, 2, states = c("a", "b")), "states")
 })
+
+test_that("thinningChain checks the name", {
+  expect_error(thinningChain(0.5, c("0" = 0.5, "1" = 0.5), 2, name = 1), "name")
+})

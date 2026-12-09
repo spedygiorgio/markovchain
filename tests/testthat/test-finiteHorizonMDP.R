@@ -177,3 +177,74 @@ test_that("an inventory problem reproduces an independent course implementation"
                  ifelse(strsplit(produce[t], "")[[1]] == "1", "produce", "wait"))
   }
 })
+
+test_that("criterion = 'min' minimizes costs and equals maximizing their opposites", {
+  set.seed(7)
+  n <- 4; horizon <- 4; actions <- c("a", "b", "c")
+  Plist <- lapply(seq_len(horizon), function(t)
+    setNames(lapply(actions, function(a) randomStochastic(n)), actions))
+  C <- matrix(runif(n * 3, 0, 10), n, 3, dimnames = list(NULL, actions))
+  terminal <- runif(n)
+  smin <- finiteHorizonMDP(Plist, C, criterion = "min", discount = 0.95,
+                           terminalValue = terminal)
+  smax <- finiteHorizonMDP(Plist, -C, discount = 0.95, terminalValue = -terminal)
+  expect_equal(smin$value, -smax$value)
+  expect_equal(smin$policy, smax$policy)
+  expect_equal(smin$criterion, "min")
+  # Inf (or NA) marks an action not allowed when minimizing
+  C2 <- C; C2[1, "a"] <- Inf; C2[2, "b"] <- NA
+  s2 <- finiteHorizonMDP(Plist, C2, criterion = "min")
+  expect_false(any(s2$policy[1, ] == "a"))
+  expect_false(any(s2$policy[2, ] == "b"))
+  C3 <- C; C3[1, ] <- -Inf
+  expect_error(finiteHorizonMDP(Plist, C3, criterion = "min"), NA)
+  C3[1, ] <- Inf
+  expect_error(finiteHorizonMDP(Plist, C3, criterion = "min"), "no allowed action")
+  expect_error(finiteHorizonMDP(Plist, C, criterion = "median"), "should be one of")
+})
+
+test_that("a non-homogeneous cost minimization reproduces an independent course implementation", {
+  # Four zones with infected-population levels (bins of 25); each month the
+  # level of a zone moves according to a triangular distribution whose mode
+  # scales with the monthly rainfall; the decision is to do nothing or to
+  # clean one zone (which resets it to the lowest level). 180 states,
+  # 5 actions, 12 epochs. Reference values from the loop-based implementation
+  # of a probabilistic models course project (Universidad de los Andes).
+  ptri <- function(q, a, b, c) {
+    ifelse(q <= a, 0, ifelse(q >= b, 1,
+      ifelse(q <= c, (q - a)^2 / ((b - a) * (c - a)), 1 - (b - q)^2 / ((b - a) * (b - c)))))
+  }
+  nLevels <- c(5, 3, 6, 2)
+  maxInf <- 25 * nLevels
+  rain <- c(99, 79, 76, 96, 68, 59, 44, 71, 98, 112, 135, 136)
+  idx <- as.matrix(expand.grid(lapply(nLevels, seq_len)))
+  zone <- function(z, t) {
+    lower <- 25 * (seq_len(nLevels[z]) - 1); upper <- lower + 25
+    t(sapply(lower + 12.5, function(m) {
+      mode <- min(maxInf[z], m * rain[t] / 100)
+      ptri(upper, 0, maxInf[z], mode) - ptri(lower, 0, maxInf[z], mode)
+    }))
+  }
+  transitions <- function(t) {
+    Pz <- lapply(1:4, function(z) zone(z, t)[idx[, z], idx[, z]])
+    clean <- lapply(1:4, function(z) matrix(idx[, z] == 1, nrow(idx), nrow(idx), byrow = TRUE) * 1)
+    P <- list(none = Reduce(`*`, Pz))
+    for (z in 1:4) P[[paste0("Z", z)]] <- Reduce(`*`, c(list(clean[[z]]), Pz[-z]))
+    P
+  }
+  cost <- 35 * rowSums(sapply(1:4, function(z) 25 * (idx[, z] - 1) + 12.5))
+  R <- matrix(cost, nrow(idx), 5, dimnames = list(NULL, c("none", paste0("Z", 1:4))))
+  sol <- finiteHorizonMDP(transitions, R, horizon = 12, criterion = "min")
+
+  expect_equal(unname(sol$value[c(1, 2, 3, 90, 180), 1]),
+               c(47087.0219835236, 48131.8393296318, 49006.8393296318,
+                 58690.1585273517, 59959.4439669637), tolerance = 1e-12)
+  expect_equal(sum(sol$value[, 1]), 9608762.3145683240, tolerance = 1e-12)
+  first <- paste0("4222242222422224422244222442224442244422444224444244442444424444444444",
+                  "4444444444444444444442222422224222244222442224422244422444224442244442",
+                  "4444244442444444444444444444444444444444")
+  expect_equal(unname(sol$policy[, 1]),
+               colnames(R)[as.integer(strsplit(first, "")[[1]])])
+  expect_equal(as.vector(table(factor(sol$policy, levels = colnames(R)))),
+               c(180, 624, 4, 1352, 0))
+})

@@ -10,7 +10,8 @@ finiteHorizonMDP(
   horizon,
   discount = 1,
   terminalValue = 0,
-  tol = sqrt(.Machine$double.eps)
+  tol = sqrt(.Machine$double.eps),
+  criterion = c("max", "min")
 )
 }
 \arguments{
@@ -32,9 +33,9 @@ the actions are those of the list.}
 one row per state and one column per action (columns matched to the
 actions by name, if named, otherwise by position), a list of \code{horizon}
 such matrices, or a function of the epoch \code{t} returning one. A reward
-\code{NA} or \code{-Inf} means that the action is not allowed in that state at
-that epoch: its row of the transition matrix is then ignored, and may be
-zero.}
+\code{NA}, or \code{-Inf} when maximizing (\code{Inf} when minimizing), means that the
+action is not allowed in that state at that epoch: its row of the
+transition matrix is then ignored, and may be zero.}
 
 \item{horizon}{The number of decision epochs \eqn{T}. It can be omitted
 when \code{transitions} or \code{rewards} is a list of epochs, whose length is then
@@ -49,15 +50,19 @@ state. Default 0.}
 
 \item{tol}{Tolerance for the rows of the transition matrices of allowed
 actions to sum to 1.}
+
+\item{criterion}{\code{"max"} (default) to maximize expected total rewards, or
+\code{"min"} to minimize expected total costs, \code{rewards} and \code{terminalValue}
+being then costs.}
 }
 \value{
 A list with elements
 \item{value}{A matrix with one row per state and \code{horizon + 1} columns:
-column \code{t} is the optimal expected total (discounted) reward from epoch
-\code{t} to the end, \eqn{v_t}; column \code{horizon + 1} is \code{terminalValue}.}
+column \code{t} is the optimal expected total (discounted) reward, or cost
+with \code{criterion = "min"}, from epoch \code{t} to the end, \eqn{v_t}; column \code{horizon + 1} is \code{terminalValue}.}
 \item{policy}{A character matrix with one row per state and \code{horizon}
 columns: the optimal action in each state at each epoch.}
-\item{discount, horizon}{The arguments.}
+\item{discount, horizon, criterion}{The arguments.}
 }
 \description{
 Solves a finite horizon Markov decision process (stochastic
@@ -68,11 +73,12 @@ induction on the Bellman equations
 \deqn{v_t(s) = \max_{a \in A(s)} \left\{ r_t(s, a) + \delta
     \sum_{s'} p_t(s' \mid s, a) \, v_{t+1}(s') \right\}, \quad
     t = T, \dots, 1,}{v_t(s) = max_a { r_t(s, a) + delta sum_s' p_t(s' | s, a) v_{t+1}(s') }, t = T, ..., 1,}
-with \eqn{v_{T+1}} the terminal value.
+with \eqn{v_{T+1}} the terminal value. With \code{criterion = "min"} the
+rewards are costs and the maximum is replaced by a minimum.
 }
 \details{
 Every state must have at least one allowed action at every epoch.
-When several actions attain the maximum (up to rounding error,
+When several actions attain the optimum (up to rounding error,
 \code{sqrt(.Machine$double.eps)} relative), the first one, in the order of
 the actions, is returned in \code{policy}; all of them are optimal.
 

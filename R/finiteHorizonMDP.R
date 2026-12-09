@@ -11,7 +11,8 @@ NULL
 #'   \deqn{v_t(s) = \max_{a \in A(s)} \left\{ r_t(s, a) + \delta
 #'     \sum_{s'} p_t(s' \mid s, a) \, v_{t+1}(s') \right\}, \quad
 #'     t = T, \dots, 1,}{v_t(s) = max_a { r_t(s, a) + delta sum_s' p_t(s' | s, a) v_{t+1}(s') }, t = T, ..., 1,}
-#'   with \eqn{v_{T+1}} the terminal value.
+#'   with \eqn{v_{T+1}} the terminal value. With `criterion = "min"` the
+#'   rewards are costs and the maximum is replaced by a minimum.
 #'
 #' @param transitions The transition probabilities, in one of three forms:
 #'   \itemize{
@@ -30,9 +31,9 @@ NULL
 #'   one row per state and one column per action (columns matched to the
 #'   actions by name, if named, otherwise by position), a list of `horizon`
 #'   such matrices, or a function of the epoch `t` returning one. A reward
-#'   `NA` or `-Inf` means that the action is not allowed in that state at
-#'   that epoch: its row of the transition matrix is then ignored, and may be
-#'   zero.
+#'   `NA`, or `-Inf` when maximizing (`Inf` when minimizing), means that the
+#'   action is not allowed in that state at that epoch: its row of the
+#'   transition matrix is then ignored, and may be zero.
 #' @param horizon The number of decision epochs \eqn{T}. It can be omitted
 #'   when `transitions` or `rewards` is a list of epochs, whose length is then
 #'   used.
@@ -43,9 +44,12 @@ NULL
 #'   state. Default 0.
 #' @param tol Tolerance for the rows of the transition matrices of allowed
 #'   actions to sum to 1.
+#' @param criterion `"max"` (default) to maximize expected total rewards, or
+#'   `"min"` to minimize expected total costs, `rewards` and `terminalValue`
+#'   being then costs.
 #'
 #' @details Every state must have at least one allowed action at every epoch.
-#'   When several actions attain the maximum (up to rounding error,
+#'   When several actions attain the optimum (up to rounding error,
 #'   `sqrt(.Machine$double.eps)` relative), the first one, in the order of
 #'   the actions, is returned in `policy`; all of them are optimal.
 #'
@@ -55,11 +59,11 @@ NULL
 #'
 #' @return A list with elements
 #'   \item{value}{A matrix with one row per state and `horizon + 1` columns:
-#'     column `t` is the optimal expected total (discounted) reward from epoch
-#'     `t` to the end, \eqn{v_t}; column `horizon + 1` is `terminalValue`.}
+#'     column `t` is the optimal expected total (discounted) reward, or cost
+#'     with `criterion = "min"`, from epoch `t` to the end, \eqn{v_t}; column `horizon + 1` is `terminalValue`.}
 #'   \item{policy}{A character matrix with one row per state and `horizon`
 #'     columns: the optimal action in each state at each epoch.}
-#'   \item{discount, horizon}{The arguments.}
+#'   \item{discount, horizon, criterion}{The arguments.}
 #'
 #' @references Puterman, M. L. (1994). Markov Decision Processes: Discrete
 #'   Stochastic Dynamic Programming. Wiley. Chapter 4.
@@ -92,7 +96,12 @@ NULL
 #' @export
 finiteHorizonMDP <- function(transitions, rewards, horizon, discount = 1,
                              terminalValue = 0,
-                             tol = sqrt(.Machine$double.eps)) {
+                             tol = sqrt(.Machine$double.eps),
+                             criterion = c("max", "min")) {
+
+  criterion <- match.arg(criterion)
+  # Minimizing costs is maximizing their opposites: work with sign * rewards.
+  sign <- if (criterion == "max") 1 else -1
 
   # A list of epochs is a list whose elements are themselves lists (of actions).
   isEpochList <- function(x) {
@@ -172,7 +181,7 @@ finiteHorizonMDP <- function(transitions, rewards, horizon, discount = 1,
 
   value <- matrix(NA_real_, n, horizon + 1, dimnames = list(states, seq_len(horizon + 1)))
   policy <- matrix(NA_character_, n, horizon, dimnames = list(states, seq_len(horizon)))
-  value[, horizon + 1] <- terminalValue
+  value[, horizon + 1] <- sign * terminalValue
 
   for (t in horizon:1) {
     P <- if (t == 1) P1 else getMatrices(t)
@@ -194,6 +203,7 @@ finiteHorizonMDP <- function(transitions, rewards, horizon, discount = 1,
       }
       R <- R[, actions, drop = FALSE]
     }
+    R <- sign * R
     allowed <- !is.na(R) & R > -Inf
     if (any(rowSums(allowed) == 0)) {
       stop("At epoch ", t, " some states have no allowed action: ",
@@ -221,5 +231,6 @@ finiteHorizonMDP <- function(transitions, rewards, horizon, discount = 1,
     policy[, t] <- actions[choice]
   }
 
-  list(value = value, policy = policy, discount = discount, horizon = horizon)
+  list(value = sign * value, policy = policy, discount = discount,
+       horizon = horizon, criterion = criterion)
 }

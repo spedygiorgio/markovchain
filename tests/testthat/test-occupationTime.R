@@ -82,3 +82,10 @@ test_that("occupationTime rejects invalid input", {
   expect_error(occupationTime(mc, 1, initDist = c(1, 1, 0, 0)), "probability vector")
   expect_error(occupationTime(mc, 1, x0 = 1, initDist = c(1, 0, 0, 0)), "at most one")
 })
+
+test_that("occupationTime rejects an x0 that is not a single state", {
+  gen <- matrix(c(-1, 1, 2, -2), 2, byrow = TRUE, dimnames = list(c("a", "b"), c("a", "b")))
+  mc <- new("ctmc", states = c("a", "b"), byrow = TRUE, generator = gen)
+  expect_error(occupationTime(mc, 1, x0 = c(1, 2)), "single state")
+  expect_error(occupationTime(mc, 1, x0 = NA), "single state")
+})

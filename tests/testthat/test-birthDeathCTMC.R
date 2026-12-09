@@ -113,3 +113,7 @@ test_that("birthDeathCTMC rejects invalid input", {
   expect_error(birthDeathCTMC(1, 1, states = "a"), "states")
   expect_error(birthDeathCTMC(1, 1, name = 1), "name")
 })
+
+test_that("a one-state generator is not treated as a birth-death process", {
+  expect_null(markovchain:::.birthDeathRates(matrix(0, 1, 1)))
+})

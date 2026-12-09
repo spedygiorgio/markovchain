@@ -1,3 +1,7 @@
+# markovchain (development version)
+
+- `steadyStates()` for `ctmc` objects now returns a real matrix. It used to return a complex one with zero imaginary parts (for example `0.3+0i`), because `eigen()` of the non-symmetric transition matrix of the embedded chain gives complex eigenvectors; the imaginary part was checked to be zero but never dropped, so users had to write `Re(steadyStates(x))`. The values do not change, and reducible chains still give `NULL` with a warning. Reported and fixed by Mauricio Ricardo Delgado Quintero.
+
 # 1.2.3
 
 - `verifyMarkovProperty()` now counts the triples of consecutive states in forward time order: `observed` and `expected` are indexed `[past, present, future]`, as the documentation, the vignette and `src/markovPropertyTest.cpp` already were, and the returned `transitionMatrix` is the estimated chain instead of its time reversal. The first and third dimensions of the counts used to be exchanged. The exchange transposes the two marginals and leaves `N_j` unchanged, so the statistic, the degrees of freedom and the p-value of `method = "G"` and `method = "Pearson"` are not affected and do not change; what was wrong is the labelling of the returned `observed` and `expected` counts, the returned `transitionMatrix` (it was the backward one, the probability of the previous state given the present one), and, with `method = "simulation"`, the chain the null distribution was simulated from, whose p-values therefore change for chains that are not reversible. Reported and fixed by Chen-Yang Su.

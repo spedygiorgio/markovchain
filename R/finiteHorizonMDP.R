@@ -25,11 +25,16 @@ NULL
 #'       `t` (a non-homogeneous process);
 #'     \item a function of the epoch `t` returning such a list.
 #'   }
-#'   All the matrices have the same states, in the same order; the names of
-#'   the actions are those of the list.
+#'   All the matrices have the same states. Matrices with row and column
+#'   names (such as `markovchain` objects) are matched by state name and
+#'   reordered to the states of the first action of epoch 1, and it is an
+#'   error if their names are not the same set of states; matrices without
+#'   names are matched by position. The names of the actions are those of the
+#'   list.
 #' @param rewards The immediate rewards, in one of three forms: a matrix with
 #'   one row per state and one column per action (columns matched to the
-#'   actions by name, if named, otherwise by position), a list of `horizon`
+#'   actions by name, if named, otherwise by position; rows matched to the
+#'   states by name when both have names, otherwise by position), a list of `horizon`
 #'   such matrices, or a function of the epoch `t` returning one. A reward
 #'   `NA`, or `-Inf` when maximizing (`Inf` when minimizing), means that the
 #'   action is not allowed in that state at that epoch: its row of the
@@ -41,7 +46,8 @@ NULL
 #'   (default 1, no discounting).
 #' @param terminalValue Value \eqn{v_{T+1}} of each state after the last
 #'   epoch (salvage value): a single number or a vector with one element per
-#'   state. Default 0.
+#'   state, matched to the states by name when both have names, otherwise by
+#'   position. Default 0.
 #' @param tol Tolerance for the rows of the transition matrices of allowed
 #'   actions to sum to 1.
 #' @param criterion `"max"` (default) to maximize expected total rewards, or
@@ -148,13 +154,15 @@ finiteHorizonMDP <- function(transitions, rewards, horizon, discount = 1,
     function(t) rewards
   }
 
-  # Transition matrices of one epoch, as a named list of matrices on the same states.
-  getMatrices <- function(t) {
+  # Transition matrices of one epoch, as a named list of matrices. Matrices with
+  # row or column names are matched to `states` by name (reordered to them);
+  # matrices without names are taken in the order of `states`.
+  getMatrices <- function(t, states = NULL) {
     P <- transitionsAt(t)
     if (!is.list(P) || length(P) == 0 || is.null(names(P)) || any(names(P) == "")) {
       stop("The transitions of epoch ", t, " must be a named list with one matrix per action")
     }
-    lapply(P, function(m) {
+    P <- lapply(P, function(m) {
       if (is(m, "markovchain")) {
         m <- if (m@byrow) m@transitionMatrix else t(m@transitionMatrix)
       }
@@ -163,28 +171,66 @@ finiteHorizonMDP <- function(transitions, rewards, horizon, discount = 1,
       }
       m
     })
+    if (is.null(states)) {
+      return(P)
+    }
+    matchStates <- function(nm, a) {
+      if (is.null(nm)) {
+        return(seq_along(states))
+      }
+      if (anyDuplicated(nm) || length(nm) != length(states) || !setequal(nm, states)) {
+        stop("At epoch ", t, " the states of the transition matrix of action '", a,
+             "' are not those of the first action: ", paste(states, collapse = ", "))
+      }
+      match(states, nm)
+    }
+    for (a in names(P)) {
+      m <- P[[a]]
+      P[[a]] <- m[matchStates(rownames(m), a), matchStates(colnames(m), a), drop = FALSE]
+    }
+    P
   }
 
   P1 <- getMatrices(1)
   actions <- names(P1)
   n <- nrow(P1[[1]])
-  states <- rownames(P1[[1]])
-  if (is.null(states)) {
+  # The states are named after the first matrix of epoch 1 with names, if any.
+  named <- Filter(function(m) !is.null(rownames(m)) || !is.null(colnames(m)), P1)
+  states <- if (length(named) > 0) {
+    if (!is.null(rownames(named[[1]]))) rownames(named[[1]]) else colnames(named[[1]])
+  } else {
+    NULL
+  }
+  if (!is.null(states)) {
+    if (anyDuplicated(states) || anyNA(states)) {
+      stop("The states of the transition matrices must have unique names")
+    }
+    P1 <- getMatrices(1, states)
+  }
+  namedStates <- !is.null(states)
+  if (!namedStates) {
     states <- as.character(seq_len(n))
   }
   if (length(terminalValue) == 1) {
-    terminalValue <- rep(terminalValue, n)
+    terminalValue <- rep(unname(terminalValue), n)
   }
   if (!is.numeric(terminalValue) || length(terminalValue) != n || anyNA(terminalValue)) {
     stop("'terminalValue' must be a number or a vector with one element per state")
   }
+  if (namedStates && !is.null(names(terminalValue))) {
+    if (anyDuplicated(names(terminalValue)) || !setequal(names(terminalValue), states)) {
+      stop("The names of 'terminalValue' must be the states: ", paste(states, collapse = ", "))
+    }
+    terminalValue <- terminalValue[states]
+  }
+  terminalValue <- unname(terminalValue)
 
   value <- matrix(NA_real_, n, horizon + 1, dimnames = list(states, seq_len(horizon + 1)))
   policy <- matrix(NA_character_, n, horizon, dimnames = list(states, seq_len(horizon)))
   value[, horizon + 1] <- sign * terminalValue
 
   for (t in horizon:1) {
-    P <- if (t == 1) P1 else getMatrices(t)
+    P <- if (t == 1) P1 else getMatrices(t, if (namedStates) states)
     if (!identical(names(P), actions)) {
       stop("The actions of epoch ", t, " differ from those of epoch 1")
     }
@@ -195,6 +241,13 @@ finiteHorizonMDP <- function(transitions, rewards, horizon, discount = 1,
     R <- as.matrix(R)
     if (nrow(R) != n || ncol(R) != length(actions)) {
       stop("The rewards of epoch ", t, " must be a ", n, " x ", length(actions), " matrix")
+    }
+    if (namedStates && !is.null(rownames(R))) {
+      if (anyDuplicated(rownames(R)) || !setequal(rownames(R), states)) {
+        stop("The rows of the rewards of epoch ", t, " must be the states: ",
+             paste(states, collapse = ", "))
+      }
+      R <- R[states, , drop = FALSE]
     }
     if (!is.null(colnames(R))) {
       if (!setequal(colnames(R), actions)) {

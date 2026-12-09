@@ -26,12 +26,17 @@ the matrices;
 \code{t} (a non-homogeneous process);
 \item a function of the epoch \code{t} returning such a list.
 }
-All the matrices have the same states, in the same order; the names of
-the actions are those of the list.}
+All the matrices have the same states. Matrices with row and column
+names (such as \code{markovchain} objects) are matched by state name and
+reordered to the states of the first action of epoch 1, and it is an
+error if their names are not the same set of states; matrices without
+names are matched by position. The names of the actions are those of the
+list.}
 
 \item{rewards}{The immediate rewards, in one of three forms: a matrix with
 one row per state and one column per action (columns matched to the
-actions by name, if named, otherwise by position), a list of \code{horizon}
+actions by name, if named, otherwise by position; rows matched to the
+states by name when both have names, otherwise by position), a list of \code{horizon}
 such matrices, or a function of the epoch \code{t} returning one. A reward
 \code{NA}, or \code{-Inf} when maximizing (\code{Inf} when minimizing), means that the
 action is not allowed in that state at that epoch: its row of the
@@ -46,7 +51,8 @@ used.}
 
 \item{terminalValue}{Value \eqn{v_{T+1}} of each state after the last
 epoch (salvage value): a single number or a vector with one element per
-state. Default 0.}
+state, matched to the states by name when both have names, otherwise by
+position. Default 0.}
 
 \item{tol}{Tolerance for the rows of the transition matrices of allowed
 actions to sum to 1.}

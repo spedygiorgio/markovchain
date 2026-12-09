@@ -24,7 +24,10 @@
 #'   method }
 #' \item{states}{\code{signature(object = "ctmc")}: states method. }
 #' \item{steadyStates}{\code{signature(object = "ctmc")}: method to get the
-#'   steady state vector. } 
+#'   steady state vector. For an irreducible birth-death process (a generator
+#'   that is non-zero only on the three central diagonals, with positive
+#'   rates between adjacent states) it is computed in closed form from the
+#'   detailed balance equations, see \code{\link{birthDeathCTMC}}. } 
 #' \item{plot}{\code{signature(x = "ctmc", y = "missing")}: plot method 
 #'   for \code{ctmc} objects }
 #' }
@@ -181,11 +184,47 @@ setValidity("ctmc",
   return(out)
 }
 
+# Stationary distribution of an irreducible birth-death generator, from the detailed balance
+# equations pi[k+1] lambda[k] ... : pi[k+1] = pi[k] * lambda[k] / mu[k]. Computed on the log scale
+# and normalised at the end, so that long chains (thousands of states) neither overflow nor
+# underflow. lambda[k] > 0 is the rate k -> k+1, mu[k] > 0 the rate k+1 -> k.
+.birthDeathStationary <- function(lambda, mu) {
+  logPi <- c(0, cumsum(log(lambda) - log(mu)))
+  pi <- exp(logPi - max(logPi))
+  pi / sum(pi)
+}
+
+# If the generator Q (stored by rows) is that of an irreducible birth-death process (tridiagonal,
+# with every rate between adjacent states positive), returns its birth rates (superdiagonal) and
+# death rates (subdiagonal); otherwise NULL.
+.birthDeathRates <- function(Q) {
+  n <- nrow(Q)
+  if (n < 2) return(NULL)
+  lambda <- Q[cbind(1:(n - 1), 2:n)]
+  mu <- Q[cbind(2:n, 1:(n - 1))]
+  if (any(!is.finite(lambda)) || any(!is.finite(mu)) || any(lambda <= 0) || any(mu <= 0)) {
+    return(NULL)
+  }
+  if (n > 2 && any(Q[abs(row(Q) - col(Q)) > 1] != 0)) return(NULL)
+  list(lambda = lambda, mu = mu)
+}
+
 # Steady state of a ctmc: (1) take the embedded jump chain (the discrete chain that records only the
 # visited states), (2) find its stationary vector, (3) divide each entry by the rate of leaving the
 # state (the longer a chain stays in a state, the more weight that state has) and renormalise.
 setMethod("steadyStates", "ctmc", 
           function(object) {
+            # Irreducible birth-death processes (tridiagonal generators): closed form from the
+            # detailed balance equations, instead of the eigenvector of the embedded chain.
+            Q <- if (object@byrow) object@generator else t(object@generator)
+            bd <- .birthDeathRates(Q)
+            if (!is.null(bd)) {
+              pi <- .birthDeathStationary(bd$lambda, bd$mu)
+              if (object@byrow) {
+                return(matrix(pi, nrow = 1, dimnames = list(NULL, object@states)))
+              }
+              return(matrix(pi, ncol = 1, dimnames = list(object@states, NULL)))
+            }
             # (1) embedded jump chain; (2) its stationary vector (rows or columns by byrow)
             transposeYN <- object@byrow
             transMatr <- generatorToTransitionMatrix(object@generator, byrow = object@byrow)

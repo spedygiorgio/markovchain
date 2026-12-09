@@ -42,7 +42,10 @@ no state names, the states are named "s1", "s2", ...
 method }
 \item{states}{\code{signature(object = "ctmc")}: states method. }
 \item{steadyStates}{\code{signature(object = "ctmc")}: method to get the
-steady state vector. }
+steady state vector. For an irreducible birth-death process (a generator
+that is non-zero only on the three central diagonals, with positive
+rates between adjacent states) it is computed in closed form from the
+detailed balance equations, see \code{\link{birthDeathCTMC}}. }
 \item{plot}{\code{signature(x = "ctmc", y = "missing")}: plot method
 for \code{ctmc} objects }
 }

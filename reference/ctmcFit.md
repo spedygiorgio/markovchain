@@ -101,6 +101,7 @@ Other continuous time Markov chains:
 [`impreciseProbabilityatT()`](impreciseProbabilityatT.md),
 [`is.CTMCirreducible()`](is.CTMCirreducible.md),
 [`is.TimeReversible()`](is.TimeReversible.md),
+[`occupationTime()`](occupationTime.md),
 [`probabilityatT()`](probabilityatT.md), [`rctmc()`](rctmc.md),
 [`transition2Generator()`](transition2Generator.md)
 

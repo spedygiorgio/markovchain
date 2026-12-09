@@ -40,6 +40,7 @@ Other continuous time Markov chains:
 [`generatorToTransitionMatrix()`](generatorToTransitionMatrix.md),
 [`impreciseProbabilityatT()`](impreciseProbabilityatT.md),
 [`is.CTMCirreducible()`](is.CTMCirreducible.md),
+[`occupationTime()`](occupationTime.md),
 [`probabilityatT()`](probabilityatT.md), [`rctmc()`](rctmc.md),
 [`transition2Generator()`](transition2Generator.md)
 

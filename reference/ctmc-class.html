@@ -94,7 +94,10 @@ method</p></dd>
 
 <dt>steadyStates</dt>
 <dd><p><code>signature(object = "ctmc")</code>: method to get the
-steady state vector.</p></dd>
+steady state vector. For an irreducible birth-death process (a generator
+that is non-zero only on the three central diagonals, with positive
+rates between adjacent states) it is computed in closed form from the
+detailed balance equations, see <code><a href="birthDeathCTMC.html">birthDeathCTMC</a></code>.</p></dd>
 
 <dt>plot</dt>
 <dd><p><code>signature(x = "ctmc", y = "missing")</code>: plot method

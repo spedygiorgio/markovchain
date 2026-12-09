@@ -17,9 +17,13 @@
 - [`autoplot.markovchain()`](autoplot.markovchain.md) : Plot a Markov
   chain with ggplot2
 - [`birthDeath()`](birthDeath.md) : Build a birth-death Markov chain
+- [`birthDeathCTMC()`](birthDeathCTMC.md) : Build a continuous time
+  birth-death Markov chain
 - [`blanden`](blanden.md) : Mobility between income quartiles
 - [`bootstrapProperties()`](bootstrapProperties.md) : Bootstrap
   confidence intervals for properties of an estimated chain
+- [`boundedRandomWalk()`](boundedRandomWalk.md) : Build a bounded random
+  walk (discrete time queue, inventory or dam)
 - [`closestReversible()`](closestReversible.md) : Closest reversible
   approximation of a Markov chain
 - [`committorAB()`](committorAB.md) : Committor probabilities
@@ -35,6 +39,8 @@
   [`plot,ctmc,missing-method`](ctmc-class.md) : Continuous time Markov
   chain class
 - [`ctmcFit()`](ctmcFit.md) : Fit a continuous time Markov chain
+- [`ctmcFromEvents()`](ctmcFromEvents.md) : Build a continuous time
+  Markov chain from events
 - [`dirichletChain()`](dirichletChain.md) : Markov chain from a
   Dirichlet process
 - [`divergenceRate()`](divergenceRate.md) : Kullback-Leibler divergence
@@ -44,6 +50,8 @@
   of a Markov chain
 - [`expectedRewardsBeforeHittingA()`](expectedRewardsBeforeHittingA.md)
   : Expected reward collected before hitting a set of states
+- [`finiteHorizonMDP()`](finiteHorizonMDP.md) : Finite horizon Markov
+  decision processes by backward induction
 - [`firstPassage()`](firstPassage.md) : First passage time distribution
 - [`firstPassageMultiple()`](firstPassageMultiple.md) : First passage
   time distribution of a set of states
@@ -197,6 +205,8 @@
   first N steps spent in each state
 - [`normalizedEntropyRate()`](normalizedEntropyRate.md) : Normalized
   entropy rate of a Markov chain
+- [`occupationTime()`](occupationTime.md) : Expected occupation times of
+  a continuous time Markov chain
 - [`ones()`](ones.md) : Returns an Identity matrix
 - [`plotSequence()`](plotSequence.md) : Plot state sequences of a Markov
   chain
@@ -256,6 +266,8 @@
   chain (Tauchen's method)
 - [`tauchenHussey()`](tauchenHussey.md) : Discretize an AR(1) process
   into a Markov chain (Tauchen-Hussey method)
+- [`thinningChain()`](thinningChain.md) : Build a binomial thinning
+  chain (INAR(1), discrete time infinite server queue)
 - [`timeCorrelations()`](timeCorrelations.md)
   [`timeRelaxations()`](timeCorrelations.md) : Time correlations and
   time relaxations of observed sequences

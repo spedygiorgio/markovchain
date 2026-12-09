@@ -34,6 +34,9 @@
 - **Chen-Yang Su**. Contributor.
   [](https://orcid.org/0000-0001-6071-4660)
 
+- **Mauricio Ricardo Delgado Quintero**. Contributor.
+  [](https://orcid.org/0009-0008-0156-0057)
+
 ## Citation
 
 Source:

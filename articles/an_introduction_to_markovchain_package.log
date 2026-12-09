@@ -1,11 +1,11 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.18)  29 NOV 2026 19:01
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.9)  9 DEC 2026 18:08
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
 **an_introduction_to_markovchain_package.tex
 (./an_introduction_to_markovchain_package.tex
 LaTeX2e <2026-11-01>
-L3 programming layer <2026-09-09>
+L3 programming layer <2026-12-02>
 (/home/runner/work/markovchain/markovchain/vignettes/jss.cls
 Document Class: jss 2015/09/01 3.0 jss class by Achim Zeileis
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/base/article.cls
@@ -21,8 +21,8 @@ File: size11.clo 2026-06-04 v1.4n Standard LaTeX file (size option)
 \c@subparagraph=\count281
 \c@figure=\count282
 \c@table=\count283
-\abovecaptionskip=\skip49
-\belowcaptionskip=\skip50
+\abovecaptionskip=\skip50
+\belowcaptionskip=\skip51
 \bibindent=\dimen150
 ) (/home/runner/.TinyTeX/texmf-dist/tex/latex/graphics/graphicx.sty
 Package: graphicx 2026-06-26 v1.2e Enhanced LaTeX Graphics (DPC,SPQR)
@@ -53,7 +53,7 @@ Package: ae 2001/02/12 1.3 Almost European Computer Modern
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/base/fontenc.sty
 Package: fontenc 2026-07-31 v2.2a Standard LaTeX package
 )) (/home/runner/.TinyTeX/texmf-dist/tex/latex/fancyvrb/fancyvrb.sty
-Package: fancyvrb 2026/10/20 4.8 verbatim text (tvz,hv)
+Package: fancyvrb 2026/12/01 5.0 verbatim text (tvz,hv)
 \c@FV@Env=\count284
 \FV@CodeLineNo=\count285
 \FV@InFile=\read2
@@ -68,16 +68,16 @@ LaTeX Font Info:    Trying to load font information for T1+aer on input line 116
 File: t1aer.fd 1997/11/16 Font definitions for T1/aer.
 )) (/home/runner/.TinyTeX/texmf-dist/tex/latex/natbib/natbib.sty
 Package: natbib 2010/09/13 8.31b (PWD, AO)
-\bibhang=\skip51
-\bibsep=\skip52
+\bibhang=\skip52
+\bibsep=\skip53
 LaTeX Info: Redefining \cite on input line 694.
 \c@NAT@ctr=\count288
 )
-\footerskip=\skip53
+\footerskip=\skip54
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/hyperref/hyperref.sty
-Package: hyperref 2026-11-03 v7.01t Hypertext links for LaTeX
+Package: hyperref 2026-12-01 v7.01u Hypertext links for LaTeX
 (/home/runner/.TinyTeX/texmf-dist/tex/generic/iftex/iftex.sty
-Package: iftex 2024/12/12 v1.0g TeX engine tests
+Package: iftex 2026/11/17 v1.0h TeX engine tests
 ) (/home/runner/.TinyTeX/texmf-dist/tex/latex/kvsetkeys/kvsetkeys.sty
 Package: kvsetkeys 2022-10-05 v1.19 Key value parser (HO)
 ) (/home/runner/.TinyTeX/texmf-dist/tex/generic/kvdefinekeys/kvdefinekeys.sty
@@ -101,9 +101,9 @@ Package: nameref 2026-11-03 v2.60 Cross-referencing by name of section
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/refcount/refcount.sty
 Package: refcount 2019/12/15 v3.6 Data extraction from label references (HO)
 ) (/home/runner/.TinyTeX/texmf-dist/tex/generic/gettitlestring/gettitlestring.sty
-Package: gettitlestring 2019/12/15 v1.6 Cleanup title references (HO)
+Package: gettitlestring 2026/10/27 v1.6a Cleanup title references (HO)
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/kvoptions/kvoptions.sty
-Package: kvoptions 2022-06-15 v3.15 Key value format for package options (HO)
+Package: kvoptions 2026-10-27 v3.17 Key value format for package options (HO)
 ))
 \c@section@level=\count289
 ) (/home/runner/.TinyTeX/texmf-dist/tex/latex/etoolbox/etoolbox.sty
@@ -116,7 +116,7 @@ Package: stringenc 2019/11/29 v1.12 Convert strings between diff. encodings (HO)
 \Hy@linkcounter=\count291
 \Hy@pagecounter=\count292
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/hyperref/pd1enc.def
-File: pd1enc.def 2026-11-03 v7.01t Hyperref: PDFDocEncoding definition (HO)
+File: pd1enc.def 2026-12-01 v7.01u Hyperref: PDFDocEncoding definition (HO)
 Now handling font encoding PD1 ...
 ... no UTF-8 mapping file for font encoding PD1
 ) (/home/runner/.TinyTeX/texmf-dist/tex/generic/intcalc/intcalc.sty
@@ -124,23 +124,23 @@ Package: intcalc 2019/12/15 v1.3 Expandable calculations with integers (HO)
 )
 \Hy@SavedSpaceFactor=\count293
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/hyperref/puenc.def
-File: puenc.def 2026-11-03 v7.01t Hyperref: PDF Unicode definition (HO)
+File: puenc.def 2026-12-01 v7.01u Hyperref: PDF Unicode definition (HO)
 Now handling font encoding PU ...
 ... no UTF-8 mapping file for font encoding PU
 )
-Package hyperref Info: Hyper figures OFF on input line 4199.
-Package hyperref Info: Link nesting OFF on input line 4204.
-Package hyperref Info: Hyper index ON on input line 4207.
-Package hyperref Info: Plain pages OFF on input line 4214.
-Package hyperref Info: Backreferencing OFF on input line 4219.
+Package hyperref Info: Hyper figures OFF on input line 4198.
+Package hyperref Info: Link nesting OFF on input line 4203.
+Package hyperref Info: Hyper index ON on input line 4206.
+Package hyperref Info: Plain pages OFF on input line 4213.
+Package hyperref Info: Backreferencing OFF on input line 4218.
 Package hyperref Info: Implicit mode ON; LaTeX internals redefined.
-Package hyperref Info: Bookmarks ON on input line 4466.
+Package hyperref Info: Bookmarks ON on input line 4465.
 \c@Hy@tempcnt=\count294
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/url/url.sty
 \Urlmuskip=\muskip17
 Package: url 2013/09/16  ver 3.4  Verb mode for urls, etc.
 )
-LaTeX Info: Redefining \url on input line 4805.
+LaTeX Info: Redefining \url on input line 4807.
 \XeTeXLinkMargin=\dimen154
 (/home/runner/.TinyTeX/texmf-dist/tex/generic/bitset/bitset.sty
 Package: bitset 2019/12/09 v1.3 Handle bit-vector datatype (HO)
@@ -150,20 +150,20 @@ Package: bigintcalc 2019/12/15 v1.5 Expandable calculations on big integers (HO)
 \Fld@menulength=\count295
 \Field@Width=\dimen155
 \Fld@charsize=\dimen156
-Package hyperref Info: Hyper figures OFF on input line 6091.
-Package hyperref Info: Link nesting OFF on input line 6096.
-Package hyperref Info: Hyper index ON on input line 6099.
-Package hyperref Info: backreferencing OFF on input line 6106.
-Package hyperref Info: Link coloring OFF on input line 6111.
-Package hyperref Info: Link coloring with OCG OFF on input line 6116.
-Package hyperref Info: PDF/A mode OFF on input line 6121.
+Package hyperref Info: Hyper figures OFF on input line 6093.
+Package hyperref Info: Link nesting OFF on input line 6098.
+Package hyperref Info: Hyper index ON on input line 6101.
+Package hyperref Info: backreferencing OFF on input line 6108.
+Package hyperref Info: Link coloring OFF on input line 6113.
+Package hyperref Info: Link coloring with OCG OFF on input line 6118.
+Package hyperref Info: PDF/A mode OFF on input line 6123.
 \Hy@abspage=\count296
 \c@Item=\count297
 \c@Hfootnote=\count298
 )
 Package hyperref Info: Driver (autodetected): hpdftex.
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/hyperref/hpdftex.def
-File: hpdftex.def 2026-11-03 v7.01t Hyperref driver for pdfTeX
+File: hpdftex.def 2026-12-01 v7.01u Hyperref driver for pdfTeX
 \Fld@listcount=\count299
 \c@bookmark@seq@number=\count300
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/rerunfilecheck/rerunfilecheck.sty
@@ -173,14 +173,14 @@ Package: uniquecounter 2019/12/15 v1.4 Provide unlimited unique counter (HO)
 )
 Package uniquecounter Info: New unique counter `rerunfilecheck' on input line 284.
 )
-\Hy@SectionHShift=\skip54
+\Hy@SectionHShift=\skip55
 )
-\preXLskip=\skip55
-\preLskip=\skip56
-\preMskip=\skip57
-\preSskip=\skip58
-\postMskip=\skip59
-\postSskip=\skip60
+\preXLskip=\skip56
+\preLskip=\skip57
+\preMskip=\skip58
+\preSskip=\skip59
+\postMskip=\skip60
+\postSskip=\skip61
 
 Package hyperref Warning: Option `hyperindex' has already been used,
 (hyperref)                setting the option has no effect on input line 466.
@@ -401,7 +401,7 @@ File: pgfmoduleparser.code.tex 2026-08-01 v3.1.12 (3.1.12)
 \pgf@lib@svg@count=\count323
 \pgf@lib@svg@max@num=\count324
 ))
-\@curXheight=\skip61
+\@curXheight=\skip62
 ) (/home/runner/.TinyTeX/texmf-dist/tex/generic/thumbpdf/thumbpdf.sty
 Package: thumbpdf 2018/09/07 v3.17 Inclusion of thumbnails (HO)
 THUMBPDF: Compressed PDF objects of PDF 1.5 are not supported
@@ -445,10 +445,10 @@ Package: inputenc 2024/02/08 v1.3d Input encoding file
 \inpenc@posthook=\toks31
 ) (/home/runner/.TinyTeX/texmf-dist/tex/latex/tools/longtable.sty
 Package: longtable 2026-10-05 v4.28 Multi-page Table package (DPC)
-\LTleft=\skip62
-\LTright=\skip63
-\LTpre=\skip64
-\LTpost=\skip65
+\LTleft=\skip63
+\LTright=\skip64
+\LTpre=\skip65
+\LTpost=\skip66
 \LTchunksize=\count325
 \LTcapwidth=\dimen269
 \LT@head=\box65
@@ -486,8 +486,8 @@ Package: array 2026/06/26 v2.7b Tabular extension package (FMi)
 \ar@mcellbox=\box70
 \extrarowheight=\dimen284
 \NC@list=\toks33
-\extratabsurround=\skip66
-\backup@length=\skip67
+\extratabsurround=\skip67
+\backup@length=\skip68
 \ar@cellbox=\box71
 ) (/home/runner/.TinyTeX/texmf-dist/tex/latex/tools/calc.sty
 Package: calc 2025/03/01 v4.3b Infix arithmetic (KKT,FJ)
@@ -495,19 +495,19 @@ Package: calc 2025/03/01 v4.3b Infix arithmetic (KKT,FJ)
 \calc@Bcount=\count335
 \calc@Adimen=\dimen285
 \calc@Bdimen=\dimen286
-\calc@Askip=\skip68
-\calc@Bskip=\skip69
+\calc@Askip=\skip69
+\calc@Bskip=\skip70
 LaTeX Info: Redefining \setlength on input line 86.
 LaTeX Info: Redefining \addtolength on input line 87.
 \calc@Ccount=\count336
-\calc@Cskip=\skip70
+\calc@Cskip=\skip71
 ) (/home/runner/.TinyTeX/texmf-dist/tex/latex/mdwtools/footnote.sty
 Package: footnote 1997/01/28 1.13 Save footnotes around boxes
 \fn@notes=\box72
 \fn@width=\dimen287
 ) (/home/runner/.TinyTeX/texmf-dist/tex/latex/amsmath/amsmath.sty
 Package: amsmath 2026-08-26 v2.18e AMS math features
-\@mathmargin=\skip71
+\@mathmargin=\skip72
 For additional information on amsmath, use the `?' option.
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/amsmath/amstext.sty
 Package: amstext 2026/06/26 v2.01 AMS text
@@ -563,8 +563,8 @@ LaTeX Info: Redefining \Relbar on input line 942.
 \totwidth@=\dimen295
 \lineht@=\dimen296
 \@envbody=\toks37
-\multlinegap=\skip72
-\multlinetaggap=\skip73
+\multlinegap=\skip73
+\multlinetaggap=\skip74
 \mathdisplay@stack=\toks38
 LaTeX Info: Redefining \[ on input line 2937.
 LaTeX Info: Redefining \] on input line 2938.
@@ -580,7 +580,7 @@ LaTeX Font Info:    Trying to load font information for T1+lmr on input line 91.
 (/home/runner/.TinyTeX/texmf-dist/tex/latex/lm/t1lmr.fd
 File: t1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 ) (/home/runner/.TinyTeX/texmf-dist/tex/latex/l3kernel/l3backend-pdftex.def
-File: l3backend-pdftex.def 2026-09-09 L3 backend support: PDF output (pdfTeX)
+File: l3backend-pdftex.def 2026-12-02 L3 backend support: PDF output (pdfTeX)
 \l__color_backend_stack_int=\count349
 ) (./an_introduction_to_markovchain_package.aux)
 \openout1 = `an_introduction_to_markovchain_package.aux'.
@@ -2602,7 +2602,7 @@ Overfull \hbox (16.42497pt too wide) has occurred while \output is active
 [116] (./an_introduction_to_markovchain_package.aux)
  ***********
 LaTeX2e <2026-11-01>
-L3 programming layer <2026-09-09>
+L3 programming layer <2026-12-02>
  ***********
 
 LaTeX Warning: There were undefined references.
@@ -2611,15 +2611,15 @@ Package rerunfilecheck Info: File `an_introduction_to_markovchain_package.out' h
 (rerunfilecheck)             Checksum: 20EAEA8B9971421CF872107E4895C632;21761.
  ) 
 Here is how much of TeX's memory you used:
- 25228 strings out of 468958
- 489789 string characters out of 5454276
- 841734 words of memory out of 5000000
- 51369 multiletter control sequences out of 15000+600000
+ 25262 strings out of 468869
+ 490494 string characters out of 5452076
+ 844847 words of memory out of 5000000
+ 51492 multiletter control sequences out of 15000+600000
  730065 words of font info for 101 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
  107i,11n,118p,1323b,688s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmb10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmbo10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmex10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi6.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr6.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr9.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmri10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmri12.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmro10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmss10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmssbx10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsso10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy6.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt9.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtto10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
-Output written on an_introduction_to_markovchain_package.pdf (116 pages, 973740 bytes).
+Output written on an_introduction_to_markovchain_package.pdf (116 pages, 973743 bytes).
 PDF statistics:
  4373 PDF objects out of 5155 (max. 8388607)
  4136 compressed objects within 42 object streams

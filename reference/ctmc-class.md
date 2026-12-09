@@ -47,6 +47,10 @@ names, the states are named "s1", "s2", ...
 - steadyStates:
 
   `signature(object = "ctmc")`: method to get the steady state vector.
+  For an irreducible birth-death process (a generator that is non-zero
+  only on the three central diagonals, with positive rates between
+  adjacent states) it is computed in closed form from the detailed
+  balance equations, see [`birthDeathCTMC`](birthDeathCTMC.md).
 
 - plot:
 

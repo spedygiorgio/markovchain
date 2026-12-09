@@ -48,7 +48,8 @@ Other continuous time Markov chains:
 [`generatorToTransitionMatrix()`](generatorToTransitionMatrix.md),
 [`impreciseProbabilityatT()`](impreciseProbabilityatT.md),
 [`is.CTMCirreducible()`](is.CTMCirreducible.md),
-[`is.TimeReversible()`](is.TimeReversible.md), [`rctmc()`](rctmc.md),
+[`is.TimeReversible()`](is.TimeReversible.md),
+[`occupationTime()`](occupationTime.md), [`rctmc()`](rctmc.md),
 [`transition2Generator()`](transition2Generator.md)
 
 ## Author

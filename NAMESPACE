@@ -70,6 +70,7 @@ export(seq2matHigh)
 export(states)
 export(tauchen)
 export(tauchenHussey)
+export(thinningChain)
 export(toNthOrder)
 export(transition2Generator)
 export(urnModel)
@@ -149,6 +150,7 @@ importFrom(grDevices,colors)
 importFrom(stats,
   aggregate,
   chisq.test,
+  dbinom,
   pchisq,
   predict,
   rexp,

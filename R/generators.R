@@ -120,6 +120,131 @@ birthDeath <- function(p, q, states = NULL) {
       name = "Birth-Death Chain")
 }
 
+#' Build a binomial thinning chain (INAR(1), discrete time infinite server queue)
+#'
+#' Constructs the [`markovchain`][markovchain-class] of a population observed
+#' at the end of each period in which each member stays, independently, with
+#' probability `survival`, and then new members arrive, up to a capacity:
+#' \deqn{X_{n+1} = \min\{u, \mathrm{Bin}(X_n, \alpha) + A_{n+1}\},}{X[n+1] = min(u, Bin(X[n], alpha) + A[n+1]),}
+#' with \eqn{\alpha} the survival probability and \eqn{A_{n+1}} independent,
+#' identically distributed arrivals; the arrivals that do not fit are lost.
+#' Examples are passengers occupying the seats of a bus between stations,
+#' customers in a discrete time system with unlimited servers, or a
+#' perishable stock. Without the capacity this is the first order integer
+#' autoregressive model INAR(1) of Al-Osh and Alzaid (1987).
+#'
+#' @param survival The probability \eqn{\alpha} that each member stays from
+#'   one period to the next, a number in \eqn{[0, 1]}.
+#' @param arrivals The distribution of the number of arrivals in a period, in
+#'   one of two forms: a numeric vector of probabilities named by the
+#'   non-negative integer numbers of arrivals (for example
+#'   `c("0" = 0.5, "1" = 0.3, "2" = 0.2)`), or a function returning its
+#'   distribution function \eqn{F(k) = P(A \le k)} at integer `k`
+#'   (vectorized), such as `function(k) ppois(k, 2)`, exact for
+#'   distributions of infinite support.
+#' @param upper The capacity \eqn{u}, a positive integer: the states are
+#'   \eqn{0, 1, \ldots, u}.
+#' @param states An optional character vector of the `upper + 1` unique state
+#'   names. Defaults to `as.character(0:upper)`.
+#' @param name Name of the chain.
+#'
+#' @details The members leave before the new ones arrive, so an arrival stays
+#'   at least until the end of its period. The transition probabilities are
+#'   \deqn{P_{ij} = \sum_{b=0}^{\min(i, j)} \binom{i}{b} \alpha^b (1-\alpha)^{i-b} P(A = j - b), \quad j < u,}{P[i, j] = sum_b dbinom(b, i, alpha) P(A = j - b), j < u,}
+#'   and \eqn{P_{iu} = \sum_{b=0}^{i} \binom{i}{b} \alpha^b (1-\alpha)^{i-b} P(A \ge u - b)}.
+#'
+#'   With Poisson(\eqn{\mu}) arrivals and no capacity, the stationary
+#'   distribution is Poisson(\eqn{\mu / (1 - \alpha)}); a large `upper`
+#'   approximates it.
+#'
+#' @return A row-stochastic [`markovchain`][markovchain-class] object on
+#'   `upper + 1` states.
+#'
+#' @references Al-Osh, M. A. and Alzaid, A. A. (1987). First-order
+#'   integer-valued autoregressive (INAR(1)) process. Journal of Time Series
+#'   Analysis 8(3), 261-275.
+#'
+#'   McKenzie, E. (1985). Some simple models for discrete variate time
+#'   series. Water Resources Bulletin 21(4), 645-650.
+#'
+#' @author Mauricio Ricardo Delgado Quintero
+#' @seealso [birthDeath()], [gamblersRuin()]
+#' @importFrom stats dbinom
+#'
+#' @examples
+#' # Two preferential seats in a bus: each occupant gets off at a station with
+#' # probability 0.4, and passengers who need them arrive at the station at
+#' # rate 0.2 a minute, a bus passing every 3 minutes (those who find the
+#' # seats taken take another bus).
+#' seats <- thinningChain(survival = 1 - 0.4, arrivals = function(k) ppois(k, 3 * 0.2),
+#'                        upper = 2)
+#' seats
+#' steadyStates(seats)
+#' @export
+# thinningChain(): X' = min(upper, Bin(X, survival) + A). For each state i the binomial law of the
+# members who stay is convolved with the law of the arrivals; all the mass at or above `upper` is
+# put on `upper` (computed from the tail P(A >= upper - b), not as one minus the rest).
+thinningChain <- function(survival, arrivals, upper, states = NULL,
+                          name = "Binomial thinning chain") {
+  if (!is.numeric(survival) || length(survival) != 1 || is.na(survival) ||
+      survival < 0 || survival > 1) {
+    stop("survival must be a probability.")
+  }
+  if (missing(upper) || !is.numeric(upper) || length(upper) != 1 || is.na(upper) ||
+      !is.finite(upper) || upper < 1 || upper != round(upper)) {
+    stop("upper must be a positive integer.")
+  }
+  u <- as.integer(upper)
+  eps <- sqrt(.Machine$double.eps)
+
+  # pa[k + 1] = P(A = k) for k = 0..u-1, and tail[k + 1] = P(A >= k) for k = 0..u.
+  if (is.function(arrivals)) {
+    F <- arrivals(-1:u)
+    if (!is.numeric(F) || length(F) != u + 2 || anyNA(F) || any(F < -eps) || any(F > 1 + eps) ||
+        any(diff(F) < -eps) || abs(F[1]) > eps) {
+      stop("arrivals, as a function, must return the values of the distribution function of a non-negative integer variable.")
+    }
+    F <- pmin(pmax(F, 0), 1)
+    pa <- diff(F)[1:u]
+    tail <- 1 - F[1:(u + 1)]
+  } else {
+    k <- suppressWarnings(as.numeric(names(arrivals)))
+    if (!is.numeric(arrivals) || length(arrivals) == 0 || is.null(names(arrivals)) ||
+        anyNA(k) || any(k != round(k)) || any(k < 0) || anyDuplicated(k) || anyNA(arrivals) ||
+        any(arrivals < -eps) || abs(sum(arrivals) - 1) > eps) {
+      stop("arrivals, as a vector, must be probabilities summing to 1 named by distinct non-negative integers.")
+    }
+    arrivals <- pmax(arrivals, 0)
+    pa <- vapply(0:(u - 1), function(kk) sum(arrivals[k == kk]), numeric(1))
+    tail <- vapply(0:u, function(kk) sum(arrivals[k >= kk]), numeric(1))
+  }
+
+  if (is.null(states)) {
+    states <- as.character(0:u)
+  } else if (!is.character(states) || length(states) != u + 1 || anyNA(states) ||
+             anyDuplicated(states)) {
+    stop("states, if supplied, must be a character vector of ", u + 1,
+         " unique, non-missing names.")
+  }
+  if (!is.character(name) || length(name) != 1L) {
+    stop("name must be a single character string.")
+  }
+
+  P <- matrix(0, u + 1, u + 1, dimnames = list(states, states))
+  for (i in 0:u) {
+    b <- 0:i
+    pb <- dbinom(b, i, survival)
+    for (j in 0:(u - 1)) {
+      bb <- b[b <= j]
+      P[i + 1, j + 1] <- sum(pb[bb + 1] * pa[j - bb + 1])
+    }
+    P[i + 1, u + 1] <- sum(pb * tail[u - b + 1])
+  }
+  P <- P / rowSums(P)   # removes rounding error only
+
+  new("markovchain", states = states, byrow = TRUE, transitionMatrix = P, name = name)
+}
+
 #' Build a gambler's ruin Markov chain
 #'
 #' Constructs the classic gambler's ruin chain: a gambler with a fortune

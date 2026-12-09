@@ -130,3 +130,50 @@ test_that("finiteHorizonMDP rejects invalid input", {
   expect_error(finiteHorizonMDP(function(t) if (t == 1) P else list(a = diag(2)),
                                 R, horizon = 2), "differ")
 })
+
+test_that("an inventory problem reproduces an independent course implementation", {
+  # State (demand of the period, inventory), 4 epochs. Producing adds 1000
+  # units at a cost of 12000; each unit sold earns 30, unmet demand costs 5 a
+  # unit and leftover stock 3 a unit; the inventory is capped at 3000 and the
+  # next demand is uniform on its five values. Producing with demand 500 and
+  # a full inventory is not allowed. Reference values from the loop-based
+  # implementation of a probabilistic models course (Universidad de los Andes).
+  demand <- c(500, 1000, 1500, 2000, 2500)
+  inventory <- seq(0, 3000, by = 500)
+  st <- expand.grid(demand = demand, inventory = inventory)
+  names <- paste(st$demand, st$inventory, sep = ";")
+  P <- lapply(c(wait = 0, produce = 1), function(a) {
+    m <- matrix(0, nrow(st), nrow(st), dimnames = list(names, names))
+    for (s in seq_len(nrow(st))) {
+      left <- max(0, min(3000, 1000 * a + st$inventory[s] - st$demand[s]))
+      m[s, st$inventory == left] <- 0.2
+    }
+    m
+  })
+  R <- sapply(c(wait = 0, produce = 1), function(a) {
+    stock <- st$inventory + 1000 * a
+    -12000 * a - 5 * pmax(st$demand - stock, 0) - 3 * pmax(stock - st$demand, 0) +
+      30 * pmin(st$demand, stock)
+  })
+  R[st$demand == 500 & st$inventory == 3000, "produce"] <- NA
+  sol <- finiteHorizonMDP(P, R, horizon = 4)
+
+  expect_equal(unname(sol$value[, 1]),
+               c(57136, 58540, 56040, 53540, 51040, 68872, 72136, 73540, 71040, 68540,
+                 78200, 83872, 87136, 88540, 86040, 85336, 93200, 98872, 102136, 103540,
+                 91004, 100336, 108200, 113872, 117136, 97336, 106004, 115336, 123200, 128872,
+                 103004, 112336, 121004, 130336, 138200))
+  expect_equal(unname(sol$value[, 4]),
+               c(1500, 18000, 15500, 13000, 10500, 15000, 16500, 33000, 30500, 28000,
+                 13500, 30000, 31500, 48000, 45500, 12000, 28500, 45000, 46500, 63000, 10500,
+                 27000, 43500, 60000, 61500, 9000, 25500, 42000, 58500, 75000, 7500, 24000,
+                 40500, 57000, 73500))
+  produce <- c("11111111111111111111111110111100111",
+               "11111111111111111111011110011100011",
+               "11111111110111100111000110000100000",
+               "11111011110011100011000010000000000")
+  for (t in 1:4) {
+    expect_equal(unname(sol$policy[, t]),
+                 ifelse(strsplit(produce[t], "")[[1]] == "1", "produce", "wait"))
+  }
+})

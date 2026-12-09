@@ -390,6 +390,163 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
 
 
 
+#' Build a continuous time Markov chain from events
+#'
+#' @description Builds the [`ctmc`][ctmc-class] of a system described by
+#'   several variables (for example the number of customers in each station
+#'   of a network) from a list of events, each with the change it makes to
+#'   the variables and its rate, as these models are usually written: "a
+#'   customer arrives at rate \eqn{\lambda}, adding one to the first
+#'   variable; each busy server finishes at rate \eqn{\mu}, \dots". The
+#'   generator over all the states of `space` is assembled from the events.
+#'
+#' @param space The state space: a data frame or a matrix with one named
+#'   column per variable and one row per state, the values being numbers (for
+#'   example `expand.grid(x = 0:N, y = 0:N)`, keeping the rows with
+#'   `x + y <= N`).
+#' @param events A named list of events. Each event is a list with elements
+#'   \describe{
+#'     \item{`change`}{The change of the state when the event occurs: a
+#'       numeric vector with one element per variable (in the order of the
+#'       columns of `space`, or named after them), or a function of the state
+#'       returning one, for changes that depend on the state (such as "a
+#'       vehicle takes `min(y, m)` items").}
+#'     \item{`rate`}{The rate of the event: a non-negative number, or a
+#'       function of the state returning one (for example
+#'       `function(s) mu * s[["x"]]`).}
+#'   }
+#'   The functions receive the state as a named numeric vector.
+#' @param outside What to do when an event of positive rate leads outside
+#'   `space`: `"error"` (default), since it usually reveals a missing
+#'   boundary condition, or `"drop"`, to ignore the event in that state (the
+#'   event is blocked, as an arrival to a full system), which is the usual
+#'   way to truncate an infinite state space.
+#' @param sep Separator of the values of the variables in the state names.
+#' @param name Name of the chain.
+#'
+#' @details The rate from state \eqn{s} to state \eqn{s' \neq s} is the sum
+#'   of the rates of the events that lead from \eqn{s} to \eqn{s'}; events
+#'   that leave the state unchanged (such as a vehicle arriving at an empty
+#'   platform) do not appear in the generator, and the diagonal makes each row
+#'   sum to zero. The states are named after the values of the variables
+#'   joined by `sep`, for instance `"2,1"`.
+#'
+#' @return A [`ctmc`][ctmc-class] object stored by rows.
+#'
+#' @references Kulkarni, V. G. (2011). Introduction to Modeling and Analysis
+#'   of Stochastic Systems, 2nd ed. Springer. Chapter 6.
+#'
+#' @author Mauricio Ricardo Delgado Quintero
+#' @seealso [steadyStates()], [probabilityatT()], [generatorToTransitionMatrix()]
+#'
+#' @examples
+#' # People dancing (x) and resting (y) in a zone of capacity 4: arrivals at
+#' # rate 1, each dancer leaves at rate 0.2 and gets tired at rate 0.5, each
+#' # resting person ends the rest at rate 1 and then dances again or leaves
+#' # with probability 1/2.
+#' N <- 4
+#' space <- subset(expand.grid(x = 0:N, y = 0:N), x + y <= N)
+#' events <- list(
+#'   arrival = list(change = c(1, 0), rate = function(s) if (sum(s) < N) 1 else 0),
+#'   leave   = list(change = c(-1, 0), rate = function(s) 0.2 * s[["x"]]),
+#'   tired   = list(change = c(-1, 1), rate = function(s) 0.5 * s[["x"]]),
+#'   back    = list(change = c(1, -1), rate = function(s) 0.5 * s[["y"]]),
+#'   goHome  = list(change = c(0, -1), rate = function(s) 0.5 * s[["y"]])
+#' )
+#' zone <- ctmcFromEvents(space, events)
+#' pi <- as.numeric(steadyStates(zone))
+#' # mean number of people in the zone
+#' sum(pi * rowSums(space))
+#' @export
+# ctmcFromEvents(): every state of `space` gets a key (its values joined by sep). For each state and
+# event the destination is state + change; its key is looked up among the keys of the space and the
+# rate is added to the generator entry. The diagonal makes the rows sum to zero.
+ctmcFromEvents <- function(space, events, outside = c("error", "drop"), sep = ",",
+                           name = "CTMC from events") {
+  outside <- match.arg(outside)
+  if (!(is.data.frame(space) || is.matrix(space)) || nrow(space) < 1 || ncol(space) < 1) {
+    stop("space must be a data frame or a matrix with one row per state.")
+  }
+  vars <- colnames(space)
+  if (is.null(vars) || any(vars == "") || anyDuplicated(vars)) {
+    stop("The columns of space must have distinct names.")
+  }
+  S <- as.matrix(as.data.frame(space))
+  if (!is.numeric(S) || anyNA(S) || any(!is.finite(S))) {
+    stop("The values of space must be finite numbers.")
+  }
+  dimnames(S) <- list(NULL, vars)
+  if (!is.character(sep) || length(sep) != 1L || sep == "") {
+    stop("sep must be a non-empty character string.")
+  }
+  keyOf <- function(v) paste(format(v, trim = TRUE, scientific = FALSE, digits = 15), collapse = sep)
+  keys <- apply(S, 1, keyOf)
+  if (anyDuplicated(keys)) {
+    stop("space has repeated states: ", paste(unique(keys[duplicated(keys)]), collapse = "; "))
+  }
+  if (!is.list(events) || length(events) == 0 || is.null(names(events)) ||
+      any(names(events) == "") || anyDuplicated(names(events))) {
+    stop("events must be a list of events with distinct names.")
+  }
+  for (e in names(events)) {
+    ev <- events[[e]]
+    if (!is.list(ev) || is.null(ev$change) || is.null(ev$rate)) {
+      stop("Event '", e, "' must be a list with elements 'change' and 'rate'.")
+    }
+  }
+  if (!is.character(name) || length(name) != 1L) {
+    stop("name must be a single character string.")
+  }
+
+  # Change of an event as a vector in the order of the variables.
+  asChange <- function(ch, e, state) {
+    if (!is.numeric(ch) || length(ch) != length(vars) || anyNA(ch) || any(!is.finite(ch))) {
+      stop("The change of event '", e, "' must be a numeric vector with one element per variable",
+           if (!is.null(state)) paste0(" (state ", keyOf(state), ")"), ".")
+    }
+    if (!is.null(names(ch))) {
+      if (!setequal(names(ch), vars)) {
+        stop("The names of the change of event '", e, "' must be those of the variables: ",
+             paste(vars, collapse = ", "))
+      }
+      ch <- ch[vars]
+    }
+    as.numeric(ch)
+  }
+  fixedChange <- lapply(names(events), function(e) {
+    ch <- events[[e]]$change
+    if (is.function(ch)) NULL else asChange(ch, e, NULL)
+  })
+  names(fixedChange) <- names(events)
+
+  n <- nrow(S)
+  Q <- matrix(0, n, n, dimnames = list(keys, keys))
+  for (i in seq_len(n)) {
+    s <- S[i, ]
+    for (e in names(events)) {
+      ev <- events[[e]]
+      r <- if (is.function(ev$rate)) ev$rate(s) else ev$rate
+      if (!is.numeric(r) || length(r) != 1 || is.na(r) || !is.finite(r) || r < 0) {
+        stop("The rate of event '", e, "' in state ", keys[i],
+             " must be a finite non-negative number.")
+      }
+      if (r == 0) next
+      ch <- if (is.null(fixedChange[[e]])) asChange(ev$change(s), e, s) else fixedChange[[e]]
+      if (all(ch == 0)) next
+      j <- match(keyOf(s + ch), keys)
+      if (is.na(j)) {
+        if (outside == "drop") next
+        stop("Event '", e, "' leads from state ", keys[i], " to ", keyOf(s + ch),
+             ", which is not in space; give it rate 0 there or use outside = \"drop\".")
+      }
+      Q[i, j] <- Q[i, j] + r
+    }
+  }
+  diag(Q) <- -rowSums(Q)
+
+  new("ctmc", states = keys, byrow = TRUE, generator = Q, name = name)
+}
+
 #' Lower transition probability of an imprecise continuous time Markov chain
 #'
 #' @description For an imprecise continuous time Markov chain, whose

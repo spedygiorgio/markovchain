@@ -390,6 +390,119 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
 
 
 
+#' Expected occupation times of a continuous time Markov chain
+#'
+#' @description Computes the expected time that a continuous time Markov
+#'   chain with generator \eqn{Q} spends in each state during \eqn{[0, t]}:
+#'   the occupation time matrix
+#'   \deqn{M(t) = \int_0^t P(s) \, ds = \int_0^t \exp(s Q) \, ds,}
+#'   whose entry \eqn{(i, j)} is the expected time spent in state `j` up to
+#'   time `t` when starting from state `i`, or one of its rows, or the
+#'   expected occupation times from an initial distribution.
+#'
+#' @param C A [`ctmc`][ctmc-class] object.
+#' @param t Time, a non-negative number.
+#' @param x0 Optional initial state, given by its index (position in
+#'   `states(C)`) or its name.
+#' @param initDist Optional initial distribution: a probability vector with one
+#'   element per state, in the order of `states(C)`. At most one of `x0` and
+#'   `initDist` may be given.
+#'
+#' @details The integral is computed exactly, up to rounding error, as the
+#'   upper right block of the exponential of the block matrix
+#'   \deqn{\left(\begin{array}{cc} Q & I \\ 0 & 0 \end{array}\right) t}{[Q I; 0 0] t}
+#'   (Van Loan 1978), with [expm::expm()]. No diagonalization or inversion of
+#'   \eqn{Q} is needed, so absorbing states and reducible chains are handled.
+#'
+#'   Each row of \eqn{M(t)} sums to `t`, and for an irreducible chain
+#'   \eqn{M(t) / t} tends, as `t` grows, to a matrix whose rows are the
+#'   stationary distribution ([steadyStates()]).
+#'
+#' @return Without `x0` and `initDist`, the matrix \eqn{M(t)}, with the states
+#'   as dimnames. With `x0`, row `x0` of that matrix, a named vector: the
+#'   expected time spent in each state up to time `t` when starting from `x0`.
+#'   With `initDist`, the named vector `initDist %*% M(t)`.
+#'
+#' @references Van Loan, C. F. (1978). Computing integrals involving the
+#'   matrix exponential. IEEE Transactions on Automatic Control 23(3),
+#'   395-404.
+#'
+#'   Kulkarni, V. G. (2011). Introduction to Modeling and Analysis of
+#'   Stochastic Systems, 2nd ed. Springer. Section 6.5.
+#'
+#' @author Mauricio Ricardo Delgado Quintero
+#' @family continuous time Markov chains
+#' @seealso [probabilityatT()], whose value \eqn{P(t)} is the derivative of
+#'   \eqn{M(t)}.
+#' @examples
+#' states <- c("a", "b", "c", "d")
+#' gen <- matrix(c(-1, 1/2, 1/2, 0,
+#'                 1/4, -1/2, 0, 1/4,
+#'                 1/6, 0, -1/3, 1/6,
+#'                 0, 0, 0, 0), nrow = 4, byrow = TRUE,
+#'               dimnames = list(states, states))
+#' ctmc <- new("ctmc", states = states, byrow = TRUE, generator = gen,
+#'             name = "testctmc")
+#' occupationTime(ctmc, 2)
+#' occupationTime(ctmc, 2, x0 = "a")
+#' occupationTime(ctmc, 2, initDist = c(0.5, 0.5, 0, 0))
+#' @export
+# Occupation times of a continuous chain: M(t) = int_0^t exp(s Q) ds. Van Loan (1978): the
+# exponential of the block matrix [Q I; 0 0] t is [exp(tQ) M(t); 0 I], so M(t) is its upper right block.
+occupationTime <- function(C, t, x0, initDist) {
+
+  if (!is(C, "ctmc")) {
+    stop("Provided object is not a ctmc object")
+  }
+  if (!is.numeric(t) || length(t) != 1 || is.na(t) || !is.finite(t) || t < 0) {
+    stop("'t' must be a single finite non-negative number")
+  }
+  if (!missing(x0) && !missing(initDist)) {
+    stop("Give at most one of 'x0' and 'initDist'")
+  }
+
+  Q <- as.matrix(C@generator)
+  # generator stored by columns
+  if (!C@byrow) {
+    Q <- t(Q)
+  }
+  n <- dim(C)
+
+  # Block matrix A = [Q I; 0 0]; exp(t A) has M(t) in rows 1:n, columns (n+1):(2n).
+  A <- matrix(0, 2 * n, 2 * n)
+  A[1:n, 1:n] <- Q
+  A[1:n, (n + 1):(2 * n)] <- diag(n)
+  M <- expm::expm(t * A)[1:n, (n + 1):(2 * n), drop = FALSE]
+  M <- matrix(as.numeric(M), nrow = n, dimnames = list(C@states, C@states))
+
+  if (!missing(x0)) {
+    if (length(x0) != 1 || is.na(x0)) {
+      stop("'x0' must be a single state index or name")
+    }
+    if (is.character(x0)) {
+      if (!(x0 %in% C@states)) {
+        stop("Initial state provided is not correct")
+      }
+    } else if (!is.numeric(x0) || x0 != round(x0) || x0 < 1 || x0 > n) {
+      stop("Initial state provided is not correct")
+    }
+    return(M[x0, ])
+  }
+
+  if (!missing(initDist)) {
+    if (!is.numeric(initDist) || length(initDist) != n || anyNA(initDist) ||
+        any(initDist < 0) || abs(sum(initDist) - 1) > sqrt(.Machine$double.eps)) {
+      stop("'initDist' must be a probability vector with one element per state")
+    }
+    out <- as.numeric(initDist %*% M)
+    names(out) <- C@states
+    return(out)
+  }
+
+  M
+}
+
+
 #' Lower transition probability of an imprecise continuous time Markov chain
 #'
 #' @description For an imprecise continuous time Markov chain, whose

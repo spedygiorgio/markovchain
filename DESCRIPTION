@@ -16,7 +16,8 @@ Authors@R: c(
     person("Daniel", "Ebbert", email = "daniel@ebbert.nrw", role = "ctb", comment = c(ORCID = "0000-0003-3666-7205")),
     person("Shreyash", "Maheshwari", email = "coolshreysh1000@gmail.com", role = "ctb"),
     person("Reinhold", "Koch", role = "ctb"),
-    person("Chen-Yang", "Su", email = "cysu@stanford.edu", role = "ctb", comment = c(ORCID = "0000-0001-6071-4660"))
+    person("Chen-Yang", "Su", email = "cysu@stanford.edu", role = "ctb", comment = c(ORCID = "0000-0001-6071-4660")),
+    person("Mauricio Ricardo", "Delgado Quintero", role = "ctb", comment = c(ORCID = "0009-0008-0156-0057"))
   )
 Maintainer: Giorgio Alfredo Spedicato <spedicato_giorgio@yahoo.it>
 Description: Functions and S4 classes to create, manage and analyse discrete
@@ -64,6 +65,7 @@ Collate:
     'dynamics.R'
     'eigenCache.R'
     'entropyRate.R'
+    'finiteHorizonMDP.R'
     'fitHigherOrder.R'
     'fitMTD.R'
     'fittingFunctions.R'

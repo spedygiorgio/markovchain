@@ -47,6 +47,7 @@ Other continuous time Markov chains:
 \code{\link[=impreciseProbabilityatT]{impreciseProbabilityatT()}},
 \code{\link[=is.CTMCirreducible]{is.CTMCirreducible()}},
 \code{\link[=is.TimeReversible]{is.TimeReversible()}},
+\code{\link[=occupationTime]{occupationTime()}},
 \code{\link[=probabilityatT]{probabilityatT()}},
 \code{\link[=rctmc]{rctmc()}}
 }

@@ -120,6 +120,365 @@ birthDeath <- function(p, q, states = NULL) {
       name = "Birth-Death Chain")
 }
 
+#' Build a continuous time birth-death Markov chain
+#'
+#' Constructs a [`ctmc`][ctmc-class] object for a birth-death process in
+#' continuous time: a chain on the states \eqn{0, 1, \ldots, n-1} (for
+#' example the number of customers in a queue, of infected people or of
+#' machines under repair) that, from state \eqn{k}, can only jump to
+#' \eqn{k+1} (a "birth", at rate \eqn{\lambda_k}) or to \eqn{k-1} (a
+#' "death", at rate \eqn{\mu_k}). It is the continuous time counterpart of
+#' [birthDeath()], with rates instead of probabilities.
+#'
+#' @param lambda A numeric vector of length \eqn{n-1} of non-negative birth
+#'   rates: `lambda[k]` is the rate of the jump from the `k`-th state to the
+#'   next one (from \eqn{k-1} to \eqn{k} with the default names).
+#' @param mu A numeric vector of non-negative death rates, the same length as
+#'   `lambda`: `mu[k]` is the rate of the jump from the `(k + 1)`-th state
+#'   back to the `k`-th one (from \eqn{k} to \eqn{k-1} with the default
+#'   names).
+#' @param states An optional character vector of \eqn{n} = `length(lambda) + 1`
+#'   unique state names. Defaults to `as.character(0:(n - 1))`, the size of
+#'   the population.
+#' @param name Name of the chain.
+#'
+#' @details The generator is tridiagonal: \eqn{Q_{k,k+1} = \lambda_k},
+#'   \eqn{Q_{k+1,k} = \mu_k} and each diagonal entry is minus the sum of the
+#'   other entries of its row. As for [birthDeath()], `lambda` and `mu` have
+#'   one element per pair of adjacent states, so there is no birth rate for
+#'   the last state nor death rate for the first one to be ignored.
+#'
+#'   When all the rates are positive the chain is irreducible and its
+#'   stationary distribution follows from the detailed balance equations,
+#'   \deqn{\pi_{k+1} = \pi_k \frac{\lambda_k}{\mu_k};}{pi[k+1] = pi[k] lambda[k] / mu[k];}
+#'   [steadyStates()] uses this closed form, computed on the log scale, for
+#'   every `ctmc` whose generator is that of an irreducible birth-death
+#'   process, whether it was built by this function or not. This is exact up
+#'   to rounding error and takes a linear time, where the general method
+#'   computes the eigenvectors of a dense matrix.
+#'
+#'   Common queueing and population models are birth-death processes (with
+#'   \eqn{K} the largest population and states \eqn{0, \ldots, K}):
+#'   \itemize{
+#'     \item M/M/c/K queue, arrivals at rate \eqn{\lambda} and \eqn{c}
+#'       servers of rate \eqn{\mu}: `lambda = rep(lambda, K)`,
+#'       `mu = pmin(1:K, c) * mu`;
+#'     \item finite source (machine repair) model, \eqn{K} machines failing
+#'       at rate \eqn{\lambda} each and \eqn{c} repairers:
+#'       `lambda = (K:1) * lambda`, `mu = pmin(1:K, c) * mu`;
+#'     \item M/M/\eqn{\infty} queue truncated at \eqn{K}:
+#'       `lambda = rep(lambda, K)`, `mu = (1:K) * mu`.
+#'   }
+#'
+#' @return A [`ctmc`][ctmc-class] object on \eqn{n} states, stored by rows.
+#'
+#' @references Kulkarni, V. G. (2011). Introduction to Modeling and Analysis
+#'   of Stochastic Systems, 2nd ed. Springer. Chapter 7.
+#'
+#'   Gross, D., Shortle, J. F., Thompson, J. M. and Harris, C. M. (2008).
+#'   Fundamentals of Queueing Theory, 4th ed. Wiley.
+#'
+#' @author Mauricio Ricardo Delgado Quintero
+#' @seealso [birthDeath()] for the discrete time version, [steadyStates()],
+#'   [ctmc-class]
+#'
+#' @examples
+#' # M/M/3/10 queue: arrivals at rate 2, three servers of rate 1
+#' queue <- birthDeathCTMC(lambda = rep(2, 10), mu = pmin(1:10, 3) * 1)
+#' pi <- steadyStates(queue)
+#' pi
+#' # mean number in the system and probability that an arrival is lost
+#' sum(pi * 0:10)
+#' pi[, "10"]
+#'
+#' # Five machines failing at rate 0.1 each, two repairers of rate 0.5
+#' repair <- birthDeathCTMC(lambda = (5:1) * 0.1, mu = pmin(1:5, 2) * 0.5)
+#' steadyStates(repair)
+#' @export
+birthDeathCTMC <- function(lambda, mu, states = NULL, name = "Birth-death CTMC") {
+  if (!is.numeric(lambda) || length(lambda) < 1L || anyNA(lambda) ||
+      any(!is.finite(lambda)) || any(lambda < 0)) {
+    stop("lambda must be a non-empty numeric vector of finite non-negative rates.")
+  }
+  if (!is.numeric(mu) || length(mu) != length(lambda) || anyNA(mu) ||
+      any(!is.finite(mu)) || any(mu < 0)) {
+    stop("mu must be a numeric vector of finite non-negative rates, the same length as lambda.")
+  }
+  n <- length(lambda) + 1L
+  if (is.null(states)) {
+    states <- as.character(seq_len(n) - 1L)
+  } else if (!is.character(states) || length(states) != n || anyNA(states) ||
+             anyDuplicated(states)) {
+    stop("states, if supplied, must be a character vector of ", n,
+         " unique, non-missing names.")
+  }
+  if (!is.character(name) || length(name) != 1L) {
+    stop("name must be a single character string.")
+  }
+
+  # Tridiagonal generator: births above the diagonal, deaths below, rows summing to zero.
+  Q <- matrix(0, n, n, dimnames = list(states, states))
+  Q[cbind(1:(n - 1), 2:n)] <- lambda
+  Q[cbind(2:n, 1:(n - 1))] <- mu
+  diag(Q) <- -rowSums(Q)
+
+  new("ctmc", states = states, byrow = TRUE, generator = Q, name = name)
+}
+
+#' Build a bounded random walk (discrete time queue, inventory or dam)
+#'
+#' Constructs the [`markovchain`][markovchain-class] of a random walk on the
+#' integers `lower, ..., upper` with independent, identically distributed
+#' integer increments, held at the boundaries:
+#' \deqn{X_{n+1} = \min\{u, \max\{l, X_n + \xi_{n+1}\}\}.}{X[n+1] = min(u, max(l, X[n] + xi[n+1])).}
+#' This is the chain of a discrete time queue with a finite buffer (arrivals
+#' minus departures in a period), of an inventory with a capacity and lost
+#' sales, or of a finite dam (Moran's model): the Lindley recursion with two
+#' barriers.
+#'
+#' @param increments The distribution of the increment \eqn{\xi}, in one of
+#'   two forms:
+#'   \itemize{
+#'     \item a numeric vector of probabilities whose names are the integer
+#'       increments, for an increment with finite support (for example
+#'       `c("-1" = 0.3, "0" = 0.2, "1" = 0.5)`);
+#'     \item a function returning the distribution function
+#'       \eqn{F(k) = P(\xi \le k)} at integer `k` (vectorized), for any
+#'       distribution, of finite support or not; for instance
+#'       `function(k) ppois(k + 1, 2)` for a Poisson(2) number of arrivals
+#'       minus one departure.
+#'   }
+#' @param lower,upper The integer boundaries \eqn{l < u}.
+#' @param states An optional character vector of the `upper - lower + 1`
+#'   unique state names. Defaults to `as.character(lower:upper)`.
+#' @param name Name of the chain.
+#'
+#' @details From state \eqn{x}, the walk moves to \eqn{x + k} with
+#'   probability \eqn{P(\xi = k)} when \eqn{l < x + k < u}; all the
+#'   probability of \eqn{x + \xi \le l} goes to \eqn{l} and all that of
+#'   \eqn{x + \xi \ge u} to \eqn{u}. Only the increments between
+#'   \eqn{-(u - l)} and \eqn{u - l} matter, the two tails being always held
+#'   at a boundary, so with a distribution function the transition matrix is
+#'   exact for distributions of infinite support; with a vector, the
+#'   probabilities must sum to 1.
+#'
+#' @return A row-stochastic [`markovchain`][markovchain-class] object on
+#'   `upper - lower + 1` states.
+#'
+#' @references Moran, P. A. P. (1954). A probability theory of dams and
+#'   storage systems. Australian Journal of Applied Science 5, 116-124.
+#'
+#'   Feller, W. (1968). An Introduction to Probability Theory and Its
+#'   Applications, Vol. 1, 3rd ed. Wiley. Chapter XIV.
+#'
+#' @author Mauricio Ricardo Delgado Quintero
+#' @seealso [birthDeath()], [gamblersRuin()], [toBoundedChain()]
+#'
+#' @examples
+#' # Simple random walk on 0..4 held at the boundaries
+#' boundedRandomWalk(c("-1" = 0.4, "0" = 0.2, "1" = 0.4), lower = 0, upper = 4)
+#'
+#' # Discrete time queue with buffer 5: a Poisson(3) number of arrivals per
+#' # period, and one departure with probability 0.3 (an arrival may be served
+#' # in the period it arrives); the increment is arrivals minus departures.
+#' p <- 0.3
+#' queue <- boundedRandomWalk(function(k) (1 - p) * ppois(k, 3) + p * ppois(k + 1, 3),
+#'                            lower = 0, upper = 5)
+#' steadyStates(queue)
+#' @export
+# boundedRandomWalk(): X' = min(upper, max(lower, X + xi)). The probabilities of the increments
+# between -d and d (d = upper - lower) are computed, with all the mass of xi <= -d put on -d and
+# that of xi >= d on d (from any state those increments end at a boundary); then row x takes
+# m[y - x] for the interior states y and the tails of m for the two boundaries.
+boundedRandomWalk <- function(increments, lower = 0, upper, states = NULL,
+                              name = "Bounded random walk") {
+  if (missing(upper)) {
+    stop("upper must be given.")
+  }
+  isInt <- function(x) is.numeric(x) && length(x) == 1 && !is.na(x) && is.finite(x) && x == round(x)
+  if (!isInt(lower) || !isInt(upper) || upper <= lower) {
+    stop("lower and upper must be integers with lower < upper.")
+  }
+  d <- as.integer(upper - lower)
+  n <- d + 1L
+  ks <- -d:d
+
+  if (is.function(increments)) {
+    F <- increments(c(ks, -d - 1))
+    if (!is.numeric(F) || length(F) != length(ks) + 1 || anyNA(F) ||
+        any(F < -sqrt(.Machine$double.eps)) || any(F > 1 + sqrt(.Machine$double.eps)) ||
+        any(diff(F[seq_along(ks)]) < -sqrt(.Machine$double.eps))) {
+      stop("increments, as a function, must return the values of a distribution function.")
+    }
+    Fk <- F[seq_along(ks)]
+    m <- diff(c(F[length(F)], Fk))   # P(xi = k), -d < k < d (first one corrected below)
+    m[1] <- Fk[1]                     # P(xi <= -d)
+    m[length(m)] <- 1 - Fk[length(Fk) - 1]  # P(xi >= d)
+  } else {
+    k <- suppressWarnings(as.numeric(names(increments)))
+    if (!is.numeric(increments) || length(increments) == 0 || is.null(names(increments)) ||
+        anyNA(k) || any(k != round(k)) || anyDuplicated(k) || anyNA(increments) ||
+        any(increments < -sqrt(.Machine$double.eps)) ||
+        abs(sum(increments) - 1) > sqrt(.Machine$double.eps)) {
+      stop("increments, as a vector, must be probabilities summing to 1 named by distinct integer increments.")
+    }
+    k <- pmin(pmax(k, -d), d)       # tails are held at a boundary from any state
+    m <- vapply(ks, function(kk) sum(increments[k == kk]), numeric(1))
+  }
+  m <- pmax(m, 0)
+
+  if (is.null(states)) {
+    states <- as.character(lower:upper)
+  } else if (!is.character(states) || length(states) != n || anyNA(states) ||
+             anyDuplicated(states)) {
+    stop("states, if supplied, must be a character vector of ", n,
+         " unique, non-missing names.")
+  }
+  if (!is.character(name) || length(name) != 1L) {
+    stop("name must be a single character string.")
+  }
+
+  # mass(k) = P(xi = k) for k in -d..d, with the tails lumped at -d and d.
+  mass <- function(k) m[k + d + 1L]
+  P <- matrix(0, n, n, dimnames = list(states, states))
+  for (x in 0:d) {
+    if (d > 1) {
+      y <- 1:(d - 1)
+      P[x + 1L, y + 1L] <- mass(y - x)
+    }
+    P[x + 1L, 1L] <- sum(mass(-d:(-x)))      # x + xi <= lower
+    P[x + 1L, n] <- sum(mass((d - x):d))     # x + xi >= upper
+  }
+  P <- P / rowSums(P)   # removes rounding error only: the rows already sum to 1
+
+  new("markovchain", states = states, byrow = TRUE, transitionMatrix = P, name = name)
+}
+
+#' Build a binomial thinning chain (INAR(1), discrete time infinite server queue)
+#'
+#' Constructs the [`markovchain`][markovchain-class] of a population observed
+#' at the end of each period in which each member stays, independently, with
+#' probability `survival`, and then new members arrive, up to a capacity:
+#' \deqn{X_{n+1} = \min\{u, \mathrm{Bin}(X_n, \alpha) + A_{n+1}\},}{X[n+1] = min(u, Bin(X[n], alpha) + A[n+1]),}
+#' with \eqn{\alpha} the survival probability and \eqn{A_{n+1}} independent,
+#' identically distributed arrivals; the arrivals that do not fit are lost.
+#' Examples are passengers occupying the seats of a bus between stations,
+#' customers in a discrete time system with unlimited servers, or a
+#' perishable stock. Without the capacity this is the first order integer
+#' autoregressive model INAR(1) of Al-Osh and Alzaid (1987).
+#'
+#' @param survival The probability \eqn{\alpha} that each member stays from
+#'   one period to the next, a number in \eqn{[0, 1]}.
+#' @param arrivals The distribution of the number of arrivals in a period, in
+#'   one of two forms: a numeric vector of probabilities named by the
+#'   non-negative integer numbers of arrivals (for example
+#'   `c("0" = 0.5, "1" = 0.3, "2" = 0.2)`), or a function returning its
+#'   distribution function \eqn{F(k) = P(A \le k)} at integer `k`
+#'   (vectorized), such as `function(k) ppois(k, 2)`, exact for
+#'   distributions of infinite support.
+#' @param upper The capacity \eqn{u}, a positive integer: the states are
+#'   \eqn{0, 1, \ldots, u}.
+#' @param states An optional character vector of the `upper + 1` unique state
+#'   names. Defaults to `as.character(0:upper)`.
+#' @param name Name of the chain.
+#'
+#' @details The members leave before the new ones arrive, so an arrival stays
+#'   at least until the end of its period. The transition probabilities are
+#'   \deqn{P_{ij} = \sum_{b=0}^{\min(i, j)} \binom{i}{b} \alpha^b (1-\alpha)^{i-b} P(A = j - b), \quad j < u,}{P[i, j] = sum_b dbinom(b, i, alpha) P(A = j - b), j < u,}
+#'   and \eqn{P_{iu} = \sum_{b=0}^{i} \binom{i}{b} \alpha^b (1-\alpha)^{i-b} P(A \ge u - b)}.
+#'
+#'   With Poisson(\eqn{\mu}) arrivals and no capacity, the stationary
+#'   distribution is Poisson(\eqn{\mu / (1 - \alpha)}); a large `upper`
+#'   approximates it.
+#'
+#' @return A row-stochastic [`markovchain`][markovchain-class] object on
+#'   `upper + 1` states.
+#'
+#' @references Al-Osh, M. A. and Alzaid, A. A. (1987). First-order
+#'   integer-valued autoregressive (INAR(1)) process. Journal of Time Series
+#'   Analysis 8(3), 261-275.
+#'
+#'   McKenzie, E. (1985). Some simple models for discrete variate time
+#'   series. Water Resources Bulletin 21(4), 645-650.
+#'
+#' @author Mauricio Ricardo Delgado Quintero
+#' @seealso [birthDeath()], [gamblersRuin()]
+#' @importFrom stats dbinom
+#'
+#' @examples
+#' # Two preferential seats in a bus: each occupant gets off at a station with
+#' # probability 0.4, and passengers who need them arrive at the station at
+#' # rate 0.2 a minute, a bus passing every 3 minutes (those who find the
+#' # seats taken take another bus).
+#' seats <- thinningChain(survival = 1 - 0.4, arrivals = function(k) ppois(k, 3 * 0.2),
+#'                        upper = 2)
+#' seats
+#' steadyStates(seats)
+#' @export
+# thinningChain(): X' = min(upper, Bin(X, survival) + A). For each state i the binomial law of the
+# members who stay is convolved with the law of the arrivals; all the mass at or above `upper` is
+# put on `upper` (computed from the tail P(A >= upper - b), not as one minus the rest).
+thinningChain <- function(survival, arrivals, upper, states = NULL,
+                          name = "Binomial thinning chain") {
+  if (!is.numeric(survival) || length(survival) != 1 || is.na(survival) ||
+      survival < 0 || survival > 1) {
+    stop("survival must be a probability.")
+  }
+  if (missing(upper) || !is.numeric(upper) || length(upper) != 1 || is.na(upper) ||
+      !is.finite(upper) || upper < 1 || upper != round(upper)) {
+    stop("upper must be a positive integer.")
+  }
+  u <- as.integer(upper)
+  eps <- sqrt(.Machine$double.eps)
+
+  # pa[k + 1] = P(A = k) for k = 0..u-1, and tail[k + 1] = P(A >= k) for k = 0..u.
+  if (is.function(arrivals)) {
+    F <- arrivals(-1:u)
+    if (!is.numeric(F) || length(F) != u + 2 || anyNA(F) || any(F < -eps) || any(F > 1 + eps) ||
+        any(diff(F) < -eps) || abs(F[1]) > eps) {
+      stop("arrivals, as a function, must return the values of the distribution function of a non-negative integer variable.")
+    }
+    F <- pmin(pmax(F, 0), 1)
+    pa <- diff(F)[1:u]
+    tail <- 1 - F[1:(u + 1)]
+  } else {
+    k <- suppressWarnings(as.numeric(names(arrivals)))
+    if (!is.numeric(arrivals) || length(arrivals) == 0 || is.null(names(arrivals)) ||
+        anyNA(k) || any(k != round(k)) || any(k < 0) || anyDuplicated(k) || anyNA(arrivals) ||
+        any(arrivals < -eps) || abs(sum(arrivals) - 1) > eps) {
+      stop("arrivals, as a vector, must be probabilities summing to 1 named by distinct non-negative integers.")
+    }
+    arrivals <- pmax(arrivals, 0)
+    pa <- vapply(0:(u - 1), function(kk) sum(arrivals[k == kk]), numeric(1))
+    tail <- vapply(0:u, function(kk) sum(arrivals[k >= kk]), numeric(1))
+  }
+
+  if (is.null(states)) {
+    states <- as.character(0:u)
+  } else if (!is.character(states) || length(states) != u + 1 || anyNA(states) ||
+             anyDuplicated(states)) {
+    stop("states, if supplied, must be a character vector of ", u + 1,
+         " unique, non-missing names.")
+  }
+  if (!is.character(name) || length(name) != 1L) {
+    stop("name must be a single character string.")
+  }
+
+  P <- matrix(0, u + 1, u + 1, dimnames = list(states, states))
+  for (i in 0:u) {
+    b <- 0:i
+    pb <- dbinom(b, i, survival)
+    for (j in 0:(u - 1)) {
+      bb <- b[b <= j]
+      P[i + 1, j + 1] <- sum(pb[bb + 1] * pa[j - bb + 1])
+    }
+    P[i + 1, u + 1] <- sum(pb * tail[u - b + 1])
+  }
+  P <- P / rowSums(P)   # removes rounding error only
+
+  new("markovchain", states = states, byrow = TRUE, transitionMatrix = P, name = name)
+}
+
 #' Build a gambler's ruin Markov chain
 #'
 #' Constructs the classic gambler's ruin chain: a gambler with a fortune

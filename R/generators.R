@@ -225,6 +225,135 @@ birthDeathCTMC <- function(lambda, mu, states = NULL, name = "Birth-death CTMC")
   new("ctmc", states = states, byrow = TRUE, generator = Q, name = name)
 }
 
+#' Build a bounded random walk (discrete time queue, inventory or dam)
+#'
+#' Constructs the [`markovchain`][markovchain-class] of a random walk on the
+#' integers `lower, ..., upper` with independent, identically distributed
+#' integer increments, held at the boundaries:
+#' \deqn{X_{n+1} = \min\{u, \max\{l, X_n + \xi_{n+1}\}\}.}{X[n+1] = min(u, max(l, X[n] + xi[n+1])).}
+#' This is the chain of a discrete time queue with a finite buffer (arrivals
+#' minus departures in a period), of an inventory with a capacity and lost
+#' sales, or of a finite dam (Moran's model): the Lindley recursion with two
+#' barriers.
+#'
+#' @param increments The distribution of the increment \eqn{\xi}, in one of
+#'   two forms:
+#'   \itemize{
+#'     \item a numeric vector of probabilities whose names are the integer
+#'       increments, for an increment with finite support (for example
+#'       `c("-1" = 0.3, "0" = 0.2, "1" = 0.5)`);
+#'     \item a function returning the distribution function
+#'       \eqn{F(k) = P(\xi \le k)} at integer `k` (vectorized), for any
+#'       distribution, of finite support or not; for instance
+#'       `function(k) ppois(k + 1, 2)` for a Poisson(2) number of arrivals
+#'       minus one departure.
+#'   }
+#' @param lower,upper The integer boundaries \eqn{l < u}.
+#' @param states An optional character vector of the `upper - lower + 1`
+#'   unique state names. Defaults to `as.character(lower:upper)`.
+#' @param name Name of the chain.
+#'
+#' @details From state \eqn{x}, the walk moves to \eqn{x + k} with
+#'   probability \eqn{P(\xi = k)} when \eqn{l < x + k < u}; all the
+#'   probability of \eqn{x + \xi \le l} goes to \eqn{l} and all that of
+#'   \eqn{x + \xi \ge u} to \eqn{u}. Only the increments between
+#'   \eqn{-(u - l)} and \eqn{u - l} matter, the two tails being always held
+#'   at a boundary, so with a distribution function the transition matrix is
+#'   exact for distributions of infinite support; with a vector, the
+#'   probabilities must sum to 1.
+#'
+#' @return A row-stochastic [`markovchain`][markovchain-class] object on
+#'   `upper - lower + 1` states.
+#'
+#' @references Moran, P. A. P. (1954). A probability theory of dams and
+#'   storage systems. Australian Journal of Applied Science 5, 116-124.
+#'
+#'   Feller, W. (1968). An Introduction to Probability Theory and Its
+#'   Applications, Vol. 1, 3rd ed. Wiley. Chapter XIV.
+#'
+#' @author Mauricio Ricardo Delgado Quintero
+#' @seealso [birthDeath()], [gamblersRuin()], [toBoundedChain()]
+#'
+#' @examples
+#' # Simple random walk on 0..4 held at the boundaries
+#' boundedRandomWalk(c("-1" = 0.4, "0" = 0.2, "1" = 0.4), lower = 0, upper = 4)
+#'
+#' # Discrete time queue with buffer 5: a Poisson(3) number of arrivals per
+#' # period, and one departure with probability 0.3 (an arrival may be served
+#' # in the period it arrives); the increment is arrivals minus departures.
+#' p <- 0.3
+#' queue <- boundedRandomWalk(function(k) (1 - p) * ppois(k, 3) + p * ppois(k + 1, 3),
+#'                            lower = 0, upper = 5)
+#' steadyStates(queue)
+#' @export
+# boundedRandomWalk(): X' = min(upper, max(lower, X + xi)). The probabilities of the increments
+# between -d and d (d = upper - lower) are computed, with all the mass of xi <= -d put on -d and
+# that of xi >= d on d (from any state those increments end at a boundary); then row x takes
+# m[y - x] for the interior states y and the tails of m for the two boundaries.
+boundedRandomWalk <- function(increments, lower = 0, upper, states = NULL,
+                              name = "Bounded random walk") {
+  if (missing(upper)) {
+    stop("upper must be given.")
+  }
+  isInt <- function(x) is.numeric(x) && length(x) == 1 && !is.na(x) && is.finite(x) && x == round(x)
+  if (!isInt(lower) || !isInt(upper) || upper <= lower) {
+    stop("lower and upper must be integers with lower < upper.")
+  }
+  d <- as.integer(upper - lower)
+  n <- d + 1L
+  ks <- -d:d
+
+  if (is.function(increments)) {
+    F <- increments(c(ks, -d - 1))
+    if (!is.numeric(F) || length(F) != length(ks) + 1 || anyNA(F) ||
+        any(F < -sqrt(.Machine$double.eps)) || any(F > 1 + sqrt(.Machine$double.eps)) ||
+        any(diff(F[seq_along(ks)]) < -sqrt(.Machine$double.eps))) {
+      stop("increments, as a function, must return the values of a distribution function.")
+    }
+    Fk <- F[seq_along(ks)]
+    m <- diff(c(F[length(F)], Fk))   # P(xi = k), -d < k < d (first one corrected below)
+    m[1] <- Fk[1]                     # P(xi <= -d)
+    m[length(m)] <- 1 - Fk[length(Fk) - 1]  # P(xi >= d)
+  } else {
+    k <- suppressWarnings(as.numeric(names(increments)))
+    if (!is.numeric(increments) || length(increments) == 0 || is.null(names(increments)) ||
+        anyNA(k) || any(k != round(k)) || anyDuplicated(k) || anyNA(increments) ||
+        any(increments < -sqrt(.Machine$double.eps)) ||
+        abs(sum(increments) - 1) > sqrt(.Machine$double.eps)) {
+      stop("increments, as a vector, must be probabilities summing to 1 named by distinct integer increments.")
+    }
+    k <- pmin(pmax(k, -d), d)       # tails are held at a boundary from any state
+    m <- vapply(ks, function(kk) sum(increments[k == kk]), numeric(1))
+  }
+  m <- pmax(m, 0)
+
+  if (is.null(states)) {
+    states <- as.character(lower:upper)
+  } else if (!is.character(states) || length(states) != n || anyNA(states) ||
+             anyDuplicated(states)) {
+    stop("states, if supplied, must be a character vector of ", n,
+         " unique, non-missing names.")
+  }
+  if (!is.character(name) || length(name) != 1L) {
+    stop("name must be a single character string.")
+  }
+
+  # mass(k) = P(xi = k) for k in -d..d, with the tails lumped at -d and d.
+  mass <- function(k) m[k + d + 1L]
+  P <- matrix(0, n, n, dimnames = list(states, states))
+  for (x in 0:d) {
+    if (d > 1) {
+      y <- 1:(d - 1)
+      P[x + 1L, y + 1L] <- mass(y - x)
+    }
+    P[x + 1L, 1L] <- sum(mass(-d:(-x)))      # x + xi <= lower
+    P[x + 1L, n] <- sum(mass((d - x):d))     # x + xi >= upper
+  }
+  P <- P / rowSums(P)   # removes rounding error only: the rows already sum to 1
+
+  new("markovchain", states = states, byrow = TRUE, transitionMatrix = P, name = name)
+}
+
 #' Build a gambler's ruin Markov chain
 #'
 #' Constructs the classic gambler's ruin chain: a gambler with a fortune

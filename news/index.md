@@ -91,6 +91,15 @@
   arrivals, against the matrix of a course exercise written by hand, and
   against the Poisson(`mu / (1 - survival)`) stationary law of the
   Poisson INAR(1). Contributed by Mauricio Ricardo Delgado Quintero.
+- [`steadyStates()`](../reference/steadyStates.md) for `ctmc` objects
+  now returns a real matrix. It used to return a complex one with zero
+  imaginary parts (for example `0.3+0i`), because
+  [`eigen()`](https://rdrr.io/r/base/eigen.html) of the non-symmetric
+  transition matrix of the embedded chain gives complex eigenvectors;
+  the imaginary part was checked to be zero but never dropped, so users
+  had to write `Re(steadyStates(x))`. The values do not change, and
+  reducible chains still give `NULL` with a warning. Reported and fixed
+  by Mauricio Ricardo Delgado Quintero.
 
 ## markovchain 0.9.0
 

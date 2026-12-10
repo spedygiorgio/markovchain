@@ -23,8 +23,144 @@
       ss <- steadyStates(mc)
       if (nrow(ss) != 1L) stop("more than one stationary distribution")
       stats::setNames(as.numeric(ss), mc@states)
-    }
+    },
+    meanAbsorptionTime = function(mc) meanAbsorptionTime(mc),
+    absorptionProbabilities = function(mc) .flattenMatrix(absorptionProbabilities(mc))
   )
+}
+
+# Internal helper: a matrix as a vector named "row->column".
+.flattenMatrix <- function(A) {
+  stats::setNames(as.numeric(A), paste(rownames(A)[row(A)], colnames(A)[col(A)], sep = "->"))
+}
+
+# Internal helper: check `statistics` (built-in names or a named list of functions and built-in
+# names) and turn it into a named list of functions; builtinName records, for each statistic, the
+# built-in it is (NA for a user function). Shared by bootstrapProperties() and
+# deltaMethodProperties().
+.parseStatistics <- function(statistics, builtins) {
+  # `statistics` is either a character vector of built-in names ...
+  if (is.character(statistics)) {
+    unknown <- setdiff(statistics, names(builtins))
+    if (length(statistics) == 0L || length(unknown)) {
+      stop("unknown statistics: ", paste(unknown, collapse = ", "),
+           ". Use some of ", paste(names(builtins), collapse = ", "),
+           " or a named list of functions.")
+    }
+    builtinName <- unique(statistics)
+    statistics <- builtins[builtinName]
+  # ... or a (possibly mixed) list of functions and built-in names.
+  } else if (is.list(statistics)) {
+    # an unnamed built-in, as in list(dry = f, "slem"), is named after itself
+    if (length(statistics)) {
+      nms <- names(statistics)
+      if (is.null(nms)) nms <- rep("", length(statistics))
+      byName <- !nzchar(nms) & vapply(statistics, function(s) is.character(s) && length(s) == 1L,
+                                      logical(1))
+      nms[byName] <- unlist(statistics[byName])
+      names(statistics) <- nms
+    }
+    if (length(statistics) == 0L || is.null(names(statistics)) ||
+        any(!nzchar(names(statistics))) || anyDuplicated(names(statistics))) {
+      stop("a list of statistics must have distinct, non-empty names.")
+    }
+    builtinName <- vapply(statistics, function(s)
+      if (is.character(s) && length(s) == 1L) s else NA_character_, character(1),
+      USE.NAMES = FALSE)
+    # from here on every statistic is a function of the chain
+    statistics <- lapply(statistics, function(s) {
+      if (is.function(s)) {
+        s
+      } else if (is.character(s) && length(s) == 1L && s %in% names(builtins)) {
+        builtins[[s]]
+      } else {
+        stop("each statistic must be a function or the name of a built-in statistic.")
+      }
+    })
+  } else {
+    stop("statistics must be a character vector or a named list.")
+  }
+  list(statistics = statistics, builtinName = builtinName)
+}
+
+# Internal helper: evaluate the statistics on the estimated chain, failing with a clear message, and
+# label their values (a vector statistic gets one label per element, from its names if any).
+.estimateStatistics <- function(chain, statistics) {
+  estimates <- lapply(statistics, function(s) {
+    value <- tryCatch(as.numeric(s(chain)), error = function(e) e)
+    if (inherits(value, "error")) {
+      stop("a statistic cannot be computed on the estimated chain: ", conditionMessage(value))
+    }
+    value
+  })
+  # widths: how many numbers each statistic returns (a vector statistic gets one column each)
+  widths <- vapply(estimates, length, integer(1))
+  if (any(widths == 0L)) {
+    stop("every statistic must return at least one number.")
+  }
+  labels <- unlist(lapply(names(statistics), function(nm) {
+    if (widths[[nm]] == 1L) {
+      nm
+    } else {
+      own <- names(statistics[[nm]](chain))
+      paste(nm, if (is.null(own)) seq_len(widths[[nm]]) else own, sep = ".")
+    }
+  }))
+  list(estimate = stats::setNames(unlist(estimates, use.names = FALSE), labels),
+       widths = widths, labels = labels)
+}
+
+# Internal helper: transition counts of a discrete time chain from a matrix of counts, a sequence or
+# a list of sequences, with the states of `possibleStates` added; also returns the sequences.
+.countsFromData <- function(data, possibleStates) {
+  if (is.matrix(data)) {
+    if (is.null(rownames(data)) || !identical(rownames(data), colnames(data)) ||
+        any(!is.finite(data)) || any(data < 0) || any(data != round(data))) {
+      stop("a count matrix must be square, with the states as identical row and ",
+           "column names, and non-negative whole numbers.")
+    }
+    # extra states from `possibleStates` are added with zero counts
+    stateNames <- union(rownames(data), as.character(possibleStates))
+    counts <- matrix(0, length(stateNames), length(stateNames),
+                     dimnames = list(stateNames, stateNames))
+    counts[rownames(data), colnames(data)] <- data
+    return(list(counts = counts, sequences = NULL))
+  }
+  sequences <- if (is.list(data)) data else list(data)
+  ok <- vapply(sequences, function(s) is.atomic(s) && !is.matrix(s) && length(s) >= 2L,
+               logical(1))
+  if (!length(sequences) || !all(ok)) {
+    stop("data must be a sequence, a list of sequences of length at least 2, ",
+         "or a matrix of transition counts.")
+  }
+  sequences <- lapply(sequences, as.character)
+  if (any(vapply(sequences, anyNA, logical(1)))) {
+    stop("the sequences must not contain missing values.")
+  }
+  stateNames <- sort(unique(c(unlist(sequences), as.character(possibleStates))))
+  counts <- Reduce(`+`, lapply(sequences, function(s) {
+    createSequenceMatrix(s, possibleStates = stateNames)[stateNames, stateNames, drop = FALSE]
+  }))
+  list(counts = counts, sequences = sequences)
+}
+
+# Internal helper: states declared absorbing keep the single transition to themselves, so that their
+# rows are known exactly instead of estimated. A declared state must not be left in the data.
+.applyAbsorbing <- function(counts, absorbing) {
+  absorbing <- as.character(absorbing)
+  if (!length(absorbing)) return(counts)
+  unknown <- setdiff(absorbing, rownames(counts))
+  if (length(unknown)) {
+    stop("the absorbing state(s) ", paste(unknown, collapse = ", "), " are not states of the data.")
+  }
+  for (a in absorbing) {
+    if (any(counts[a, colnames(counts) != a] > 0)) {
+      stop("the state ", a, " is declared absorbing but is left in the data.")
+    }
+    counts[a, ] <- 0
+    counts[a, a] <- 1
+  }
+  counts
 }
 
 # Internal helper: evaluate every statistic on one chain and flatten the
@@ -55,7 +191,9 @@
 #' @param statistics Either a character vector of built-in statistics, among
 #'   \code{"slem"}, \code{"spectralGap"}, \code{"relaxationTime"},
 #'   \code{"mixingTime"} (the default four), \code{"entropyRate"},
-#'   \code{"kemenyConstant"} and \code{"steadyStates"}, or a named list
+#'   \code{"kemenyConstant"}, \code{"steadyStates"},
+#'   \code{"meanAbsorptionTime"} and \code{"absorptionProbabilities"}
+#'   (flattened, named \code{"from->to"}), or a named list
 #'   whose elements are such names or functions of a \code{markovchain}
 #'   object returning a numeric vector of fixed length (an unnamed built-in
 #'   name is named after itself).
@@ -76,6 +214,11 @@
 #' @param seed An optional whole number. When given, the replicates are drawn
 #'   after \code{set.seed(seed)} and the caller's random number stream is left
 #'   untouched.
+#' @param absorbing Optional character vector of states known to be
+#'   absorbing: their rows are not estimated but fixed to the transition to
+#'   themselves, so sequences that end when they are entered can be used
+#'   (otherwise a state never left in the data is an error). They must not
+#'   be left in the data.
 #'
 #' @return An object of class \code{"markovchainBootstrap"}, a list with:
 #'   \describe{
@@ -147,7 +290,8 @@
 #' a single sample path. \emph{The Annals of Applied Probability}, 29(4),
 #' 2439-2480. \doi{10.1214/18-AAP1457}
 #'
-#' @seealso \code{\link{slem}}, \code{\link{spectralGap}},
+#' @seealso \code{\link{deltaMethodProperties}} for asymptotic (delta
+#'   method) intervals, \code{\link{slem}}, \code{\link{spectralGap}},
 #'   \code{\link{relaxationTime}}, \code{\link{mixingTime}},
 #'   \code{\link{markovchainFit}} (whose \code{method = "bootstrap"} gives
 #'   bootstrap standard errors of the transition probabilities themselves)
@@ -168,7 +312,8 @@ bootstrapProperties <- function(data, statistics = c("slem", "spectralGap", "rel
                                                      "mixingTime"),
                                 nboot = 1000L, method = c("multinomial", "parametric"),
                                 level = 0.95, type = c("percentile", "basic"),
-                                possibleStates = character(), epsilon = 0.25, seed = NULL) {
+                                possibleStates = character(), epsilon = 0.25, seed = NULL,
+                                absorbing = character()) {
   # Step 1: check the arguments.
   method <- match.arg(method)
   type <- match.arg(type)
@@ -185,89 +330,27 @@ bootstrapProperties <- function(data, statistics = c("slem", "spectralGap", "rel
   # builtinName records, for each statistic, the built-in it is (NA for a
   # user function): the replicates are computed entirely in C++ when all the
   # statistics are among the four that C++ implements.
-  # `statistics` is either a character vector of built-in names ...
-  if (is.character(statistics)) {
-    unknown <- setdiff(statistics, names(builtins))
-    if (length(statistics) == 0L || length(unknown)) {
-      stop("unknown statistics: ", paste(unknown, collapse = ", "),
-           ". Use some of ", paste(names(builtins), collapse = ", "),
-           " or a named list of functions.")
-    }
-    builtinName <- unique(statistics)
-    statistics <- builtins[builtinName]
-  # ... or a (possibly mixed) list of functions and built-in names.
-  } else if (is.list(statistics)) {
-    # an unnamed built-in, as in list(dry = f, "slem"), is named after itself
-    if (length(statistics)) {
-      nms <- names(statistics)
-      if (is.null(nms)) nms <- rep("", length(statistics))
-      byName <- !nzchar(nms) & vapply(statistics, function(s) is.character(s) && length(s) == 1L,
-                                      logical(1))
-      nms[byName] <- unlist(statistics[byName])
-      names(statistics) <- nms
-    }
-    if (length(statistics) == 0L || is.null(names(statistics)) ||
-        any(!nzchar(names(statistics))) || anyDuplicated(names(statistics))) {
-      stop("a list of statistics must have distinct, non-empty names.")
-    }
-    builtinName <- vapply(statistics, function(s)
-      if (is.character(s) && length(s) == 1L) s else NA_character_, character(1),
-      USE.NAMES = FALSE)
-    # from here on every statistic is a function of the chain
-    statistics <- lapply(statistics, function(s) {
-      if (is.function(s)) {
-        s
-      } else if (is.character(s) && length(s) == 1L && s %in% names(builtins)) {
-        builtins[[s]]
-      } else {
-        stop("each statistic must be a function or the name of a built-in statistic.")
-      }
-    })
-  } else {
-    stop("statistics must be a character vector or a named list.")
-  }
+  parsed <- .parseStatistics(statistics, builtins)
+  statistics <- parsed$statistics
+  builtinName <- parsed$builtinName
 
   # Step 2: transition counts, and for the parametric bootstrap the lengths
   # and first states of the sequences.
   # `data` is a matrix of counts (then only the multinomial bootstrap is possible), a single
   # sequence or a list of independent sequences.
-  if (is.matrix(data)) {
-    if (method == "parametric") {
-      stop("method = \"parametric\" needs the sequences, not only their counts.")
-    }
-    if (is.null(rownames(data)) || !identical(rownames(data), colnames(data)) ||
-        any(!is.finite(data)) || any(data < 0) || any(data != round(data))) {
-      stop("a count matrix must be square, with the states as identical row and ",
-           "column names, and non-negative whole numbers.")
-    }
-    # extra states from `possibleStates` are added with zero counts
-    stateNames <- union(rownames(data), as.character(possibleStates))
-    counts <- matrix(0, length(stateNames), length(stateNames),
-                     dimnames = list(stateNames, stateNames))
-    counts[rownames(data), colnames(data)] <- data
-    sequences <- NULL
-  } else {
-    sequences <- if (is.list(data)) data else list(data)
-    ok <- vapply(sequences, function(s) is.atomic(s) && !is.matrix(s) && length(s) >= 2L,
-                 logical(1))
-    if (!length(sequences) || !all(ok)) {
-      stop("data must be a sequence, a list of sequences of length at least 2, ",
-           "or a matrix of transition counts.")
-    }
-    sequences <- lapply(sequences, as.character)
-    if (any(vapply(sequences, anyNA, logical(1)))) {
-      stop("the sequences must not contain missing values.")
-    }
-    stateNames <- sort(unique(c(unlist(sequences), as.character(possibleStates))))
-    counts <- Reduce(`+`, lapply(sequences, function(s) {
-      createSequenceMatrix(s, possibleStates = stateNames)[stateNames, stateNames, drop = FALSE]
-    }))
+  if (is.matrix(data) && method == "parametric") {
+    stop("method = \"parametric\" needs the sequences, not only their counts.")
   }
+  fromData <- .countsFromData(data, possibleStates)
+  sequences <- fromData$sequences
+  counts <- .applyAbsorbing(fromData$counts, absorbing)
+  stateNames <- rownames(counts)
   # number of departures from each state: the multinomial sample sizes of the bootstrap rows
   departures <- rowSums(counts)
   if (any(departures == 0)) {
     stop("the state(s) ", paste(stateNames[departures == 0], collapse = ", "),
-         " are never left in the data, so their transitions cannot be estimated.")
+         " are never left in the data, so their transitions cannot be estimated ",
+         "(declare them in 'absorbing' if they are absorbing).")
   }
 
   # Step 3: the estimated chain and its statistics; their lengths fix the
@@ -277,27 +360,10 @@ bootstrapProperties <- function(data, statistics = c("slem", "spectralGap", "rel
         transitionMatrix = N / rowSums(N), name = "Bootstrap estimate")
   }
   chain <- makeChain(counts)
-  estimates <- lapply(statistics, function(s) {
-    value <- tryCatch(as.numeric(s(chain)), error = function(e) e)
-    if (inherits(value, "error")) {
-      stop("a statistic cannot be computed on the estimated chain: ", conditionMessage(value))
-    }
-    value
-  })
-  # widths: how many numbers each statistic returns (a vector statistic gets one column each)
-  widths <- vapply(estimates, length, integer(1))
-  if (any(widths == 0L)) {
-    stop("every statistic must return at least one number.")
-  }
-  labels <- unlist(lapply(names(statistics), function(nm) {
-    if (widths[[nm]] == 1L) {
-      nm
-    } else {
-      own <- names(statistics[[nm]](chain))
-      paste(nm, if (is.null(own)) seq_len(widths[[nm]]) else own, sep = ".")
-    }
-  }))
-  estimate <- stats::setNames(unlist(estimates, use.names = FALSE), labels)
+  evaluated <- .estimateStatistics(chain, statistics)
+  estimate <- evaluated$estimate
+  widths <- evaluated$widths
+  labels <- evaluated$labels
 
   # Step 4: the replicates. The counts are drawn in C++ (src/bootstrapProperties.cpp)
   # with R's random number generator: for the multinomial bootstrap, state by

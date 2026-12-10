@@ -444,6 +444,21 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// phaseTypeEStepRcpp
+Rcpp::List phaseTypeEStepRcpp(const arma::rowvec& alpha, const arma::mat& S, const arma::vec& y, const arma::vec& w, const arma::uvec& censored);
+RcppExport SEXP _markovchain_phaseTypeEStepRcpp(SEXP alphaSEXP, SEXP SSEXP, SEXP ySEXP, SEXP wSEXP, SEXP censoredSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::rowvec& >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type S(SSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type w(wSEXP);
+    Rcpp::traits::input_parameter< const arma::uvec& >::type censored(censoredSEXP);
+    rcpp_result_gen = Rcpp::wrap(phaseTypeEStepRcpp(alpha, S, y, w, censored));
+    return rcpp_result_gen;
+END_RCPP
+}
 // commClassesKernel
 List commClassesKernel(NumericMatrix P);
 RcppExport SEXP _markovchain_commClassesKernel(SEXP PSEXP) {
@@ -976,6 +991,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_markovchain_mtdFreeWeightsRcpp", (DL_FUNC) &_markovchain_mtdFreeWeightsRcpp, 7},
     {"_markovchain_multinomialCIForRow", (DL_FUNC) &_markovchain_multinomialCIForRow, 2},
     {"_markovchain_multinomCI", (DL_FUNC) &_markovchain_multinomCI, 3},
+    {"_markovchain_phaseTypeEStepRcpp", (DL_FUNC) &_markovchain_phaseTypeEStepRcpp, 5},
     {"_markovchain_commClassesKernel", (DL_FUNC) &_markovchain_commClassesKernel, 1},
     {"_markovchain_communicatingClasses", (DL_FUNC) &_markovchain_communicatingClasses, 1},
     {"_markovchain_transientStates", (DL_FUNC) &_markovchain_transientStates, 1},

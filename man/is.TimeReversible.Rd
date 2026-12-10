@@ -54,6 +54,7 @@ Other continuous time Markov chains:
 \code{\link[=freq2Generator]{freq2Generator()}},
 \code{\link[=generatorToTransitionMatrix]{generatorToTransitionMatrix()}},
 \code{\link[=impreciseProbabilityatT]{impreciseProbabilityatT()}},
+\code{\link[=is.CTMCergodic]{is.CTMCergodic()}},
 \code{\link[=is.CTMCirreducible]{is.CTMCirreducible()}},
 \code{\link[=occupationTime]{occupationTime()}},
 \code{\link[=probabilityatT]{probabilityatT()}},

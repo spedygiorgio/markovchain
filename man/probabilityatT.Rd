@@ -4,7 +4,14 @@
 \alias{probabilityatT}
 \title{Transition probabilities of a continuous time Markov chain at time t}
 \usage{
-probabilityatT(C, t, x0, useRCpp = TRUE)
+probabilityatT(
+  C,
+  t,
+  x0,
+  useRCpp = TRUE,
+  method = c("expm", "uniformization"),
+  epsilon = 1e-10
+)
 }
 \arguments{
 \item{C}{A \code{\link[=ctmc-class]{ctmc}} object.}
@@ -14,7 +21,13 @@ probabilityatT(C, t, x0, useRCpp = TRUE)
 \item{x0}{Optional index (position in \code{states(C)}) of the initial state.}
 
 \item{useRCpp}{Logical: compute the matrix exponential in C++ (default) or
-with \code{\link[expm:expm]{expm::expm()}}?}
+with \code{\link[expm:expm]{expm::expm()}}? Only used with \code{method = "expm"}.}
+
+\item{method}{\code{"expm"} (default) for the matrix exponential, or
+\code{"uniformization"}.}
+
+\item{epsilon}{Truncation error of the Poisson series when
+\code{method = "uniformization"}.}
 }
 \value{
 Without \code{x0}, the matrix \eqn{P(t)}, with the states as dimnames,
@@ -25,6 +38,16 @@ distribution of the state at time \code{t} when starting from \code{x0}.
 \description{
 Computes the transition matrix \eqn{P(t) = \exp(t Q)} of a
 continuous time Markov chain with generator \eqn{Q}, or one of its rows.
+}
+\details{
+With \code{method = "uniformization"}, \eqn{P(t)} is computed as
+\deqn{P(t) = \sum_{k \ge 0} e^{-qt} \frac{(qt)^k}{k!} \hat{P}^k,
+  \qquad \hat{P} = I + Q / q,}
+where \eqn{q = \max_i |Q_{ii}|}, and the series is truncated when the
+remaining Poisson mass is below \code{epsilon}, so every entry is within
+\code{epsilon} of the exact value. All the terms are non-negative, so the
+result is a proper stochastic matrix even for stiff generators; the
+number of terms grows with \eqn{qt}.
 }
 \examples{
 states <- c("a", "b", "c", "d")
@@ -37,10 +60,14 @@ ctmc <- new("ctmc", states = states, byrow = TRUE, generator = gen,
             name = "testctmc")
 probabilityatT(ctmc, 1)
 probabilityatT(ctmc, 1, x0 = 1)
+probabilityatT(ctmc, 1, method = "uniformization")
 }
 \references{
 Dobrow, R. P. (2016). Introduction to Stochastic Processes with
 R. Wiley.
+
+Stewart, W. J. (2009). Probability, Markov Chains, Queues, and
+Simulation. Princeton University Press.
 }
 \seealso{
 Other continuous time Markov chains:
@@ -49,6 +76,7 @@ Other continuous time Markov chains:
 \code{\link[=freq2Generator]{freq2Generator()}},
 \code{\link[=generatorToTransitionMatrix]{generatorToTransitionMatrix()}},
 \code{\link[=impreciseProbabilityatT]{impreciseProbabilityatT()}},
+\code{\link[=is.CTMCergodic]{is.CTMCergodic()}},
 \code{\link[=is.CTMCirreducible]{is.CTMCirreducible()}},
 \code{\link[=is.TimeReversible]{is.TimeReversible()}},
 \code{\link[=occupationTime]{occupationTime()}},
@@ -56,6 +84,6 @@ Other continuous time Markov chains:
 \code{\link[=transition2Generator]{transition2Generator()}}
 }
 \author{
-Vandit Jain
+Vandit Jain; uniformization by Mauricio Ricardo Delgado Quintero
 }
 \concept{continuous time Markov chains}

@@ -318,7 +318,20 @@ ExpectedTime <- function(C,i,j,useRCpp = TRUE){
 #' @param t Time, a non-negative number.
 #' @param x0 Optional index (position in `states(C)`) of the initial state.
 #' @param useRCpp Logical: compute the matrix exponential in C++ (default) or
-#'   with [expm::expm()]?
+#'   with [expm::expm()]? Only used with `method = "expm"`.
+#' @param method `"expm"` (default) for the matrix exponential, or
+#'   `"uniformization"`.
+#' @param epsilon Truncation error of the Poisson series when
+#'   `method = "uniformization"`.
+#'
+#' @details With `method = "uniformization"`, \eqn{P(t)} is computed as
+#'   \deqn{P(t) = \sum_{k \ge 0} e^{-qt} \frac{(qt)^k}{k!} \hat{P}^k,
+#'   \qquad \hat{P} = I + Q / q,}
+#'   where \eqn{q = \max_i |Q_{ii}|}, and the series is truncated when the
+#'   remaining Poisson mass is below `epsilon`, so every entry is within
+#'   `epsilon` of the exact value. All the terms are non-negative, so the
+#'   result is a proper stochastic matrix even for stiff generators; the
+#'   number of terms grows with \eqn{qt}.
 #'
 #' @return Without `x0`, the matrix \eqn{P(t)}, with the states as dimnames,
 #'   whose entry \eqn{(i, j)} is the probability of being in state `j` at time
@@ -328,7 +341,10 @@ ExpectedTime <- function(C,i,j,useRCpp = TRUE){
 #' @references Dobrow, R. P. (2016). Introduction to Stochastic Processes with
 #'   R. Wiley.
 #'
-#' @author Vandit Jain
+#'   Stewart, W. J. (2009). Probability, Markov Chains, Queues, and
+#'   Simulation. Princeton University Press.
+#'
+#' @author Vandit Jain; uniformization by Mauricio Ricardo Delgado Quintero
 #' @family continuous time Markov chains
 #' @examples
 #' states <- c("a", "b", "c", "d")
@@ -341,10 +357,14 @@ ExpectedTime <- function(C,i,j,useRCpp = TRUE){
 #'             name = "testctmc")
 #' probabilityatT(ctmc, 1)
 #' probabilityatT(ctmc, 1, x0 = 1)
+#' probabilityatT(ctmc, 1, method = "uniformization")
 #' @export
-# Transition probabilities of a continuous chain at time t: P(t) = exp(t Q) (matrix exponential).
-probabilityatT <- function(C, t, x0, useRCpp = TRUE){
-  
+# Transition probabilities of a continuous chain at time t: P(t) = exp(t Q) (matrix exponential),
+# or its uniformization series.
+probabilityatT <- function(C, t, x0, useRCpp = TRUE,
+                           method = c("expm", "uniformization"), epsilon = 1e-10){
+  method <- match.arg(method)
+
   if(!is(C,"ctmc")){
     stop("Provided object is not a ctmc object")
   }
@@ -363,7 +383,9 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
   
   # Matrix exponential, in C++ or with expm::expm().
   # calculate transition functoin at time t using Kolmogorov backward equation
-  if (useRCpp) {
+  if (method == "uniformization") {
+    P <- .uniformizedProbabilityatT(unname(as.matrix(Q)), t, epsilon)
+  } else if (useRCpp) {
     P <- .probabilityatTRCpp(t*Q);
   }
   else{
@@ -385,6 +407,29 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
     }
     return(P[x0,])
   }
+}
+
+# Uniformization: P(t) = sum_k dpois(k, q t) Phat^k with Phat = I + Q / q and q = max_i |Q_ii|.
+# Q is a generator by rows. The series stops at the (1 - epsilon) Poisson quantile, so the
+# omitted mass, and the error of every entry, is below epsilon.
+.uniformizedProbabilityatT <- function(Q, t, epsilon) {
+  if (!is.numeric(epsilon) || length(epsilon) != 1 || epsilon <= 0 || epsilon >= 1) {
+    stop("epsilon must be a number in (0, 1)")
+  }
+  n <- nrow(Q)
+  q <- max(-diag(Q))
+  if (q <= 0 || t == 0) return(diag(n))
+  Phat <- diag(n) + Q / q
+  Phat[Phat < 0] <- 0  # round-off of 1 + Q_ii / q in the state with the largest rate
+  qt <- q * t
+  K <- qpois(1 - epsilon, qt)
+  P <- dpois(0, qt) * diag(n)
+  term <- diag(n)
+  for (k in seq_len(K)) {
+    term <- term %*% Phat
+    P <- P + dpois(k, qt) * term
+  }
+  P
 }
 
 
@@ -855,17 +900,63 @@ is.CTMCirreducible <- function(ctmc) {
     stop("please provide a valid ctmc class object")
   }
   
-  ## gets the embeded chain matrix
-  embeddedChainMatrix <- generatorToTransitionMatrix(ctmc@generator)
-  
-  
+  ## gets the embeded chain matrix, in the same orientation as the generator
+  embeddedChainMatrix <- generatorToTransitionMatrix(ctmc@generator,
+                                                     byrow = ctmc@byrow)
+
+
   ## forms a markovchain object related to embedded transition matrix
   markovchainObject <- new("markovchain",states = ctmc@states,
+                           byrow = ctmc@byrow,
                            transitionMatrix = embeddedChainMatrix)
   
   ## returns result using is.irreducible function on embedded chain transition matrix
   return(is.irreducible(markovchainObject))
-  
+
+}
+
+#' Check whether a continuous time Markov chain is ergodic
+#'
+#' @description A finite continuous time Markov chain is ergodic, that is, it
+#'   has a unique stationary distribution \eqn{\pi} and
+#'   \eqn{P(t) \to \mathbf{1}\pi} as \eqn{t \to \infty} from every initial
+#'   state, if and only if it is irreducible.
+#'
+#' @param ctmc A [`ctmc`][ctmc-class] object.
+#'
+#' @details Unlike discrete time chains, no aperiodicity condition is needed:
+#'   the holding times are exponential, so \eqn{P(t)} has positive diagonal
+#'   for every \eqn{t > 0} and a continuous time chain cannot be periodic,
+#'   even when its embedded jump chain is (a birth-death chain, for example).
+#'
+#' @return `TRUE` if the chain is ergodic, `FALSE` otherwise.
+#'
+#' @references Norris, J. R. (1997). Markov Chains. Cambridge University
+#'   Press.
+#'
+#' @author Mauricio Ricardo Delgado Quintero
+#' @family continuous time Markov chains
+#' @seealso [is.CTMCirreducible()], [steadyStates()]
+#' @examples
+#' energyStates <- c("sigma", "sigma_star")
+#' gen <- matrix(c(-3, 3, 1, -1), nrow = 2, byrow = TRUE,
+#'               dimnames = list(energyStates, energyStates))
+#' molecularCTMC <- new("ctmc", states = energyStates, byrow = TRUE,
+#'                      generator = gen, name = "Molecular Transition Model")
+#' is.CTMCergodic(molecularCTMC)
+#'
+#' # an absorbing state makes the chain non ergodic
+#' absorbing <- matrix(c(-1, 1, 0, 0), nrow = 2, byrow = TRUE,
+#'                     dimnames = list(energyStates, energyStates))
+#' is.CTMCergodic(new("ctmc", states = energyStates, byrow = TRUE,
+#'                    generator = absorbing))
+#' @export
+# A finite CTMC is ergodic iff it is irreducible (no periodicity in continuous time).
+is.CTMCergodic <- function(ctmc) {
+  if (!is(ctmc, "ctmc")) {
+    stop("please provide a valid ctmc class object")
+  }
+  is.CTMCirreducible(ctmc)
 }
 
 

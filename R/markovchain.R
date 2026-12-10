@@ -45,6 +45,6 @@
 #' @importFrom RcppParallel RcppParallelLibs
 #' @importFrom stats4 plot summary
 #' @importFrom expm %^% logm
-#' @importFrom stats sd rexp chisq.test pchisq predict aggregate
+#' @importFrom stats sd rexp chisq.test pchisq predict aggregate dpois qpois
 #' @importFrom grDevices colors
 NULL

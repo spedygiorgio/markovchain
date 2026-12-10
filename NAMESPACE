@@ -43,6 +43,7 @@ export(hommc)
 export(identityChain)
 export(impreciseProbabilityatT)
 export(inferHyperparam)
+export(is.CTMCergodic)
 export(is.CTMCirreducible)
 export(is.TimeReversible)
 export(is.lumpable)
@@ -156,8 +157,10 @@ importFrom(stats,
   aggregate,
   chisq.test,
   dbinom,
+  dpois,
   pchisq,
   predict,
+  qpois,
   rexp,
   rmultinom,
   sd

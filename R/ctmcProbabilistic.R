@@ -398,15 +398,22 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
 #'   \deqn{M(t) = \int_0^t P(s) \, ds = \int_0^t \exp(s Q) \, ds,}
 #'   whose entry \eqn{(i, j)} is the expected time spent in state `j` up to
 #'   time `t` when starting from state `i`, or one of its rows, or the
-#'   expected occupation times from an initial distribution.
+#'   expected occupation times from an initial distribution. With a discount
+#'   rate \eqn{\alpha > 0} it computes the discounted occupation times
+#'   \deqn{M_\alpha(t) = \int_0^t e^{-\alpha s} \exp(s Q) \, ds,}
+#'   also over an infinite horizon, \eqn{t = \infty}.
 #'
 #' @param C A [`ctmc`][ctmc-class] object.
-#' @param t Time, a non-negative number.
+#' @param t Time, a non-negative number; `Inf` is allowed when
+#'   `discount > 0`.
 #' @param x0 Optional initial state, given by its index (position in
 #'   `states(C)`) or its name.
 #' @param initDist Optional initial distribution: a probability vector with one
 #'   element per state, in the order of `states(C)`. At most one of `x0` and
 #'   `initDist` may be given.
+#' @param discount Discount rate \eqn{\alpha}, a non-negative number
+#'   (default 0, no discounting): time spent at time \eqn{s} is weighted by
+#'   \eqn{e^{-\alpha s}}.
 #'
 #' @details The integral is computed exactly, up to rounding error, as the
 #'   upper right block of the exponential of the block matrix
@@ -417,6 +424,15 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
 #'   Each row of \eqn{M(t)} sums to `t`, and for an irreducible chain
 #'   \eqn{M(t) / t} tends, as `t` grows, to a matrix whose rows are the
 #'   stationary distribution ([steadyStates()]).
+#'
+#'   With a discount rate \eqn{\alpha > 0}, \eqn{Q} is replaced by
+#'   \eqn{Q - \alpha I} in the block matrix, and each row of
+#'   \eqn{M_\alpha(t)} sums to \eqn{(1 - e^{-\alpha t}) / \alpha}. Over
+#'   an infinite horizon, \eqn{M_\alpha(\infty) = (\alpha I - Q)^{-1}}, the
+#'   resolvent of \eqn{Q}, computed by solving a linear system; its rows sum
+#'   to \eqn{1 / \alpha}. If a reward is earned at rate \eqn{r_j} while in
+#'   state \eqn{j}, `occupationTime(C, Inf, discount = alpha) %*% r` is the
+#'   expected total discounted reward from each initial state.
 #'
 #' @return Without `x0` and `initDist`, the matrix \eqn{M(t)}, with the states
 #'   as dimnames. With `x0`, row `x0` of that matrix, a named vector: the
@@ -446,16 +462,26 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
 #' occupationTime(ctmc, 2)
 #' occupationTime(ctmc, 2, x0 = "a")
 #' occupationTime(ctmc, 2, initDist = c(0.5, 0.5, 0, 0))
+#' # discounted at rate 0.1, over [0, 2] and over an infinite horizon
+#' occupationTime(ctmc, 2, x0 = "a", discount = 0.1)
+#' occupationTime(ctmc, Inf, x0 = "a", discount = 0.1)
 #' @export
 # Occupation times of a continuous chain: M(t) = int_0^t exp(s Q) ds. Van Loan (1978): the
 # exponential of the block matrix [Q I; 0 0] t is [exp(tQ) M(t); 0 I], so M(t) is its upper right block.
-occupationTime <- function(C, t, x0, initDist) {
+# With a discount rate alpha, exp(-alpha s) exp(s Q) = exp(s (Q - alpha I)): the same with Q - alpha I,
+# and for t = Inf the integral is the resolvent (alpha I - Q)^{-1}.
+occupationTime <- function(C, t, x0, initDist, discount = 0) {
 
   if (!is(C, "ctmc")) {
     stop("Provided object is not a ctmc object")
   }
-  if (!is.numeric(t) || length(t) != 1 || is.na(t) || !is.finite(t) || t < 0) {
-    stop("'t' must be a single finite non-negative number")
+  if (!is.numeric(discount) || length(discount) != 1 || is.na(discount) ||
+      !is.finite(discount) || discount < 0) {
+    stop("'discount' must be a single finite non-negative number")
+  }
+  if (!is.numeric(t) || length(t) != 1 || is.na(t) || t < 0 ||
+      (!is.finite(t) && discount == 0)) {
+    stop("'t' must be a single non-negative number, finite unless 'discount' is positive")
   }
   if (!missing(x0) && !missing(initDist)) {
     stop("Give at most one of 'x0' and 'initDist'")
@@ -468,11 +494,16 @@ occupationTime <- function(C, t, x0, initDist) {
   }
   n <- dim(C)
 
-  # Block matrix A = [Q I; 0 0]; exp(t A) has M(t) in rows 1:n, columns (n+1):(2n).
-  A <- matrix(0, 2 * n, 2 * n)
-  A[1:n, 1:n] <- Q
-  A[1:n, (n + 1):(2 * n)] <- diag(n)
-  M <- expm::expm(t * A)[1:n, (n + 1):(2 * n), drop = FALSE]
+  if (is.infinite(t)) {
+    # Infinite horizon with discounting: the resolvent (alpha I - Q)^{-1}.
+    M <- solve(discount * diag(n) - Q)
+  } else {
+    # Block matrix A = [Q - alpha I, I; 0 0]; exp(t A) has M(t) in rows 1:n, columns (n+1):(2n).
+    A <- matrix(0, 2 * n, 2 * n)
+    A[1:n, 1:n] <- Q - discount * diag(n)
+    A[1:n, (n + 1):(2 * n)] <- diag(n)
+    M <- expm::expm(t * A)[1:n, (n + 1):(2 * n), drop = FALSE]
+  }
   M <- matrix(as.numeric(M), nrow = n, dimnames = list(C@states, C@states))
 
   if (!missing(x0)) {

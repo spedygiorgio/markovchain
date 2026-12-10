@@ -39,6 +39,7 @@ Other continuous time Markov chains:
 [`freq2Generator()`](freq2Generator.md),
 [`generatorToTransitionMatrix()`](generatorToTransitionMatrix.md),
 [`impreciseProbabilityatT()`](impreciseProbabilityatT.md),
+[`is.CTMCergodic()`](is.CTMCergodic.md),
 [`is.CTMCirreducible()`](is.CTMCirreducible.md),
 [`occupationTime()`](occupationTime.md),
 [`probabilityatT()`](probabilityatT.md), [`rctmc()`](rctmc.md),

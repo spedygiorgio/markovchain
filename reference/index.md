@@ -45,6 +45,10 @@
   Dirichlet process
 - [`divergenceRate()`](divergenceRate.md) : Kullback-Leibler divergence
   rate between two Markov chains
+- [`dtmcFromEvents()`](dtmcFromEvents.md) : Build a discrete time Markov
+  chain from events
+- [`embeddedQueueChain()`](embeddedQueueChain.md) : Build the embedded
+  Markov chain of an M/G/1/K or GI/M/1/K queue
 - [`entropyRate()`](entropyRate.md) : Entropy rate of a Markov chain
 - [`expectedRewards()`](expectedRewards.md) : Expected cumulative reward
   of a Markov chain
@@ -92,8 +96,14 @@
   a Markov chain
 - [`impreciseProbabilityatT()`](impreciseProbabilityatT.md) : Lower
   transition probability of an imprecise continuous time Markov chain
+- [`inducedChain()`](inducedChain.md) : Markov chain induced by a policy
+  of a Markov decision process
 - [`inferHyperparam()`](inferHyperparam.md) : Hyperparameters for
   Bayesian estimation of a Markov chain
+- [`infiniteHorizonMDP()`](infiniteHorizonMDP.md) : Infinite horizon
+  Markov decision processes
+- [`is.CTMCergodic()`](is.CTMCergodic.md) : Check whether a continuous
+  time Markov chain is ergodic
 - [`is.CTMCirreducible()`](is.CTMCirreducible.md) : Check whether a
   continuous time Markov chain is irreducible
 - [`is.TimeReversible()`](is.TimeReversible.md) : Check whether a

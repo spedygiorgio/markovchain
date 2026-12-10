@@ -68,6 +68,7 @@ Other continuous time Markov chains:
 [`ExpectedTime()`](ExpectedTime.md), [`ctmcFit()`](ctmcFit.md),
 [`freq2Generator()`](freq2Generator.md),
 [`generatorToTransitionMatrix()`](generatorToTransitionMatrix.md),
+[`is.CTMCergodic()`](is.CTMCergodic.md),
 [`is.CTMCirreducible()`](is.CTMCirreducible.md),
 [`is.TimeReversible()`](is.TimeReversible.md),
 [`occupationTime()`](occupationTime.md),

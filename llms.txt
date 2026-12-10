@@ -91,6 +91,10 @@ This citation is also provided in [inst/CITATION](inst/CITATION).
   Dirichlet process
 - [`divergenceRate()`](divergenceRate.md) : Kullback-Leibler divergence
   rate between two Markov chains
+- [`dtmcFromEvents()`](dtmcFromEvents.md) : Build a discrete time Markov
+  chain from events
+- [`embeddedQueueChain()`](embeddedQueueChain.md) : Build the embedded
+  Markov chain of an M/G/1/K or GI/M/1/K queue
 - [`entropyRate()`](entropyRate.md) : Entropy rate of a Markov chain
 - [`expectedRewards()`](expectedRewards.md) : Expected cumulative reward
   of a Markov chain
@@ -138,8 +142,14 @@ This citation is also provided in [inst/CITATION](inst/CITATION).
   a Markov chain
 - [`impreciseProbabilityatT()`](impreciseProbabilityatT.md) : Lower
   transition probability of an imprecise continuous time Markov chain
+- [`inducedChain()`](inducedChain.md) : Markov chain induced by a policy
+  of a Markov decision process
 - [`inferHyperparam()`](inferHyperparam.md) : Hyperparameters for
   Bayesian estimation of a Markov chain
+- [`infiniteHorizonMDP()`](infiniteHorizonMDP.md) : Infinite horizon
+  Markov decision processes
+- [`is.CTMCergodic()`](is.CTMCergodic.md) : Check whether a continuous
+  time Markov chain is ergodic
 - [`is.CTMCirreducible()`](is.CTMCirreducible.md) : Check whether a
   continuous time Markov chain is irreducible
 - [`is.TimeReversible()`](is.TimeReversible.md) : Check whether a
@@ -345,5 +355,7 @@ This citation is also provided in [inst/CITATION](inst/CITATION).
 
 - [The markovchain Package: A Package for Easily Handling Discrete
   Markov Chains in R (PDF)](an_introduction_to_markovchain_package.pdf):
+- [Inventories, queues and decision processes: worked examples checked
+  against the literature](applied_models.md):
 - [Google Summer of Code 2017 Additions](gsoc_2017_additions.md):
 - [Higher order Markov chains](higher_order_markov_chains.md):

@@ -2,6 +2,7 @@
 <url><loc>/404.html</loc></url>
 <url><loc>/LICENSE-text.html</loc></url>
 <url><loc>/LICENSE.html</loc></url>
+<url><loc>/articles/applied_models.html</loc></url>
 <url><loc>/articles/gsoc_2017_additions.html</loc></url>
 <url><loc>/articles/higher_order_markov_chains.html</loc></url>
 <url><loc>/articles/index.html</loc></url>
@@ -31,6 +32,8 @@
 <url><loc>/reference/dirichletChain.html</loc></url>
 <url><loc>/reference/divergenceRate.html</loc></url>
 <url><loc>/reference/dot-asHtest.html</loc></url>
+<url><loc>/reference/dtmcFromEvents.html</loc></url>
+<url><loc>/reference/embeddedQueueChain.html</loc></url>
 <url><loc>/reference/entropyRate.html</loc></url>
 <url><loc>/reference/expectedRewards.html</loc></url>
 <url><loc>/reference/expectedRewardsBeforeHittingA.html</loc></url>
@@ -57,7 +60,10 @@
 <url><loc>/reference/impliedTimescales.html</loc></url>
 <url><loc>/reference/impreciseProbabilityatT.html</loc></url>
 <url><loc>/reference/index.html</loc></url>
+<url><loc>/reference/inducedChain.html</loc></url>
 <url><loc>/reference/inferHyperparam.html</loc></url>
+<url><loc>/reference/infiniteHorizonMDP.html</loc></url>
+<url><loc>/reference/is.CTMCergodic.html</loc></url>
 <url><loc>/reference/is.CTMCirreducible.html</loc></url>
 <url><loc>/reference/is.TimeReversible.html</loc></url>
 <url><loc>/reference/is.accessible.html</loc></url>

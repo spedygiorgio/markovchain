@@ -35,6 +35,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/an_introduction_to_markovchain_package.pdf">The markovchain Package: A Package for Easily Handling Discrete Markov Chains in R (PDF)</a></li>
+    <li><a class="dropdown-item" href="../articles/applied_models.html">Inventories, queues and decision processes: worked examples checked against the literature</a></li>
     <li><a class="dropdown-item" href="../articles/gsoc_2017_additions.html">Google Summer of Code 2017 Additions</a></li>
     <li><a class="dropdown-item" href="../articles/higher_order_markov_chains.html">Higher order Markov chains</a></li>
   </ul>
@@ -433,7 +434,7 @@ X_{r}^{(s)}
 </h3>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">showClass</span><span class="op">(</span><span class="st">"hommc"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/methods/RClassUtils.html" class="external-link">showClass</a></span><span class="op">(</span><span class="st">"hommc"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Class "hommc" [package "markovchain"]</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Slots:</span></span>
@@ -465,7 +466,7 @@ X_{r}^{(s)}
 <span></span>
 <span><span class="va">Lambda</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">.8</span>, <span class="fl">.2</span>, <span class="fl">.3</span>, <span class="fl">.7</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">hob</span> <span class="op">&lt;-</span> <span class="fu">new</span><span class="op">(</span><span class="st">"hommc"</span>, order <span class="op">=</span> <span class="fl">1</span>, Lambda <span class="op">=</span> <span class="va">Lambda</span>, P <span class="op">=</span> <span class="va">P</span>, states <span class="op">=</span> <span class="va">states</span>, </span>
+<span><span class="va">hob</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/methods/new.html" class="external-link">new</a></span><span class="op">(</span><span class="st">"hommc"</span>, order <span class="op">=</span> <span class="fl">1</span>, Lambda <span class="op">=</span> <span class="va">Lambda</span>, P <span class="op">=</span> <span class="va">P</span>, states <span class="op">=</span> <span class="va">states</span>, </span>
 <span>           byrow <span class="op">=</span> <span class="cn">FALSE</span>, name <span class="op">=</span> <span class="st">"FOMMC"</span><span class="op">)</span></span>
 <span><span class="va">hob</span></span>
 <span><span class="co">#&gt; Order of multivariate markov chain = 1 </span></span>

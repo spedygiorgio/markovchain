@@ -2,6 +2,27 @@
 
 ## markovchain (development version)
 
+- [`probabilityatT()`](../reference/probabilityatT.md) gains
+  `method = "uniformization"`, which computes `P(t)` as the Poisson
+  mixture of the powers of `I + Q / q`, `q` the largest exit rate,
+  truncated when the remaining Poisson mass is below `epsilon` (default
+  `1e-10`). All its terms are non-negative, so it gives a proper
+  stochastic matrix for stiff generators. The default, the matrix
+  exponential, is unchanged. The tests check it against the closed form
+  for two states, the matrix exponential, absorbing chains, generators
+  given by columns and the limit given by
+  [`steadyStates()`](../reference/steadyStates.md). Contributed by
+  Mauricio Ricardo Delgado Quintero.
+- Added [`is.CTMCergodic()`](../reference/is.CTMCergodic.md): a finite
+  continuous time Markov chain is ergodic if and only if it is
+  irreducible, since there is no periodicity in continuous time (a
+  birth-death process is ergodic although its embedded jump chain has
+  period 2). Contributed by Mauricio Ricardo Delgado Quintero.
+- [`is.CTMCirreducible()`](../reference/is.CTMCirreducible.md) now works
+  for generators given by columns (`byrow = FALSE`); it used to build
+  the embedded chain as if the generator were given by rows and failed
+  with “Rows of transition matrix do not sum to one”. Fixed by Mauricio
+  Ricardo Delgado Quintero.
 - Added [`occupationTime()`](../reference/occupationTime.md), the
   expected occupation times of a continuous time Markov chain: the
   matrix `M(t)`, integral over `[0, t]` of `exp(sQ)`, whose entry
@@ -100,6 +121,70 @@
   had to write `Re(steadyStates(x))`. The values do not change, and
   reducible chains still give `NULL` with a warning. Reported and fixed
   by Mauricio Ricardo Delgado Quintero.
+- [`occupationTime()`](../reference/occupationTime.md) gains a
+  `discount` argument: with a discount rate `alpha > 0` it computes the
+  discounted occupation times, the integral over `[0, t]` of
+  `exp(-alpha s) exp(sQ)`, with the same block matrix exponential (with
+  `Q - alpha I`), and also over an infinite horizon, `t = Inf`, as the
+  resolvent `(alpha I - Q)^{-1}`. Multiplied by a vector of reward rates
+  it gives the expected total discounted reward of a continuous time
+  Markov chain. Contributed by Mauricio Ricardo Delgado Quintero.
+- Added [`dtmcFromEvents()`](../reference/dtmcFromEvents.md), the
+  discrete time counterpart of
+  [`ctmcFromEvents()`](../reference/ctmcFromEvents.md): it builds the
+  `markovchain` of a system described by several variables from events
+  with their changes and probabilities per step, which may depend on the
+  state; at most one event occurs in each step and the remaining
+  probability is that of staying. Events that lead outside the state
+  space are an error, blocked (`outside = "drop"`), or clamped to the
+  bounds of each variable (`outside = "clamp"`). The common part of both
+  functions is now an internal helper; the results of
+  [`ctmcFromEvents()`](../reference/ctmcFromEvents.md) do not change.
+  Contributed by Mauricio Ricardo Delgado Quintero.
+- Added [`embeddedQueueChain()`](../reference/embeddedQueueChain.md),
+  the Markov chain embedded in an M/G/1/K queue at departure epochs or
+  in a GI/M/1/K queue at arrival epochs, with the general times given as
+  a constant, a discrete distribution or a density (integrated with
+  [`integrate()`](https://rdrr.io/r/stats/integrate.html)). The column
+  of the full (M/G/1) or empty (GI/M/1) system takes the rest of the
+  probability of each row. The tests check it against the M/M/1/K laws
+  at departures and at arrivals, the Poisson and negative binomial
+  counts of deterministic and Erlang times, and the Pollaczek-Khinchine
+  mean. Contributed by Mauricio Ricardo Delgado Quintero.
+- Added [`infiniteHorizonMDP()`](../reference/infiniteHorizonMDP.md)
+  (experimental: its arguments and the structure of its result may
+  change), which solves stationary Markov decision processes over an
+  infinite horizon, with the same input as
+  [`finiteHorizonMDP()`](../reference/finiteHorizonMDP.md) (transition
+  matrices or `markovchain` objects per action, matched by state name;
+  rewards with `NA` for actions not allowed; maximization or
+  minimization): the expected total discounted reward by policy
+  iteration or by value iteration with the stopping rule that guarantees
+  an epsilon-optimal policy, or the long run average reward of unichain
+  models by policy iteration or by relative value iteration on the
+  aperiodic transformation. Added
+  [`inducedChain()`](../reference/inducedChain.md), the `markovchain`
+  followed under a stationary policy, so that an optimal or a heuristic
+  policy can be studied with
+  [`steadyStates()`](../reference/steadyStates.md) and the other
+  methods. Contributed by Mauricio Ricardo Delgado Quintero.
+- New vignette “Inventories, queues and decision processes: worked
+  examples checked against the literature”. It applies
+  [`dtmcFromEvents()`](../reference/dtmcFromEvents.md),
+  [`ctmcFromEvents()`](../reference/ctmcFromEvents.md),
+  `probabilityatT(method = "uniformization")`,
+  [`occupationTime()`](../reference/occupationTime.md),
+  [`is.CTMCergodic()`](../reference/is.CTMCergodic.md),
+  [`birthDeathCTMC()`](../reference/birthDeathCTMC.md),
+  [`embeddedQueueChain()`](../reference/embeddedQueueChain.md),
+  [`thinningChain()`](../reference/thinningChain.md),
+  [`boundedRandomWalk()`](../reference/boundedRandomWalk.md),
+  [`finiteHorizonMDP()`](../reference/finiteHorizonMDP.md),
+  [`infiniteHorizonMDP()`](../reference/infiniteHorizonMDP.md) and
+  [`inducedChain()`](../reference/inducedChain.md) to examples from
+  Hillier and Lieberman, Puterman, Gross et al. and Al-Osh and Alzaid.
+  It compares the results with the published numbers. The only
+  differences are due to rounding in the sources.
 
 ## markovchain 0.9.0
 

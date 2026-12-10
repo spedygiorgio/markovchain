@@ -21,6 +21,7 @@ continuous time Markov chain with generator \(Q\), or one of its rows."></head><
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/an_introduction_to_markovchain_package.pdf">The markovchain Package: A Package for Easily Handling Discrete Markov Chains in R (PDF)</a></li>
+    <li><a class="dropdown-item" href="../articles/applied_models.html">Inventories, queues and decision processes: worked examples checked against the literature</a></li>
     <li><a class="dropdown-item" href="../articles/gsoc_2017_additions.html">Google Summer of Code 2017 Additions</a></li>
     <li><a class="dropdown-item" href="../articles/higher_order_markov_chains.html">Higher order Markov chains</a></li>
   </ul></li>
@@ -48,7 +49,14 @@ continuous time Markov chain with generator \(Q\), or one of its rows.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">probabilityatT</span><span class="op">(</span><span class="va">C</span>, <span class="va">t</span>, <span class="va">x0</span>, useRCpp <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">probabilityatT</span><span class="op">(</span></span>
+<span>  <span class="va">C</span>,</span>
+<span>  <span class="va">t</span>,</span>
+<span>  <span class="va">x0</span>,</span>
+<span>  useRCpp <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"expm"</span>, <span class="st">"uniformization"</span><span class="op">)</span>,</span>
+<span>  epsilon <span class="op">=</span> <span class="fl">1e-10</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -69,7 +77,17 @@ continuous time Markov chain with generator \(Q\), or one of its rows.</p>
 
 <dt id="arg-usercpp">useRCpp<a class="anchor" aria-label="anchor" href="#arg-usercpp"></a></dt>
 <dd><p>Logical: compute the matrix exponential in C++ (default) or
-with <code><a href="https://rdrr.io/pkg/expm/man/expm.html" class="external-link">expm::expm()</a></code>?</p></dd>
+with <code><a href="https://rdrr.io/pkg/expm/man/expm.html" class="external-link">expm::expm()</a></code>? Only used with <code>method = "expm"</code>.</p></dd>
+
+
+<dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
+<dd><p><code>"expm"</code> (default) for the matrix exponential, or
+<code>"uniformization"</code>.</p></dd>
+
+
+<dt id="arg-epsilon">epsilon<a class="anchor" aria-label="anchor" href="#arg-epsilon"></a></dt>
+<dd><p>Truncation error of the Poisson series when
+<code>method = "uniformization"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -80,9 +98,22 @@ whose entry \((i, j)\) is the probability of being in state <code>j</code> at ti
 distribution of the state at time <code>t</code> when starting from <code>x0</code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>With <code>method = "uniformization"</code>, \(P(t)\) is computed as
+$$P(t) = \sum_{k \ge 0} e^{-qt} \frac{(qt)^k}{k!} \hat{P}^k,
+  \qquad \hat{P} = I + Q / q,$$
+where \(q = \max_i |Q_{ii}|\), and the series is truncated when the
+remaining Poisson mass is below <code>epsilon</code>, so every entry is within
+<code>epsilon</code> of the exact value. All the terms are non-negative, so the
+result is a proper stochastic matrix even for stiff generators; the
+number of terms grows with \(qt\).</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Dobrow, R. P. (2016). Introduction to Stochastic Processes with
 R. Wiley.</p>
+<p>Stewart, W. J. (2009). Probability, Markov Chains, Queues, and
+Simulation. Princeton University Press.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -92,6 +123,7 @@ R. Wiley.</p>
 <code><a href="freq2Generator.html">freq2Generator()</a></code>,
 <code><a href="generatorToTransitionMatrix.html">generatorToTransitionMatrix()</a></code>,
 <code><a href="impreciseProbabilityatT.html">impreciseProbabilityatT()</a></code>,
+<code><a href="is.CTMCergodic.html">is.CTMCergodic()</a></code>,
 <code><a href="is.CTMCirreducible.html">is.CTMCirreducible()</a></code>,
 <code><a href="is.TimeReversible.html">is.TimeReversible()</a></code>,
 <code><a href="occupationTime.html">occupationTime()</a></code>,
@@ -100,7 +132,7 @@ R. Wiley.</p>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
-    <p>Vandit Jain</p>
+    <p>Vandit Jain; uniformization by Mauricio Ricardo Delgado Quintero</p>
     </div>
 
     <div class="section level2">
@@ -121,6 +153,12 @@ R. Wiley.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> d 0.00000000 0.00000000 0.0000000 1.00000000</span>
 <span class="r-in"><span><span class="fu">probabilityatT</span><span class="op">(</span><span class="va">ctmc</span>, <span class="fl">1</span>, x0 <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.41546882 0.24714119 0.27036052 0.06702946</span>
+<span class="r-in"><span><span class="fu">probabilityatT</span><span class="op">(</span><span class="va">ctmc</span>, <span class="fl">1</span>, method <span class="op">=</span> <span class="st">"uniformization"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            a          b         c          d</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> a 0.41546882 0.24714119 0.2703605 0.06702946</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> b 0.12357060 0.63939068 0.0348290 0.20220972</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> c 0.09012017 0.02321933 0.7411205 0.14553997</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> d 0.00000000 0.00000000 0.0000000 1.00000000</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

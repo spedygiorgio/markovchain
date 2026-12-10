@@ -1,7 +1,8 @@
 # Expected hitting time of a state in a continuous time Markov chain
 
 Expected time for a continuous time Markov chain started in state `i` to
-reach state `j` for the first time.
+reach state `j` for the first time, or, if `j` is a set of states, to
+reach any of them.
 
 ## Usage
 
@@ -15,9 +16,16 @@ ExpectedTime(C, i, j, useRCpp = TRUE)
 
   A [`ctmc`](ctmc-class.md) object.
 
-- i, j:
+- i:
 
-  Indices (positions in `states(C)`) of the starting and target states.
+  Starting state, given by its index (position in `states(C)`) or its
+  name. If missing, the expected hitting times from every state are
+  returned.
+
+- j:
+
+  Target state, or a vector of target states, given by their indices or
+  names.
 
 - useRCpp:
 
@@ -26,15 +34,20 @@ ExpectedTime(C, i, j, useRCpp = TRUE)
 
 ## Value
 
-A number, the expected hitting time of `j` from `i` (0 if `i == j`).
+With `i`, a number, the expected hitting time of `j` from `i` (0 if `i`
+is in `j`). Without `i`, a named vector with the expected hitting time
+from each state.
 
 ## Details
 
-The expected hitting times \\m_k\\ of `j` from the states \\k \ne j\\
-solve \\\sum\_{l \ne j} Q\_{kl} m_l = -1\\ (Norris 1997, Section 3.3).
-Every state other than `j` must have a positive exit rate, otherwise an
-error is given; the times are finite only if `j` is reachable from every
-state, otherwise the system is singular.
+The expected hitting times \\m_k\\ of the set \\J\\ from the states \\k
+\notin J\\ solve \\\sum\_{l \notin J} Q\_{kl} m_l = -1\\ (Norris 1997,
+Section 3.3), and \\m_k = 0\\ for \\k \in J\\. Every state outside `j`
+must have a positive exit rate, otherwise an error is given; the times
+are finite only if `j` is reachable from every state, otherwise the
+system is singular. With `j` the absorbing states of an absorbing chain
+these are the mean absorption times
+([`meanAbsorptionTime()`](meanAbsorptionTime.md)).
 
 ## References
 
@@ -55,7 +68,8 @@ Other continuous time Markov chains: [`ctmcFit()`](ctmcFit.md),
 
 ## Author
 
-Vandit Jain
+Vandit Jain; sets of target states and names by Mauricio Ricardo Delgado
+Quintero
 
 ## Examples
 
@@ -70,4 +84,9 @@ ctmc <- new("ctmc", states = states, byrow = TRUE, generator = gen,
             name = "testctmc")
 ExpectedTime(ctmc, 1, 4) # from "a" to the absorbing state "d"
 #> [1] 7
+ExpectedTime(ctmc, "a", c("c", "d")) # from "a" to "c" or "d"
+#> [1] 2.666667
+ExpectedTime(ctmc, j = "d") # from every state
+#>   a   b   c   d 
+#> 7.0 5.5 6.5 0.0 
 ```

@@ -38,6 +38,10 @@
   [`steadyStates,ctmc-method`](ctmc-class.md)
   [`plot,ctmc,missing-method`](ctmc-class.md) : Continuous time Markov
   chain class
+- [`meanAbsorptionTime(`*`<ctmc>`*`)`](ctmcAbsorption.md)
+  [`absorptionProbabilities(`*`<ctmc>`*`)`](ctmcAbsorption.md)
+  [`expectedAbsorptionReward()`](ctmcAbsorption.md) : Absorption times,
+  probabilities and rewards of a continuous time Markov chain
 - [`ctmcFit()`](ctmcFit.md) : Fit a continuous time Markov chain
 - [`ctmcFromEvents()`](ctmcFromEvents.md) : Build a continuous time
   Markov chain from events

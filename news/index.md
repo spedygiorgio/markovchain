@@ -185,6 +185,20 @@
   Hillier and Lieberman, Puterman, Gross et al. and Al-Osh and Alzaid.
   It compares the results with the published numbers. The only
   differences are due to rounding in the sources.
+- Absorption in continuous time Markov chains:
+  [`meanAbsorptionTime()`](../reference/meanAbsorptionTime.md) and
+  [`absorptionProbabilities()`](../reference/absorptionProbabilities.md)
+  now have methods for `ctmc` objects, and the new
+  [`expectedAbsorptionReward()`](../reference/ctmcAbsorption.md) gives
+  the expected reward accumulated until absorption when a reward is
+  earned at a given rate in each state. They solve linear systems with
+  the generator restricted to the transient states, after checking that
+  every transient state reaches an absorbing one.
+  [`ExpectedTime()`](../reference/ExpectedTime.md) now accepts states by
+  name, a set of target states (the expected time to reach any of them),
+  and returns the expected times from every state when `i` is missing;
+  its results for a single target given by index do not change.
+  Contributed by Mauricio Ricardo Delgado Quintero.
 
 ## markovchain 0.9.0
 

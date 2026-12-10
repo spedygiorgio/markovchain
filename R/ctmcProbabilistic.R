@@ -230,27 +230,36 @@ freq2Generator <- function(P,t = 1,method = "QO",logmethod = "Eigen"){
 #' Expected hitting time of a state in a continuous time Markov chain
 #'
 #' @description Expected time for a continuous time Markov chain started in
-#'   state `i` to reach state `j` for the first time.
+#'   state `i` to reach state `j` for the first time, or, if `j` is a set of
+#'   states, to reach any of them.
 #'
 #' @param C A [`ctmc`][ctmc-class] object.
-#' @param i,j Indices (positions in `states(C)`) of the starting and target
-#'   states.
+#' @param i Starting state, given by its index (position in `states(C)`) or
+#'   its name. If missing, the expected hitting times from every state are
+#'   returned.
+#' @param j Target state, or a vector of target states, given by their
+#'   indices or names.
 #' @param useRCpp Logical: solve the linear system in C++ (default) or with
 #'   [base::solve()]?
 #'
-#' @details The expected hitting times \eqn{m_k} of `j` from the states
-#'   \eqn{k \ne j} solve \eqn{\sum_{l \ne j} Q_{kl} m_l = -1} (Norris 1997,
-#'   Section 3.3). Every state other than `j` must have a positive exit
-#'   rate, otherwise an error is given; the times are finite only if `j` is
-#'   reachable from every state, otherwise the system is singular.
+#' @details The expected hitting times \eqn{m_k} of the set \eqn{J} from the
+#'   states \eqn{k \notin J} solve \eqn{\sum_{l \notin J} Q_{kl} m_l = -1}
+#'   (Norris 1997, Section 3.3), and \eqn{m_k = 0} for \eqn{k \in J}. Every
+#'   state outside `j` must have a positive exit rate, otherwise an error is
+#'   given; the times are finite only if `j` is reachable from every state,
+#'   otherwise the system is singular. With `j` the absorbing states of an
+#'   absorbing chain these are the mean absorption times
+#'   ([meanAbsorptionTime()]).
 #'
-#' @return A number, the expected hitting time of `j` from `i` (0 if
-#'   `i == j`).
+#' @return With `i`, a number, the expected hitting time of `j` from `i` (0
+#'   if `i` is in `j`). Without `i`, a named vector with the expected hitting
+#'   time from each state.
 #'
 #' @references Norris, J. R. (1997). Markov Chains. Cambridge University
 #'   Press.
 #'
-#' @author Vandit Jain
+#' @author Vandit Jain; sets of target states and names by Mauricio Ricardo
+#'   Delgado Quintero
 #' @family continuous time Markov chains
 #' @examples
 #' states <- c("a", "b", "c", "d")
@@ -262,51 +271,71 @@ freq2Generator <- function(P,t = 1,method = "QO",logmethod = "Eigen"){
 #' ctmc <- new("ctmc", states = states, byrow = TRUE, generator = gen,
 #'             name = "testctmc")
 #' ExpectedTime(ctmc, 1, 4) # from "a" to the absorbing state "d"
+#' ExpectedTime(ctmc, "a", c("c", "d")) # from "a" to "c" or "d"
+#' ExpectedTime(ctmc, j = "d") # from every state
 #' @export
-# Expected time to reach state j starting from state i. Let Q' be the generator restricted to the states
-# other than j; the vector m of expected hitting times solves the linear system  Q' m = -1.
-ExpectedTime <- function(C,i,j,useRCpp = TRUE){
+# Expected time to reach the set of states j starting from state i. Let Q' be the generator restricted
+# to the states outside j; the vector m of expected hitting times solves the linear system  Q' m = -1.
+ExpectedTime <- function(C, i, j, useRCpp = TRUE) {
   # take generator from ctmc-class object
-  Q <- C@generator
-  
+  Q <- as.matrix(C@generator)
+
   # in case where generator is written column wise
   if (!C@byrow) {
     Q <- t(Q)
   }
   NoofStates <- dim(C)
-  
-  Exceptj <- c(1:NoofStates)
-  # create vector with all values from 1:NoofStates except j 
-  Exceptj <- which(Exceptj!=j)
-  
-  # build matrix with vlaues from Q such that row!=j or column!=j
-  Q_Exceptj <- Q[Exceptj,Exceptj,drop = FALSE]
-  
-  # check for positivity of holding times except for state j
-  if(!all(diag(Q_Exceptj)!=0)){
-    stop("Holding times for all states except j should be greater than 0")
+
+  # states given by index or by name
+  toIndex <- function(x, what) {
+    if (is.character(x)) {
+      idx <- match(x, C@states)
+    } else if (is.numeric(x) && all(!is.na(x)) && all(x == round(x))) {
+      idx <- as.integer(x)
+      idx[idx < 1 | idx > NoofStates] <- NA
+    } else {
+      idx <- NA
+    }
+    if (length(x) == 0 || anyNA(idx)) {
+      stop("'", what, "' must give states of C by index or name")
+    }
+    idx
   }
-  
-  # Right-hand side b = (-1, ..., -1) and the system  Q' x = b.
-  # get b for solving the system of linear equation Ax = b where A is Q_Exceptj
-  b <- rep(-1,dim(Q_Exceptj)[1])
-  
-  # use solve function from base packge to solve Ax = b
-  if (useRCpp) {
-    out <- .ExpectedTimeRCpp(Q_Exceptj,b)
-  } else {
-    out <- solve(Q_Exceptj,b)
+  j <- unique(toIndex(j, "j"))
+  if (!missing(i)) {
+    if (length(i) != 1) {
+      stop("'i' must be a single state")
+    }
+    i <- toIndex(i, "i")
   }
-  
-  # The solution omits state j: adjust the index for states i > j.
-  # out will be of size NoofStates-1, hence the adjustment for different cases of i>=<j
-  if(i<j){
-    return(out[[i]])
-  } else if(i == j) {
-    return(0)
-  } else {
-    return(out[[i-1]])
+
+  # states outside the target set
+  Exceptj <- setdiff(seq_len(NoofStates), j)
+  m <- numeric(NoofStates)
+  if (length(Exceptj) > 0) {
+    # build matrix with values from Q such that neither the row nor the column is in j
+    Q_Exceptj <- Q[Exceptj, Exceptj, drop = FALSE]
+
+    # check for positivity of holding times except for the states in j
+    if (!all(diag(Q_Exceptj) != 0)) {
+      stop("Holding times for all states except j should be greater than 0")
+    }
+
+    # Right-hand side b = (-1, ..., -1) and the system  Q' x = b.
+    b <- rep(-1, length(Exceptj))
+    if (useRCpp) {
+      out <- .ExpectedTimeRCpp(Q_Exceptj, b)
+    } else {
+      out <- solve(Q_Exceptj, b)
+    }
+    m[Exceptj] <- as.numeric(out)
   }
+  names(m) <- C@states
+
+  if (missing(i)) {
+    return(m)
+  }
+  m[[i]]
 }
 
 #' Transition probabilities of a continuous time Markov chain at time t

@@ -9,26 +9,35 @@ ExpectedTime(C, i, j, useRCpp = TRUE)
 \arguments{
 \item{C}{A \code{\link[=ctmc-class]{ctmc}} object.}
 
-\item{i, j}{Indices (positions in \code{states(C)}) of the starting and target
-states.}
+\item{i}{Starting state, given by its index (position in \code{states(C)}) or
+its name. If missing, the expected hitting times from every state are
+returned.}
+
+\item{j}{Target state, or a vector of target states, given by their
+indices or names.}
 
 \item{useRCpp}{Logical: solve the linear system in C++ (default) or with
 \code{\link[base:solve]{base::solve()}}?}
 }
 \value{
-A number, the expected hitting time of \code{j} from \code{i} (0 if
-\code{i == j}).
+With \code{i}, a number, the expected hitting time of \code{j} from \code{i} (0
+if \code{i} is in \code{j}). Without \code{i}, a named vector with the expected hitting
+time from each state.
 }
 \description{
 Expected time for a continuous time Markov chain started in
-state \code{i} to reach state \code{j} for the first time.
+state \code{i} to reach state \code{j} for the first time, or, if \code{j} is a set of
+states, to reach any of them.
 }
 \details{
-The expected hitting times \eqn{m_k} of \code{j} from the states
-\eqn{k \ne j} solve \eqn{\sum_{l \ne j} Q_{kl} m_l = -1} (Norris 1997,
-Section 3.3). Every state other than \code{j} must have a positive exit
-rate, otherwise an error is given; the times are finite only if \code{j} is
-reachable from every state, otherwise the system is singular.
+The expected hitting times \eqn{m_k} of the set \eqn{J} from the
+states \eqn{k \notin J} solve \eqn{\sum_{l \notin J} Q_{kl} m_l = -1}
+(Norris 1997, Section 3.3), and \eqn{m_k = 0} for \eqn{k \in J}. Every
+state outside \code{j} must have a positive exit rate, otherwise an error is
+given; the times are finite only if \code{j} is reachable from every state,
+otherwise the system is singular. With \code{j} the absorbing states of an
+absorbing chain these are the mean absorption times
+(\code{\link[=meanAbsorptionTime]{meanAbsorptionTime()}}).
 }
 \examples{
 states <- c("a", "b", "c", "d")
@@ -40,6 +49,8 @@ gen <- matrix(c(-1, 1/2, 1/2, 0,
 ctmc <- new("ctmc", states = states, byrow = TRUE, generator = gen,
             name = "testctmc")
 ExpectedTime(ctmc, 1, 4) # from "a" to the absorbing state "d"
+ExpectedTime(ctmc, "a", c("c", "d")) # from "a" to "c" or "d"
+ExpectedTime(ctmc, j = "d") # from every state
 }
 \references{
 Norris, J. R. (1997). Markov Chains. Cambridge University
@@ -60,6 +71,7 @@ Other continuous time Markov chains:
 \code{\link[=transition2Generator]{transition2Generator()}}
 }
 \author{
-Vandit Jain
+Vandit Jain; sets of target states and names by Mauricio Ricardo
+Delgado Quintero
 }
 \concept{continuous time Markov chains}

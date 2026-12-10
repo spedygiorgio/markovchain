@@ -577,87 +577,14 @@ occupationTime <- function(C, t, x0, initDist) {
 ctmcFromEvents <- function(space, events, outside = c("error", "drop"), sep = ",",
                            name = "CTMC from events") {
   outside <- match.arg(outside)
-  if (!(is.data.frame(space) || is.matrix(space)) || nrow(space) < 1 || ncol(space) < 1) {
-    stop("space must be a data frame or a matrix with one row per state.")
-  }
-  vars <- colnames(space)
-  if (is.null(vars) || any(vars == "") || anyDuplicated(vars)) {
-    stop("The columns of space must have distinct names.")
-  }
-  S <- as.matrix(as.data.frame(space))
-  if (!is.numeric(S) || anyNA(S) || any(!is.finite(S))) {
-    stop("The values of space must be finite numbers.")
-  }
-  dimnames(S) <- list(NULL, vars)
-  if (!is.character(sep) || length(sep) != 1L || sep == "") {
-    stop("sep must be a non-empty character string.")
-  }
-  keyOf <- function(v) paste(format(v, trim = TRUE, scientific = FALSE, digits = 15), collapse = sep)
-  keys <- apply(S, 1, keyOf)
-  if (anyDuplicated(keys)) {
-    stop("space has repeated states: ", paste(unique(keys[duplicated(keys)]), collapse = "; "))
-  }
-  if (!is.list(events) || length(events) == 0 || is.null(names(events)) ||
-      any(names(events) == "") || anyDuplicated(names(events))) {
-    stop("events must be a list of events with distinct names.")
-  }
-  for (e in names(events)) {
-    ev <- events[[e]]
-    if (!is.list(ev) || is.null(ev$change) || is.null(ev$rate)) {
-      stop("Event '", e, "' must be a list with elements 'change' and 'rate'.")
-    }
-  }
   if (!is.character(name) || length(name) != 1L) {
     stop("name must be a single character string.")
   }
-
-  # Change of an event as a vector in the order of the variables.
-  asChange <- function(ch, e, state) {
-    if (!is.numeric(ch) || length(ch) != length(vars) || anyNA(ch) || any(!is.finite(ch))) {
-      stop("The change of event '", e, "' must be a numeric vector with one element per variable",
-           if (!is.null(state)) paste0(" (state ", keyOf(state), ")"), ".")
-    }
-    if (!is.null(names(ch))) {
-      if (!setequal(names(ch), vars)) {
-        stop("The names of the change of event '", e, "' must be those of the variables: ",
-             paste(vars, collapse = ", "))
-      }
-      ch <- ch[vars]
-    }
-    as.numeric(ch)
-  }
-  fixedChange <- lapply(names(events), function(e) {
-    ch <- events[[e]]$change
-    if (is.function(ch)) NULL else asChange(ch, e, NULL)
-  })
-  names(fixedChange) <- names(events)
-
-  n <- nrow(S)
-  Q <- matrix(0, n, n, dimnames = list(keys, keys))
-  for (i in seq_len(n)) {
-    s <- S[i, ]
-    for (e in names(events)) {
-      ev <- events[[e]]
-      r <- if (is.function(ev$rate)) ev$rate(s) else ev$rate
-      if (!is.numeric(r) || length(r) != 1 || is.na(r) || !is.finite(r) || r < 0) {
-        stop("The rate of event '", e, "' in state ", keys[i],
-             " must be a finite non-negative number.")
-      }
-      if (r == 0) next
-      ch <- if (is.null(fixedChange[[e]])) asChange(ev$change(s), e, s) else fixedChange[[e]]
-      if (all(ch == 0)) next
-      j <- match(keyOf(s + ch), keys)
-      if (is.na(j)) {
-        if (outside == "drop") next
-        stop("Event '", e, "' leads from state ", keys[i], " to ", keyOf(s + ch),
-             ", which is not in space; give it rate 0 there or use outside = \"drop\".")
-      }
-      Q[i, j] <- Q[i, j] + r
-    }
-  }
+  m <- .chainFromEvents(space, events, outside, sep, field = "rate")
+  Q <- m$weights
   diag(Q) <- -rowSums(Q)
 
-  new("ctmc", states = keys, byrow = TRUE, generator = Q, name = name)
+  new("ctmc", states = m$keys, byrow = TRUE, generator = Q, name = name)
 }
 
 #' Lower transition probability of an imprecise continuous time Markov chain

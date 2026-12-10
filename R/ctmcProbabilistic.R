@@ -413,7 +413,8 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE,
 # Q is a generator by rows. The series stops at the (1 - epsilon) Poisson quantile, so the
 # omitted mass, and the error of every entry, is below epsilon.
 .uniformizedProbabilityatT <- function(Q, t, epsilon) {
-  if (!is.numeric(epsilon) || length(epsilon) != 1 || epsilon <= 0 || epsilon >= 1) {
+  if (!is.numeric(epsilon) || length(epsilon) != 1 || is.na(epsilon) ||
+      epsilon <= 0 || epsilon >= 1) {
     stop("epsilon must be a number in (0, 1)")
   }
   n <- nrow(Q)

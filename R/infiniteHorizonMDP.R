@@ -144,6 +144,9 @@ NULL
 #'   With `criterion = "min"` the rewards are costs and the maximum is
 #'   replaced by a minimum.
 #'
+#'   This function is experimental: its arguments and the structure of its
+#'   result may change in future versions.
+#'
 #' @param transitions A named list with one square matrix per action, whose
 #'   row `s` is the distribution of the next state when the action is taken
 #'   in state `s`; [`markovchain`][markovchain-class] objects and sparse

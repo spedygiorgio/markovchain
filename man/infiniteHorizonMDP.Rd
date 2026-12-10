@@ -74,6 +74,9 @@ or the long run average reward per period (\code{type = "average"}), solving
     p(s' \mid s, a) \, h(s') \right\}.}{g + h(s) = max_a { r(s, a) + sum_s' p(s' | s, a) h(s') }.}
 With \code{criterion = "min"} the rewards are costs and the maximum is
 replaced by a minimum.
+
+This function is experimental: its arguments and the structure of its
+result may change in future versions.
 }
 \details{
 Policy iteration (Puterman 1994, Sections 6.4 and 8.6) evaluates

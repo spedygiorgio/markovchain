@@ -318,7 +318,20 @@ ExpectedTime <- function(C,i,j,useRCpp = TRUE){
 #' @param t Time, a non-negative number.
 #' @param x0 Optional index (position in `states(C)`) of the initial state.
 #' @param useRCpp Logical: compute the matrix exponential in C++ (default) or
-#'   with [expm::expm()]?
+#'   with [expm::expm()]? Only used with `method = "expm"`.
+#' @param method `"expm"` (default) for the matrix exponential, or
+#'   `"uniformization"`.
+#' @param epsilon Truncation error of the Poisson series when
+#'   `method = "uniformization"`.
+#'
+#' @details With `method = "uniformization"`, \eqn{P(t)} is computed as
+#'   \deqn{P(t) = \sum_{k \ge 0} e^{-qt} \frac{(qt)^k}{k!} \hat{P}^k,
+#'   \qquad \hat{P} = I + Q / q,}
+#'   where \eqn{q = \max_i |Q_{ii}|}, and the series is truncated when the
+#'   remaining Poisson mass is below `epsilon`, so every entry is within
+#'   `epsilon` of the exact value. All the terms are non-negative, so the
+#'   result is a proper stochastic matrix even for stiff generators; the
+#'   number of terms grows with \eqn{qt}.
 #'
 #' @return Without `x0`, the matrix \eqn{P(t)}, with the states as dimnames,
 #'   whose entry \eqn{(i, j)} is the probability of being in state `j` at time
@@ -328,7 +341,10 @@ ExpectedTime <- function(C,i,j,useRCpp = TRUE){
 #' @references Dobrow, R. P. (2016). Introduction to Stochastic Processes with
 #'   R. Wiley.
 #'
-#' @author Vandit Jain
+#'   Stewart, W. J. (2009). Probability, Markov Chains, Queues, and
+#'   Simulation. Princeton University Press.
+#'
+#' @author Vandit Jain; uniformization by Mauricio Ricardo Delgado Quintero
 #' @family continuous time Markov chains
 #' @examples
 #' states <- c("a", "b", "c", "d")
@@ -341,10 +357,14 @@ ExpectedTime <- function(C,i,j,useRCpp = TRUE){
 #'             name = "testctmc")
 #' probabilityatT(ctmc, 1)
 #' probabilityatT(ctmc, 1, x0 = 1)
+#' probabilityatT(ctmc, 1, method = "uniformization")
 #' @export
-# Transition probabilities of a continuous chain at time t: P(t) = exp(t Q) (matrix exponential).
-probabilityatT <- function(C, t, x0, useRCpp = TRUE){
-  
+# Transition probabilities of a continuous chain at time t: P(t) = exp(t Q) (matrix exponential),
+# or its uniformization series.
+probabilityatT <- function(C, t, x0, useRCpp = TRUE,
+                           method = c("expm", "uniformization"), epsilon = 1e-10){
+  method <- match.arg(method)
+
   if(!is(C,"ctmc")){
     stop("Provided object is not a ctmc object")
   }
@@ -363,7 +383,9 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
   
   # Matrix exponential, in C++ or with expm::expm().
   # calculate transition functoin at time t using Kolmogorov backward equation
-  if (useRCpp) {
+  if (method == "uniformization") {
+    P <- .uniformizedProbabilityatT(unname(as.matrix(Q)), t, epsilon)
+  } else if (useRCpp) {
     P <- .probabilityatTRCpp(t*Q);
   }
   else{
@@ -387,6 +409,30 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
   }
 }
 
+# Uniformization: P(t) = sum_k dpois(k, q t) Phat^k with Phat = I + Q / q and q = max_i |Q_ii|.
+# Q is a generator by rows. The series stops at the (1 - epsilon) Poisson quantile, so the
+# omitted mass, and the error of every entry, is below epsilon.
+.uniformizedProbabilityatT <- function(Q, t, epsilon) {
+  if (!is.numeric(epsilon) || length(epsilon) != 1 || is.na(epsilon) ||
+      epsilon <= 0 || epsilon >= 1) {
+    stop("epsilon must be a number in (0, 1)")
+  }
+  n <- nrow(Q)
+  q <- max(-diag(Q))
+  if (q <= 0 || t == 0) return(diag(n))
+  Phat <- diag(n) + Q / q
+  Phat[Phat < 0] <- 0  # round-off of 1 + Q_ii / q in the state with the largest rate
+  qt <- q * t
+  K <- qpois(1 - epsilon, qt)
+  P <- dpois(0, qt) * diag(n)
+  term <- diag(n)
+  for (k in seq_len(K)) {
+    term <- term %*% Phat
+    P <- P + dpois(k, qt) * term
+  }
+  P
+}
+
 
 
 
@@ -398,15 +444,22 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
 #'   \deqn{M(t) = \int_0^t P(s) \, ds = \int_0^t \exp(s Q) \, ds,}
 #'   whose entry \eqn{(i, j)} is the expected time spent in state `j` up to
 #'   time `t` when starting from state `i`, or one of its rows, or the
-#'   expected occupation times from an initial distribution.
+#'   expected occupation times from an initial distribution. With a discount
+#'   rate \eqn{\alpha > 0} it computes the discounted occupation times
+#'   \deqn{M_\alpha(t) = \int_0^t e^{-\alpha s} \exp(s Q) \, ds,}
+#'   also over an infinite horizon, \eqn{t = \infty}.
 #'
 #' @param C A [`ctmc`][ctmc-class] object.
-#' @param t Time, a non-negative number.
+#' @param t Time, a non-negative number; `Inf` is allowed when
+#'   `discount > 0`.
 #' @param x0 Optional initial state, given by its index (position in
 #'   `states(C)`) or its name.
 #' @param initDist Optional initial distribution: a probability vector with one
 #'   element per state, in the order of `states(C)`. At most one of `x0` and
 #'   `initDist` may be given.
+#' @param discount Discount rate \eqn{\alpha}, a non-negative number
+#'   (default 0, no discounting): time spent at time \eqn{s} is weighted by
+#'   \eqn{e^{-\alpha s}}.
 #'
 #' @details The integral is computed exactly, up to rounding error, as the
 #'   upper right block of the exponential of the block matrix
@@ -417,6 +470,15 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
 #'   Each row of \eqn{M(t)} sums to `t`, and for an irreducible chain
 #'   \eqn{M(t) / t} tends, as `t` grows, to a matrix whose rows are the
 #'   stationary distribution ([steadyStates()]).
+#'
+#'   With a discount rate \eqn{\alpha > 0}, \eqn{Q} is replaced by
+#'   \eqn{Q - \alpha I} in the block matrix, and each row of
+#'   \eqn{M_\alpha(t)} sums to \eqn{(1 - e^{-\alpha t}) / \alpha}. Over
+#'   an infinite horizon, \eqn{M_\alpha(\infty) = (\alpha I - Q)^{-1}}, the
+#'   resolvent of \eqn{Q}, computed by solving a linear system; its rows sum
+#'   to \eqn{1 / \alpha}. If a reward is earned at rate \eqn{r_j} while in
+#'   state \eqn{j}, `occupationTime(C, Inf, discount = alpha) %*% r` is the
+#'   expected total discounted reward from each initial state.
 #'
 #' @return Without `x0` and `initDist`, the matrix \eqn{M(t)}, with the states
 #'   as dimnames. With `x0`, row `x0` of that matrix, a named vector: the
@@ -446,16 +508,26 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE){
 #' occupationTime(ctmc, 2)
 #' occupationTime(ctmc, 2, x0 = "a")
 #' occupationTime(ctmc, 2, initDist = c(0.5, 0.5, 0, 0))
+#' # discounted at rate 0.1, over [0, 2] and over an infinite horizon
+#' occupationTime(ctmc, 2, x0 = "a", discount = 0.1)
+#' occupationTime(ctmc, Inf, x0 = "a", discount = 0.1)
 #' @export
 # Occupation times of a continuous chain: M(t) = int_0^t exp(s Q) ds. Van Loan (1978): the
 # exponential of the block matrix [Q I; 0 0] t is [exp(tQ) M(t); 0 I], so M(t) is its upper right block.
-occupationTime <- function(C, t, x0, initDist) {
+# With a discount rate alpha, exp(-alpha s) exp(s Q) = exp(s (Q - alpha I)): the same with Q - alpha I,
+# and for t = Inf the integral is the resolvent (alpha I - Q)^{-1}.
+occupationTime <- function(C, t, x0, initDist, discount = 0) {
 
   if (!is(C, "ctmc")) {
     stop("Provided object is not a ctmc object")
   }
-  if (!is.numeric(t) || length(t) != 1 || is.na(t) || !is.finite(t) || t < 0) {
-    stop("'t' must be a single finite non-negative number")
+  if (!is.numeric(discount) || length(discount) != 1 || is.na(discount) ||
+      !is.finite(discount) || discount < 0) {
+    stop("'discount' must be a single finite non-negative number")
+  }
+  if (!is.numeric(t) || length(t) != 1 || is.na(t) || t < 0 ||
+      (!is.finite(t) && discount == 0)) {
+    stop("'t' must be a single non-negative number, finite unless 'discount' is positive")
   }
   if (!missing(x0) && !missing(initDist)) {
     stop("Give at most one of 'x0' and 'initDist'")
@@ -468,11 +540,16 @@ occupationTime <- function(C, t, x0, initDist) {
   }
   n <- dim(C)
 
-  # Block matrix A = [Q I; 0 0]; exp(t A) has M(t) in rows 1:n, columns (n+1):(2n).
-  A <- matrix(0, 2 * n, 2 * n)
-  A[1:n, 1:n] <- Q
-  A[1:n, (n + 1):(2 * n)] <- diag(n)
-  M <- expm::expm(t * A)[1:n, (n + 1):(2 * n), drop = FALSE]
+  if (is.infinite(t)) {
+    # Infinite horizon with discounting: the resolvent (alpha I - Q)^{-1}.
+    M <- solve(discount * diag(n) - Q)
+  } else {
+    # Block matrix A = [Q - alpha I, I; 0 0]; exp(t A) has M(t) in rows 1:n, columns (n+1):(2n).
+    A <- matrix(0, 2 * n, 2 * n)
+    A[1:n, 1:n] <- Q - discount * diag(n)
+    A[1:n, (n + 1):(2 * n)] <- diag(n)
+    M <- expm::expm(t * A)[1:n, (n + 1):(2 * n), drop = FALSE]
+  }
   M <- matrix(as.numeric(M), nrow = n, dimnames = list(C@states, C@states))
 
   if (!missing(x0)) {
@@ -577,87 +654,14 @@ occupationTime <- function(C, t, x0, initDist) {
 ctmcFromEvents <- function(space, events, outside = c("error", "drop"), sep = ",",
                            name = "CTMC from events") {
   outside <- match.arg(outside)
-  if (!(is.data.frame(space) || is.matrix(space)) || nrow(space) < 1 || ncol(space) < 1) {
-    stop("space must be a data frame or a matrix with one row per state.")
-  }
-  vars <- colnames(space)
-  if (is.null(vars) || any(vars == "") || anyDuplicated(vars)) {
-    stop("The columns of space must have distinct names.")
-  }
-  S <- as.matrix(as.data.frame(space))
-  if (!is.numeric(S) || anyNA(S) || any(!is.finite(S))) {
-    stop("The values of space must be finite numbers.")
-  }
-  dimnames(S) <- list(NULL, vars)
-  if (!is.character(sep) || length(sep) != 1L || sep == "") {
-    stop("sep must be a non-empty character string.")
-  }
-  keyOf <- function(v) paste(format(v, trim = TRUE, scientific = FALSE, digits = 15), collapse = sep)
-  keys <- apply(S, 1, keyOf)
-  if (anyDuplicated(keys)) {
-    stop("space has repeated states: ", paste(unique(keys[duplicated(keys)]), collapse = "; "))
-  }
-  if (!is.list(events) || length(events) == 0 || is.null(names(events)) ||
-      any(names(events) == "") || anyDuplicated(names(events))) {
-    stop("events must be a list of events with distinct names.")
-  }
-  for (e in names(events)) {
-    ev <- events[[e]]
-    if (!is.list(ev) || is.null(ev$change) || is.null(ev$rate)) {
-      stop("Event '", e, "' must be a list with elements 'change' and 'rate'.")
-    }
-  }
   if (!is.character(name) || length(name) != 1L) {
     stop("name must be a single character string.")
   }
-
-  # Change of an event as a vector in the order of the variables.
-  asChange <- function(ch, e, state) {
-    if (!is.numeric(ch) || length(ch) != length(vars) || anyNA(ch) || any(!is.finite(ch))) {
-      stop("The change of event '", e, "' must be a numeric vector with one element per variable",
-           if (!is.null(state)) paste0(" (state ", keyOf(state), ")"), ".")
-    }
-    if (!is.null(names(ch))) {
-      if (!setequal(names(ch), vars)) {
-        stop("The names of the change of event '", e, "' must be those of the variables: ",
-             paste(vars, collapse = ", "))
-      }
-      ch <- ch[vars]
-    }
-    as.numeric(ch)
-  }
-  fixedChange <- lapply(names(events), function(e) {
-    ch <- events[[e]]$change
-    if (is.function(ch)) NULL else asChange(ch, e, NULL)
-  })
-  names(fixedChange) <- names(events)
-
-  n <- nrow(S)
-  Q <- matrix(0, n, n, dimnames = list(keys, keys))
-  for (i in seq_len(n)) {
-    s <- S[i, ]
-    for (e in names(events)) {
-      ev <- events[[e]]
-      r <- if (is.function(ev$rate)) ev$rate(s) else ev$rate
-      if (!is.numeric(r) || length(r) != 1 || is.na(r) || !is.finite(r) || r < 0) {
-        stop("The rate of event '", e, "' in state ", keys[i],
-             " must be a finite non-negative number.")
-      }
-      if (r == 0) next
-      ch <- if (is.null(fixedChange[[e]])) asChange(ev$change(s), e, s) else fixedChange[[e]]
-      if (all(ch == 0)) next
-      j <- match(keyOf(s + ch), keys)
-      if (is.na(j)) {
-        if (outside == "drop") next
-        stop("Event '", e, "' leads from state ", keys[i], " to ", keyOf(s + ch),
-             ", which is not in space; give it rate 0 there or use outside = \"drop\".")
-      }
-      Q[i, j] <- Q[i, j] + r
-    }
-  }
+  m <- .chainFromEvents(space, events, outside, sep, field = "rate")
+  Q <- m$weights
   diag(Q) <- -rowSums(Q)
 
-  new("ctmc", states = keys, byrow = TRUE, generator = Q, name = name)
+  new("ctmc", states = m$keys, byrow = TRUE, generator = Q, name = name)
 }
 
 #' Lower transition probability of an imprecise continuous time Markov chain
@@ -824,17 +828,63 @@ is.CTMCirreducible <- function(ctmc) {
     stop("please provide a valid ctmc class object")
   }
   
-  ## gets the embeded chain matrix
-  embeddedChainMatrix <- generatorToTransitionMatrix(ctmc@generator)
-  
-  
+  ## gets the embeded chain matrix, in the same orientation as the generator
+  embeddedChainMatrix <- generatorToTransitionMatrix(ctmc@generator,
+                                                     byrow = ctmc@byrow)
+
+
   ## forms a markovchain object related to embedded transition matrix
   markovchainObject <- new("markovchain",states = ctmc@states,
+                           byrow = ctmc@byrow,
                            transitionMatrix = embeddedChainMatrix)
   
   ## returns result using is.irreducible function on embedded chain transition matrix
   return(is.irreducible(markovchainObject))
-  
+
+}
+
+#' Check whether a continuous time Markov chain is ergodic
+#'
+#' @description A finite continuous time Markov chain is ergodic, that is, it
+#'   has a unique stationary distribution \eqn{\pi} and
+#'   \eqn{P(t) \to \mathbf{1}\pi} as \eqn{t \to \infty} from every initial
+#'   state, if and only if it is irreducible.
+#'
+#' @param ctmc A [`ctmc`][ctmc-class] object.
+#'
+#' @details Unlike discrete time chains, no aperiodicity condition is needed:
+#'   the holding times are exponential, so \eqn{P(t)} has positive diagonal
+#'   for every \eqn{t > 0} and a continuous time chain cannot be periodic,
+#'   even when its embedded jump chain is (a birth-death chain, for example).
+#'
+#' @return `TRUE` if the chain is ergodic, `FALSE` otherwise.
+#'
+#' @references Norris, J. R. (1997). Markov Chains. Cambridge University
+#'   Press.
+#'
+#' @author Mauricio Ricardo Delgado Quintero
+#' @family continuous time Markov chains
+#' @seealso [is.CTMCirreducible()], [steadyStates()]
+#' @examples
+#' energyStates <- c("sigma", "sigma_star")
+#' gen <- matrix(c(-3, 3, 1, -1), nrow = 2, byrow = TRUE,
+#'               dimnames = list(energyStates, energyStates))
+#' molecularCTMC <- new("ctmc", states = energyStates, byrow = TRUE,
+#'                      generator = gen, name = "Molecular Transition Model")
+#' is.CTMCergodic(molecularCTMC)
+#'
+#' # an absorbing state makes the chain non ergodic
+#' absorbing <- matrix(c(-1, 1, 0, 0), nrow = 2, byrow = TRUE,
+#'                     dimnames = list(energyStates, energyStates))
+#' is.CTMCergodic(new("ctmc", states = energyStates, byrow = TRUE,
+#'                    generator = absorbing))
+#' @export
+# A finite CTMC is ergodic iff it is irreducible (no periodicity in continuous time).
+is.CTMCergodic <- function(ctmc) {
+  if (!is(ctmc, "ctmc")) {
+    stop("please provide a valid ctmc class object")
+  }
+  is.CTMCirreducible(ctmc)
 }
 
 

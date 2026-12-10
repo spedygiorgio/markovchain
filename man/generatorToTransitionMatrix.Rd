@@ -41,6 +41,7 @@ Other continuous time Markov chains:
 \code{\link[=ctmcFit]{ctmcFit()}},
 \code{\link[=freq2Generator]{freq2Generator()}},
 \code{\link[=impreciseProbabilityatT]{impreciseProbabilityatT()}},
+\code{\link[=is.CTMCergodic]{is.CTMCergodic()}},
 \code{\link[=is.CTMCirreducible]{is.CTMCirreducible()}},
 \code{\link[=is.TimeReversible]{is.TimeReversible()}},
 \code{\link[=occupationTime]{occupationTime()}},

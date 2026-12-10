@@ -21,6 +21,8 @@ export(ctmcFit)
 export(ctmcFromEvents)
 export(dirichletChain)
 export(divergenceRate)
+export(dtmcFromEvents)
+export(embeddedQueueChain)
 export(expectedRewards)
 export(expectedRewardsBeforeHittingA)
 export(finiteHorizonMDP)
@@ -42,7 +44,10 @@ export(higherOrderSimulate)
 export(hommc)
 export(identityChain)
 export(impreciseProbabilityatT)
+export(inducedChain)
+export(infiniteHorizonMDP)
 export(inferHyperparam)
+export(is.CTMCergodic)
 export(is.CTMCirreducible)
 export(is.TimeReversible)
 export(is.lumpable)
@@ -156,8 +161,10 @@ importFrom(stats,
   aggregate,
   chisq.test,
   dbinom,
+  dpois,
   pchisq,
   predict,
+  qpois,
   rexp,
   rmultinom,
   sd

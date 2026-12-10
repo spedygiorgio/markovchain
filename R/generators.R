@@ -479,6 +479,173 @@ thinningChain <- function(survival, arrivals, upper, states = NULL,
   new("markovchain", states = states, byrow = TRUE, transitionMatrix = P, name = name)
 }
 
+#' Build the embedded Markov chain of an M/G/1/K or GI/M/1/K queue
+#'
+#' @description Constructs the [`markovchain`][markovchain-class] embedded in
+#'   a single server queue with capacity \eqn{K} (customers in the system,
+#'   including the one in service; arrivals that find it full are lost):
+#'   \describe{
+#'     \item{M/G/1/K}{Poisson arrivals at rate `rate` and general service
+#'       times, observed just after each departure. The state is the number
+#'       of customers left behind, \eqn{0, \ldots, K - 1}.}
+#'     \item{GI/M/1/K}{General interarrival times and exponential service at
+#'       rate `rate`, observed just before each arrival. The state is the
+#'       number of customers the arrival finds, \eqn{0, \ldots, K}.}
+#'   }
+#'
+#' @param type `"M/G/1"` (default) or `"GI/M/1"`.
+#' @param rate The rate of the exponential side: the arrival rate
+#'   \eqn{\lambda} for `"M/G/1"`, the service rate \eqn{\mu} for `"GI/M/1"`.
+#' @param distribution The distribution of the general times (service times
+#'   for `"M/G/1"`, interarrival times for `"GI/M/1"`), in one of three
+#'   forms: a positive number, for deterministic times; a numeric vector of
+#'   probabilities named by the possible times (for example
+#'   `c("1" = 0.5, "3" = 0.5)`), for a discrete distribution; or a function
+#'   returning the density at `t` (vectorized), for a continuous distribution
+#'   on \eqn{(0, \infty)}, such as `function(t) dgamma(t, 2, 4)`.
+#' @param capacity The capacity \eqn{K}, a positive integer.
+#' @param states An optional character vector of state names. Defaults to the
+#'   numbers of customers.
+#' @param name Name of the chain.
+#'
+#' @details The probability of \eqn{k} Poisson events (arrivals in an M/G/1
+#'   queue, potential service completions in a GI/M/1 queue) during one
+#'   general time \eqn{T} is
+#'   \deqn{w_k = E\left[ e^{-\nu T} (\nu T)^k / k! \right],}{w_k = E[ exp(-nu T) (nu T)^k / k! ],}
+#'   with \eqn{\nu} = `rate`, computed exactly for deterministic and discrete
+#'   times and with [stats::integrate()] for densities.
+#'
+#'   In the M/G/1/K chain, from \eqn{i \ge 1} the next departure leaves
+#'   \eqn{\min(i - 1 + A, K - 1)} customers, \eqn{A} being the arrivals
+#'   during the service, and from 0 it leaves \eqn{\min(A, K - 1)}. In the
+#'   GI/M/1/K chain, an arrival that finds \eqn{i} customers leaves
+#'   \eqn{n = \min(i + 1, K)}, and the next one finds \eqn{n} minus the
+#'   services completed in between, at most \eqn{n}. The last column (the
+#'   full system), respectively the first (the empty system), is computed
+#'   as one minus the rest of the row, so the rows sum to 1 exactly and the
+#'   error of the integration only affects the other entries.
+#'
+#' @return A row-stochastic [`markovchain`][markovchain-class] object, on
+#'   `capacity` states for `"M/G/1"` and `capacity + 1` states for
+#'   `"GI/M/1"`.
+#'
+#' @references Kulkarni, V. G. (2011). Introduction to Modeling and Analysis
+#'   of Stochastic Systems, 2nd ed. Springer. Section 7.6.
+#'
+#'   Gross, D., Shortle, J. F., Thompson, J. M. and Harris, C. M. (2008).
+#'   Fundamentals of Queueing Theory, 4th ed. Wiley. Chapter 6.
+#'
+#' @author Mauricio Ricardo Delgado Quintero
+#' @seealso [birthDeathCTMC()] for the M/M/1/K queue in continuous time,
+#'   [steadyStates()].
+#'
+#' @examples
+#' # M/D/1/5: arrivals at rate 0.8 an hour, services of exactly 1 hour
+#' md1 <- embeddedQueueChain("M/G/1", rate = 0.8, distribution = 1, capacity = 5)
+#' md1
+#' steadyStates(md1)
+#'
+#' # M/G/1/10 with Erlang-2 service times of mean 1/2 hour
+#' mg1 <- embeddedQueueChain("M/G/1", rate = 1.5,
+#'                           distribution = function(t) dgamma(t, shape = 2, rate = 4),
+#'                           capacity = 10)
+#'
+#' # GI/M/1/4: interarrival times of 1 or 3 minutes, services at rate 0.6
+#' gim1 <- embeddedQueueChain("GI/M/1", rate = 0.6,
+#'                            distribution = c("1" = 0.5, "3" = 0.5), capacity = 4)
+#' steadyStates(gim1)
+#' @export
+# embeddedQueueChain(): w[k + 1] = P(k Poisson events during a general time), k = 0..m-1, then the
+# rows of the embedded chain are shifts of w; the column of the full (M/G/1) or empty (GI/M/1) system
+# takes the rest of the probability of the row.
+embeddedQueueChain <- function(type = c("M/G/1", "GI/M/1"), rate, distribution, capacity,
+                               states = NULL, name = NULL) {
+  type <- match.arg(type)
+  if (missing(rate) || !is.numeric(rate) || length(rate) != 1 || is.na(rate) ||
+      !is.finite(rate) || rate <= 0) {
+    stop("rate must be a positive number.")
+  }
+  if (missing(capacity) || !is.numeric(capacity) || length(capacity) != 1 || is.na(capacity) ||
+      !is.finite(capacity) || capacity < 1 || capacity != round(capacity)) {
+    stop("capacity must be a positive integer.")
+  }
+  K <- as.integer(capacity)
+  if (missing(distribution)) {
+    stop("distribution must be given.")
+  }
+  # number of Poisson-count probabilities needed
+  m <- if (type == "M/G/1") K else K + 1L
+
+  if (is.function(distribution)) {
+    total <- stats::integrate(distribution, 0, Inf, rel.tol = 1e-10)$value
+    if (!is.finite(total) || abs(total - 1) > 1e-6) {
+      stop("distribution, as a function, must be a density on (0, Inf) (it integrates to ",
+           format(total, digits = 6), ").")
+    }
+    w <- vapply(0:(m - 1), function(k) {
+      stats::integrate(function(t) stats::dpois(k, rate * t) * distribution(t),
+                       0, Inf, rel.tol = 1e-10)$value
+    }, numeric(1))
+  } else if (is.numeric(distribution) && is.null(names(distribution)) &&
+             length(distribution) == 1) {
+    if (is.na(distribution) || !is.finite(distribution) || distribution <= 0) {
+      stop("distribution, as a number, must be a positive time.")
+    }
+    w <- stats::dpois(0:(m - 1), rate * distribution)
+  } else {
+    tt <- suppressWarnings(as.numeric(names(distribution)))
+    if (!is.numeric(distribution) || is.null(names(distribution)) || anyNA(tt) ||
+        any(!is.finite(tt)) || any(tt < 0) || anyDuplicated(tt) || anyNA(distribution) ||
+        any(distribution < 0) || abs(sum(distribution) - 1) > sqrt(.Machine$double.eps)) {
+      stop("distribution must be a positive number, probabilities summing to 1 named by ",
+           "distinct non-negative times, or a density function.")
+    }
+    w <- vapply(0:(m - 1), function(k) sum(distribution * stats::dpois(k, rate * tt)),
+                numeric(1))
+  }
+  w <- pmax(w, 0)
+
+  n <- if (type == "M/G/1") K else K + 1L
+  if (is.null(states)) {
+    states <- as.character(0:(n - 1))
+  } else if (!is.character(states) || length(states) != n || anyNA(states) ||
+             anyDuplicated(states)) {
+    stop("states, if supplied, must be a character vector of ", n,
+         " unique, non-missing names.")
+  }
+  if (is.null(name)) {
+    name <- paste0(type, "/", K, " embedded chain")
+  } else if (!is.character(name) || length(name) != 1L) {
+    stop("name must be a single character string.")
+  }
+
+  P <- matrix(0, n, n, dimnames = list(states, states))
+  if (type == "M/G/1") {
+    # leaving i: min(max(i, 1) - 1 + A, K - 1) customers
+    for (i in 0:(n - 1)) {
+      base <- max(i, 1) - 1
+      if (n > 1) {
+        for (j in base:(n - 2)) {
+          P[i + 1, j + 1] <- w[j - base + 1]
+        }
+      }
+      P[i + 1, n] <- max(0, 1 - sum(P[i + 1, ]))
+    }
+  } else {
+    # finding i: the arrival leaves s = min(i + 1, K); the next one finds s - min(D, s)
+    for (i in 0:(n - 1)) {
+      s <- min(i + 1L, K)
+      for (j in 1:s) {
+        P[i + 1, j + 1] <- w[s - j + 1]
+      }
+      P[i + 1, 1] <- max(0, 1 - sum(P[i + 1, ]))
+    }
+  }
+  P <- P / rowSums(P)   # removes rounding error only
+
+  new("markovchain", states = states, byrow = TRUE, transitionMatrix = P, name = name)
+}
+
 #' Build a gambler's ruin Markov chain
 #'
 #' Constructs the classic gambler's ruin chain: a gambler with a fortune

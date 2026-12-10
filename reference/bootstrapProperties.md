@@ -18,7 +18,8 @@ bootstrapProperties(
   type = c("percentile", "basic"),
   possibleStates = character(),
   epsilon = 0.25,
-  seed = NULL
+  seed = NULL,
+  absorbing = character()
 )
 ```
 
@@ -35,10 +36,11 @@ bootstrapProperties(
 
   Either a character vector of built-in statistics, among `"slem"`,
   `"spectralGap"`, `"relaxationTime"`, `"mixingTime"` (the default
-  four), `"entropyRate"`, `"kemenyConstant"` and `"steadyStates"`, or a
-  named list whose elements are such names or functions of a
-  `markovchain` object returning a numeric vector of fixed length (an
-  unnamed built-in name is named after itself).
+  four), `"entropyRate"`, `"kemenyConstant"`, `"steadyStates"`,
+  `"meanAbsorptionTime"` and `"absorptionProbabilities"` (flattened,
+  named `"from->to"`), or a named list whose elements are such names or
+  functions of a `markovchain` object returning a numeric vector of
+  fixed length (an unnamed built-in name is named after itself).
 
 - nboot:
 
@@ -75,6 +77,14 @@ bootstrapProperties(
   An optional whole number. When given, the replicates are drawn after
   `set.seed(seed)` and the caller's random number stream is left
   untouched.
+
+- absorbing:
+
+  Optional character vector of states known to be absorbing: their rows
+  are not estimated but fixed to the transition to themselves, so
+  sequences that end when they are entered can be used (otherwise a
+  state never left in the data is an error). They must not be left in
+  the data.
 
 ## Value
 
@@ -170,11 +180,12 @@ from a single sample path. *The Annals of Applied Probability*, 29(4),
 
 ## See also
 
-[`slem`](slem.md), [`spectralGap`](spectralGap.md),
-[`relaxationTime`](relaxationTime.md), [`mixingTime`](mixingTime.md),
-[`markovchainFit`](markovchainFit.md) (whose `method = "bootstrap"`
-gives bootstrap standard errors of the transition probabilities
-themselves)
+[`deltaMethodProperties`](deltaMethodProperties.md) for asymptotic
+(delta method) intervals, [`slem`](slem.md),
+[`spectralGap`](spectralGap.md), [`relaxationTime`](relaxationTime.md),
+[`mixingTime`](mixingTime.md), [`markovchainFit`](markovchainFit.md)
+(whose `method = "bootstrap"` gives bootstrap standard errors of the
+transition probabilities themselves)
 
 ## Examples
 

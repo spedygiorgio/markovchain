@@ -30,6 +30,7 @@
 <url><loc>/reference/ctmcAbsorption.html</loc></url>
 <url><loc>/reference/ctmcFit.html</loc></url>
 <url><loc>/reference/ctmcFromEvents.html</loc></url>
+<url><loc>/reference/deltaMethodProperties.html</loc></url>
 <url><loc>/reference/dirichletChain.html</loc></url>
 <url><loc>/reference/divergenceRate.html</loc></url>
 <url><loc>/reference/dot-asHtest.html</loc></url>
@@ -45,6 +46,7 @@
 <url><loc>/reference/fitHighOrderMultivarMC.html</loc></url>
 <url><loc>/reference/fitHigherOrder.html</loc></url>
 <url><loc>/reference/fitMTD.html</loc></url>
+<url><loc>/reference/fitPhaseType.html</loc></url>
 <url><loc>/reference/freq2Generator.html</loc></url>
 <url><loc>/reference/fundamentalMatrix.html</loc></url>
 <url><loc>/reference/gamblersRuin.html</loc></url>
@@ -96,6 +98,7 @@
 <url><loc>/reference/normalizedEntropyRate.html</loc></url>
 <url><loc>/reference/occupationTime.html</loc></url>
 <url><loc>/reference/ones.html</loc></url>
+<url><loc>/reference/phaseType.html</loc></url>
 <url><loc>/reference/plotSequence.html</loc></url>
 <url><loc>/reference/populationGeneticsModel.html</loc></url>
 <url><loc>/reference/predictHommc.html</loc></url>
@@ -103,8 +106,10 @@
 <url><loc>/reference/preproglucacon.html</loc></url>
 <url><loc>/reference/print.markovchainBootstrap.html</loc></url>
 <url><loc>/reference/print.markovchainComparison.html</loc></url>
+<url><loc>/reference/print.markovchainDeltaMethod.html</loc></url>
 <url><loc>/reference/priorDistribution.html</loc></url>
 <url><loc>/reference/probabilityatT.html</loc></url>
+<url><loc>/reference/quasiStationary.html</loc></url>
 <url><loc>/reference/rain.html</loc></url>
 <url><loc>/reference/randomMarkovChain.html</loc></url>
 <url><loc>/reference/rctmc.html</loc></url>

@@ -199,6 +199,81 @@
   and returns the expected times from every state when `i` is missing;
   its results for a single target given by index do not change.
   Contributed by Mauricio Ricardo Delgado Quintero.
+- Added phase-type distributions, the law of the time until absorption
+  of a Markov chain. [`phaseType()`](../reference/phaseType.md) builds
+  one from a `ctmc` (continuous phase-type law) or a `markovchain`
+  (discrete phase-type law) and an initial distribution or starting
+  state, or from the initial probabilities and the matrix between
+  phases; mass on absorbing states is an atom at 0.
+  [`dphasetype()`](../reference/phaseType.md),
+  [`pphasetype()`](../reference/phaseType.md),
+  [`qphasetype()`](../reference/phaseType.md) and
+  [`rphasetype()`](../reference/phaseType.md) give the density or
+  probability function, the distribution function, quantiles and random
+  draws, [`phaseTypeMoments()`](../reference/phaseType.md) the moments
+  (in discrete time through the factorial moments and the Stirling
+  numbers of the second kind), and
+  [`mean()`](https://rdrr.io/r/base/mean.html) the mean.
+  [`fitPhaseType()`](../reference/fitPhaseType.md) estimates a
+  continuous phase-type law with a given number of phases, general or
+  Coxian, from observations that may be right-censored and weighted, by
+  the EM algorithm of Asmussen, Nerman and Olsson (1996) with censoring
+  as in Olsson (1996); the E-step computes the matrix exponential and
+  the integral it needs as blocks of one exponential of order `2p` (Van
+  Loan 1978), in C++ with Armadillo, and
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) makes
+  [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) available to choose the
+  number of phases. The tests check the laws against the gamma,
+  exponential, hyperexponential, geometric and negative binomial laws,
+  against [`meanAbsorptionTime()`](../reference/meanAbsorptionTime.md)
+  and [`probabilityatT()`](../reference/probabilityatT.md) for chains,
+  numerical integration and simulation, and the fit against the
+  closed-form maximum likelihood estimate of the exponential law, with
+  and without censoring. Contributed by Mauricio Ricardo Delgado
+  Quintero.
+- Added [`quasiStationary()`](../reference/quasiStationary.md), the
+  quasi-stationary distribution of a discrete or continuous time
+  absorbing chain (Darroch and Seneta 1965, 1967): the left Perron
+  eigenvector of the block of the transition matrix or generator between
+  the transient states, which must form one class. It also returns the
+  stationary distribution of the chain conditioned on never being
+  absorbed (the Q-process, Darroch and Seneta’s doubly limiting
+  conditional distribution), the probability of surviving one step
+  (discrete time) or the decay rate (continuous time), the expected time
+  to absorption from the quasi-stationary distribution, and where the
+  chain is absorbed from it. The tests check it against the conditional
+  distributions given survival computed with matrix powers and
+  [`probabilityatT()`](../reference/probabilityatT.md), the geometric
+  and exponential times to absorption from it (with
+  [`phaseType()`](../reference/phaseType.md)), and the logistic SIS
+  epidemic. Contributed by Mauricio Ricardo Delgado Quintero.
+- Added
+  [`deltaMethodProperties()`](../reference/deltaMethodProperties.md),
+  delta method standard errors, covariances and Wald confidence
+  intervals for smooth functions of a chain estimated by maximum
+  likelihood: the stationary distribution, mean absorption times,
+  absorption probabilities, Kemeny’s constant, the entropy rate,
+  spectral quantities or any function of the chain. It works for
+  discrete time chains (sequences or counts, with the multinomial
+  covariance of the rows of Anderson and Goodman 1957) and continuous
+  time chains (trajectories as in [`ctmcFit()`](../reference/ctmcFit.md)
+  or the numbers of jumps and holding times, with the Poisson covariance
+  of the rates of Albert 1962); the Jacobian is computed by central
+  differences. The tests check it against closed forms for two states
+  and for competing absorption, against the bootstrap, and its coverage
+  by simulation. Contributed by Mauricio Ricardo Delgado Quintero.
+- [`bootstrapProperties()`](../reference/bootstrapProperties.md) gains
+  an `absorbing` argument: the rows of the states declared absorbing are
+  fixed instead of estimated, so sequences that end when they are
+  absorbed can be used (a state never left in the data used to be an
+  error, which the error message now explains). `"meanAbsorptionTime"`
+  and `"absorptionProbabilities"` are new built-in statistics. The
+  statistics are parsed, and the counts computed, by helpers now shared
+  with
+  [`deltaMethodProperties()`](../reference/deltaMethodProperties.md);
+  the results for existing calls do not change. Contributed by Mauricio
+  Ricardo Delgado Quintero.
 
 ## markovchain 0.9.0
 

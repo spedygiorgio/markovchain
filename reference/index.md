@@ -45,6 +45,8 @@
 - [`ctmcFit()`](ctmcFit.md) : Fit a continuous time Markov chain
 - [`ctmcFromEvents()`](ctmcFromEvents.md) : Build a continuous time
   Markov chain from events
+- [`deltaMethodProperties()`](deltaMethodProperties.md) : Delta method
+  confidence intervals for properties of an estimated chain
 - [`dirichletChain()`](dirichletChain.md) : Markov chain from a
   Dirichlet process
 - [`divergenceRate()`](divergenceRate.md) : Kullback-Leibler divergence
@@ -72,6 +74,10 @@
   [`seq2matHigh()`](fitHigherOrder.md) : Fit a higher order Markov chain
 - [`fitMTD()`](fitMTD.md) : Fit a mixture transition distribution (MTD)
   model
+- [`fitPhaseType()`](fitPhaseType.md)
+  [`print(`*`<phaseTypeFit>`*`)`](fitPhaseType.md)
+  [`logLik(`*`<phaseTypeFit>`*`)`](fitPhaseType.md) : Fit a continuous
+  phase-type distribution by the EM algorithm
 - [`freq2Generator()`](freq2Generator.md) : Generator matrix estimated
   from a matrix of transition frequencies
 - [`fundamentalMatrix()`](fundamentalMatrix.md) : Fundamental matrix of
@@ -222,6 +228,10 @@
 - [`occupationTime()`](occupationTime.md) : Expected occupation times of
   a continuous time Markov chain
 - [`ones()`](ones.md) : Returns an Identity matrix
+- [`phaseType()`](phaseType.md) [`dphasetype()`](phaseType.md)
+  [`pphasetype()`](phaseType.md) [`qphasetype()`](phaseType.md)
+  [`rphasetype()`](phaseType.md) [`phaseTypeMoments()`](phaseType.md)
+  [`mean(`*`<phaseType>`*`)`](phaseType.md) : Phase-type distributions
 - [`plotSequence()`](plotSequence.md) : Plot state sequences of a Markov
   chain
 - [`populationGeneticsModel()`](populationGeneticsModel.md) : Build a
@@ -236,6 +246,8 @@
   transition matrix
 - [`probabilityatT()`](probabilityatT.md) : Transition probabilities of
   a continuous time Markov chain at time t
+- [`quasiStationary()`](quasiStationary.md) : Quasi-stationary
+  distribution of an absorbing Markov chain
 - [`rain`](rain.md) : Alofi island daily rainfall
 - [`randomMarkovChain()`](randomMarkovChain.md) : Random Markov chain
 - [`rctmc()`](rctmc.md) : Simulate a continuous time Markov chain

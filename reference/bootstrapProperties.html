@@ -67,7 +67,8 @@ return as point values only.</p>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"percentile"</span>, <span class="st">"basic"</span><span class="op">)</span>,</span>
 <span>  possibleStates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  epsilon <span class="op">=</span> <span class="fl">0.25</span>,</span>
-<span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  absorbing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -86,7 +87,9 @@ with the states as row and column names (only with
 <dd><p>Either a character vector of built-in statistics, among
 <code>"slem"</code>, <code>"spectralGap"</code>, <code>"relaxationTime"</code>,
 <code>"mixingTime"</code> (the default four), <code>"entropyRate"</code>,
-<code>"kemenyConstant"</code> and <code>"steadyStates"</code>, or a named list
+<code>"kemenyConstant"</code>, <code>"steadyStates"</code>,
+<code>"meanAbsorptionTime"</code> and <code>"absorptionProbabilities"</code>
+(flattened, named <code>"from-&gt;to"</code>), or a named list
 whose elements are such names or functions of a <code>markovchain</code>
 object returning a numeric vector of fixed length (an unnamed built-in
 name is named after itself).</p></dd>
@@ -128,6 +131,14 @@ the data, otherwise its transition probabilities cannot be estimated.</p></dd>
 <dd><p>An optional whole number. When given, the replicates are drawn
 after <code>set.seed(seed)</code> and the caller's random number stream is left
 untouched.</p></dd>
+
+
+<dt id="arg-absorbing">absorbing<a class="anchor" aria-label="anchor" href="#arg-absorbing"></a></dt>
+<dd><p>Optional character vector of states known to be
+absorbing: their rows are not estimated but fixed to the transition to
+themselves, so sequences that end when they are entered can be used
+(otherwise a state never left in the data is an error). They must not
+be left in the data.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -215,7 +226,8 @@ a single sample path. <em>The Annals of Applied Probability</em>, 29(4),
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="slem.html">slem</a></code>, <code><a href="spectralGap.html">spectralGap</a></code>,
+    <div class="dont-index"><p><code><a href="deltaMethodProperties.html">deltaMethodProperties</a></code> for asymptotic (delta
+method) intervals, <code><a href="slem.html">slem</a></code>, <code><a href="spectralGap.html">spectralGap</a></code>,
 <code><a href="relaxationTime.html">relaxationTime</a></code>, <code><a href="mixingTime.html">mixingTime</a></code>,
 <code><a href="markovchainFit.html">markovchainFit</a></code> (whose <code>method = "bootstrap"</code> gives
 bootstrap standard errors of the transition probabilities themselves)</p></div>

@@ -274,6 +274,16 @@
   [`deltaMethodProperties()`](../reference/deltaMethodProperties.md);
   the results for existing calls do not change. Contributed by Mauricio
   Ricardo Delgado Quintero.
+- The vignette of worked examples now also covers
+  [`phaseType()`](../reference/phaseType.md),
+  [`fitPhaseType()`](../reference/fitPhaseType.md),
+  [`quasiStationary()`](../reference/quasiStationary.md),
+  [`deltaMethodProperties()`](../reference/deltaMethodProperties.md) and
+  `bootstrapProperties(absorbing = )`. The examples are the waiting time
+  for two heads (Feller), a parallel system with repair (Trivedi), the
+  mean time to failure, availability and delta method intervals of
+  Gavrilopoulos, Trevezas and Votsi (2026), and the quasi-stationary
+  distribution of the gambler’s ruin.
 
 ## markovchain 0.9.0
 

@@ -1,4 +1,4 @@
-# Inventories, queues and decision processes: worked examples checked against the literature
+# Inventories, queues, absorbing chains and decision processes: worked examples checked against the literature
 
 ``` r
 library(markovchain)
@@ -507,28 +507,373 @@ ex$policy
 stopifnot(all.equal(unname(ex$value), c(-4.5 / 0.525, -20)))
 ```
 
+## Absorbing chains: phase-type laws and quasi-stationarity
+
+### Waiting for two heads in a row: discrete `phaseType()`
+
+A fair coin is tossed until two heads in a row appear. The number of
+tosses $T$ is the time to absorption of a chain on the states “no head
+yet or last toss tails”, “last toss heads” and “two heads”. Its law is
+discrete phase-type. Feller ([1968, XIII](#ref-feller1968)) shows that
+$P(T = n) = F_{n - 1}/2^{n}$, where $F_{k}$ are the Fibonacci numbers,
+with $E(T) = 6$ and ${Var}(T) = 22$:
+
+``` r
+s <- c("start", "H", "HH")
+coin <- new("markovchain", states = s,
+            transitionMatrix = matrix(c(0.5, 0.5, 0,
+                                        0.5, 0, 0.5,
+                                        0, 0, 1), 3, byrow = TRUE,
+                                      dimnames = list(s, s)))
+waitHH <- phaseType(coin, "start")
+fibonacci <- function(n) round(((1 + sqrt(5)) / 2)^n / sqrt(5))
+n <- 2:8
+rbind(phaseType = dphasetype(n, waitHH), Feller = fibonacci(n - 1) / 2^n)
+```
+
+              [,1]  [,2]  [,3]    [,4]     [,5]   [,6]       [,7]
+    phaseType 0.25 0.125 0.125 0.09375 0.078125 0.0625 0.05078125
+    Feller    0.25 0.125 0.125 0.09375 0.078125 0.0625 0.05078125
+
+``` r
+m <- phaseTypeMoments(waitHH)
+c(mean = m[[1]], variance = m[[2]] - m[[1]]^2)
+```
+
+        mean variance
+           6       22 
+
+``` r
+stopifnot(all.equal(dphasetype(n, waitHH), fibonacci(n - 1) / 2^n),
+          all.equal(unname(c(m[[1]], m[[2]] - m[[1]]^2)), c(6, 22)))
+```
+
+### A parallel system with repair: continuous `phaseType()`
+
+Two identical units work in parallel. Each fails at rate $\lambda$ and
+one repairman fixes a failed unit at rate $\mu$. The system fails when
+both units are down. Its lifetime is continuous phase-type, and its mean
+time to failure from two working units is
+$(3\lambda + \mu)/(2\lambda^{2})$([Trivedi 2002](#ref-trivedi2002)).
+With $\lambda = 0.001$ and $\mu = 0.1$ per hour:
+
+``` r
+lambda <- 0.001; mu <- 0.1
+st <- c("2", "1", "0")
+parallel <- new("ctmc", states = st, byrow = TRUE,
+                generator = matrix(c(-2 * lambda, 2 * lambda, 0,
+                                     mu, -(lambda + mu), lambda,
+                                     0, 0, 0), 3, byrow = TRUE,
+                                   dimnames = list(st, st)))
+lifetime <- phaseType(parallel, "2")
+c(phaseType = mean(lifetime), formula = (3 * lambda + mu) / (2 * lambda^2))
+```
+
+    phaseType   formula
+        51500     51500 
+
+``` r
+pphasetype(c(1000, 10000, 50000), lifetime, lower.tail = FALSE)  # reliability R(t)
+```
+
+    [1] 0.9809512 0.8236392 0.3787540
+
+``` r
+stopifnot(all.equal(mean(lifetime), (3 * lambda + mu) / (2 * lambda^2)))
+```
+
+### Mean time to failure of a discrete system
+
+Gavrilopoulos et al. ([2026, sec. 6.2](#ref-gavrilopoulos2026)) use a
+chain with up states 1 and 2, down state 3, initial law $(0.5,0.5,0)$
+and transition matrix
+
+$$P = \begin{pmatrix}
+0.3 & 0.7 & 0 \\
+0.6 & 0.1 & 0.3 \\
+0.5 & 0 & 0.5
+\end{pmatrix}.$$
+
+They report a mean time to failure of 6.9048 and a limiting availability
+“close to 0.7921”. The time to failure is the time to absorption once
+the down state is made absorbing:
+
+``` r
+s3 <- c("1", "2", "3")
+P3 <- matrix(c(0.3, 0.7, 0, 0.6, 0.1, 0.3, 0.5, 0, 0.5), 3, byrow = TRUE,
+             dimnames = list(s3, s3))
+system3 <- new("markovchain", states = s3, transitionMatrix = P3)
+P3abs <- P3; P3abs["3", ] <- c(0, 0, 1)
+failure <- phaseType(new("markovchain", states = s3, transitionMatrix = P3abs),
+                     c("1" = 0.5, "2" = 0.5))
+mean(failure)
+```
+
+    [1] 6.904762
+
+``` r
+availability <- sum(steadyStates(system3)[, c("1", "2")])
+availability
+```
+
+    [1] 0.7920792
+
+``` r
+stopifnot(round(mean(failure), 4) == 6.9048, round(availability, 4) == 0.7921)
+```
+
+### Fitting phase-type laws: `fitPhaseType()`
+
+[`fitPhaseType()`](../reference/fitPhaseType.md) estimates a phase-type
+law by maximum likelihood with the EM algorithm of Asmussen et al.
+([1996](#ref-asmussen1996)). With one phase the law is exponential. For
+right censored data, the maximum likelihood estimate of its rate is the
+number of observed failures divided by the total time at risk. The EM
+fit returns it:
+
+``` r
+set.seed(42)
+x <- rexp(300, 0.5); censor <- runif(300, 0, 6)
+y <- pmin(x, censor); observed <- x <= censor
+fit1 <- fitPhaseType(y, 1, censored = !observed)
+c(EM = 1 / mean(fit1$estimate), closedForm = sum(observed) / sum(y))
+```
+
+            EM closedForm
+     0.4400615  0.4400615 
+
+``` r
+stopifnot(all.equal(1 / mean(fit1$estimate), sum(observed) / sum(y), tolerance = 1e-6))
+```
+
+For a sample from an Erlang law with 3 phases, Coxian fits with 1 to 4
+phases are compared by AIC. AIC is lowest for 3 phases. The fitted
+3-phase Coxian law is, to four significant digits, an Erlang law whose
+rate is the gamma maximum likelihood estimate with shape 3, that is
+$3/\bar{x}$:
+
+``` r
+set.seed(7)
+z <- rgamma(500, shape = 3, rate = 2)
+fits <- lapply(1:4, function(p) fitPhaseType(z, p, structure = "coxian", maxIter = 20000))
+sapply(fits, AIC)
+```
+
+    [1] 1430.066 1209.632 1159.098 1160.541
+
+``` r
+fits[[3]]$estimate$S
+```
+
+              1         2         3
+    1 -1.955211  1.955211  0.000000
+    2  0.000000 -1.955198  1.955166
+    3  0.000000  0.000000 -1.955477
+
+``` r
+c(EM = -fits[[3]]$estimate$S[1, 1], gammaMLE = 3 / mean(z))
+```
+
+          EM gammaMLE
+    1.955211 1.955306 
+
+``` r
+stopifnot(which.min(sapply(fits, AIC)) == 3)
+```
+
+This is a check on simulated data with a known answer, not a comparison
+with published estimates.
+
+### Quasi-stationary distributions: `quasiStationary()`
+
+In the gambler’s ruin on $\{ 0,\ldots,N\}$, the fortune goes up by one
+with probability $p$ and down by one with probability $q = 1 - p$, and 0
+and $N$ are absorbing. Conditioned on the game still going on, the
+fortune approaches the quasi-stationary distribution ([Darroch and
+Seneta 1965](#ref-darroch1965)). This is the normalised left Perron
+eigenvector of the transition matrix between the transient states. That
+matrix is tridiagonal Toeplitz, so the eigenvector is known in closed
+form, $u_{k} \propto (p/q)^{k/2}{\sin}(k\pi/N)$, with eigenvalue
+$2\sqrt{pq}{\cos}(\pi/N)$. This eigenvalue is the probability that the
+game survives one more round under the quasi-stationary distribution.
+
+``` r
+N <- 10; p <- 0.4
+ruin <- matrix(0, N + 1, N + 1, dimnames = list(0:N, 0:N))
+ruin[1, 1] <- ruin[N + 1, N + 1] <- 1
+for (k in 2:N) { ruin[k, k + 1] <- p; ruin[k, k - 1] <- 1 - p }
+qs <- quasiStationary(new("markovchain", states = as.character(0:N),
+                          transitionMatrix = ruin))
+k <- 1:(N - 1)
+closedForm <- (p / (1 - p))^(k / 2) * sin(k * pi / N); closedForm <- closedForm / sum(closedForm)
+round(rbind(quasiStationary = qs$distribution, closedForm = closedForm), 4)
+```
+
+                         1      2      3      4      5      6      7      8      9
+    quasiStationary 0.1004 0.1559 0.1752 0.1682 0.1444 0.1121 0.0779 0.0462 0.0198
+    closedForm      0.1004 0.1559 0.1752 0.1682 0.1444 0.1121 0.0779 0.0462 0.0198
+
+``` r
+c(survival = qs$survival, closedForm = 2 * sqrt(p * (1 - p)) * cos(pi / N))
+```
+
+      survival closedForm
+     0.9318413  0.9318413 
+
+``` r
+qs$meanAbsorptionTime
+```
+
+    [1] 14.67164
+
+``` r
+qs$absorption
+```
+
+            0        10
+    0.8836364 0.1163636 
+
+``` r
+stopifnot(max(abs(qs$distribution - closedForm)) < 1e-10,
+          all.equal(qs$survival, 2 * sqrt(p * (1 - p)) * cos(pi / N)))
+```
+
+Started from the quasi-stationary distribution, the game lasts a
+geometric number of rounds with mean $1/(1 - 0.932) = 14.7$. It ends
+with ruin with the probability printed above.
+
+## Uncertainty of estimated quantities
+
+### Delta method: `deltaMethodProperties()`
+
+Gavrilopoulos et al. ([2026, sec. 6.2](#ref-gavrilopoulos2026), Table 1)
+give first-order 95% intervals $A \pm 1.96\,\sigma_{A}/\sqrt{n}$ for the
+availability $A$ estimated from one trajectory of length $n$. The
+asymptotic variance $\sigma_{A}^{2}$ comes from the multinomial
+covariance of the estimated rows ([Anderson and Goodman
+1957](#ref-anderson1957statistical)). For the limiting availability
+(their $k = 20$) they report $\lbrack 0.7429,0.8412\rbrack$,
+$\lbrack 0.7675,0.8166\rbrack$ and $\lbrack 0.7811,0.8031\rbrack$ for
+$n = 500$, 2,000 and 10,000. Those intervals are centred on the true
+value.
+[`deltaMethodProperties()`](../reference/deltaMethodProperties.md)
+computes the same delta method standard error, for any smooth function
+of the chain, from observed transition counts. Given the expected counts
+of a very long trajectory, its standard error times $\sqrt{n}$ is
+$\sigma_{A}$:
+
+``` r
+nLong <- 1e8
+expectedCounts <- round(nLong * as.numeric(steadyStates(system3)) * P3)
+dm <- deltaMethodProperties(expectedCounts,
+  statistics = list(availability = function(chain) sum(steadyStates(chain)[, c("1", "2")])))
+sigmaA <- dm$se[["availability"]] * sqrt(nLong)
+sigmaA
+```
+
+    [1] 0.5606215
+
+``` r
+intervals <- t(sapply(c(500, 2000, 10000), function(n)
+  availability + c(-1, 1) * qnorm(0.975) * sigmaA / sqrt(n)))
+dimnames(intervals) <- list(c(500, 2000, 10000), c("lower", "upper"))
+round(intervals, 4)
+```
+
+           lower  upper
+    500   0.7429 0.8412
+    2000  0.7675 0.8166
+    10000 0.7811 0.8031
+
+``` r
+stopifnot(all.equal(round(intervals, 4),
+                    matrix(c(0.7429, 0.7675, 0.7811, 0.8412, 0.8166, 0.8031), 3,
+                           dimnames = dimnames(intervals))))
+```
+
+### Data that stop at absorption: `bootstrapProperties(absorbing = )`
+
+Sequences that end when the chain is absorbed carry no information on
+the row of the absorbing state. The `absorbing` argument fixes that row,
+in both [`bootstrapProperties()`](../reference/bootstrapProperties.md)
+and [`deltaMethodProperties()`](../reference/deltaMethodProperties.md).
+Here, 200 histories of the system above start in state 1 or 2 with equal
+probability and stop at the first failure. The bootstrap and the delta
+method give similar intervals for the mean time to failure, and both
+contain the true value 6.9048:
+
+``` r
+set.seed(11)
+histories <- lapply(1:200, function(i) {
+  x <- sample(c("1", "2"), 1)
+  path <- x
+  while (x != "3") { x <- sample(s3, 1, prob = P3abs[x, ]); path <- c(path, x) }
+  path
+})
+mttf <- list(MTTF = function(chain) mean(phaseType(chain, c("1" = 0.5, "2" = 0.5))))
+boot <- bootstrapProperties(histories, statistics = mttf, absorbing = "3", nboot = 500)
+delta <- deltaMethodProperties(histories, statistics = mttf, absorbing = "3")
+rbind(bootstrap = c(boot$estimate, boot$ci), delta = c(delta$estimate, delta$ci))
+```
+
+                  MTTF
+    bootstrap 7.276799 6.417995 8.268222
+    delta     7.276799 6.341391 8.212207
+
+``` r
+stopifnot(boot$ci[1] < 6.9048, boot$ci[2] > 6.9048,
+          delta$ci[1] < 6.9048, delta$ci[2] > 6.9048)
+```
+
+This last example uses simulated data, so it is a check of coverage
+rather than a comparison with published numbers.
+
 ## Summary of the comparisons
 
-| Example                                      | Source                                                         | Reported                                             | `markovchain`                                                       |
-|----------------------------------------------|----------------------------------------------------------------|------------------------------------------------------|---------------------------------------------------------------------|
-| Camera store, steady state                   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.5 | 0.286, 0.285, 0.263, 0.166                           | same (3 decimals)                                                   |
-| Camera store, storage cost                   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.5 | 5.662                                                | 5.669 (the source uses rounded probabilities)                       |
-| Camera store, $\mu_{10},\mu_{20},\mu_{30}$   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.6 | 1.58, 2.51, 3.50                                     | 1.582, 2.503, 3.499 (rounding in the source)                        |
-| Machine shop, steady state                   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.8 | 2/5, 2/5, 1/5                                        | same                                                                |
-| M/M/3, Erlang C                              | Gross et al. ([2008](#ref-gross2008queueing))                  | formula                                              | same (to $10^{-10}$)                                                |
-| M/D/1 and M/E$_{2}$/1, mean number in system | Gross et al. ([2008](#ref-gross2008queueing))                  | Pollaczek-Khinchine                                  | same                                                                |
-| D/M/1, arrival-point distribution            | Gross et al. ([2008](#ref-gross2008queueing))                  | geometric, root $\sigma$                             | same                                                                |
-| INAR(1), stationary law                      | Al-Osh and Alzaid ([1987](#ref-alosh1987inar))                 | Poisson($\lambda/(1 - \alpha)$)                      | same (to $10^{-12}$)                                                |
-| Machine maintenance, average cost            | Hillier and Lieberman ([2005](#ref-hillier2005ior))            | \$1,667 per week                                     | 1,666.67                                                            |
-| Machine maintenance, discounted              | Hillier and Lieberman ([2005](#ref-hillier2005ior))            | 14,949; 16,262; 18,636; 19,454                       | 14,948.56; 16,261.64; 18,635.47; 19,453.70                          |
-| Successive approximations                    | Hillier and Lieberman ([2005](#ref-hillier2005ior))            | $V_{1}^{3} = 4041$, $V_{3}^{3} = 7165$, other values | 4040.31, 7164.38 (the source uses the rounded $V^{2}$); others same |
-| Two-state MDP, discounted                    | Puterman ([1994](#ref-puterman1994mdp))                        | $-8.571$, $-20$                                      | same                                                                |
+| Example                                      | Source                                                          | Reported                                                                                       | `markovchain`                                                       |
+|----------------------------------------------|-----------------------------------------------------------------|------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| Camera store, steady state                   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.5  | 0.286, 0.285, 0.263, 0.166                                                                     | same (3 decimals)                                                   |
+| Camera store, storage cost                   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.5  | 5.662                                                                                          | 5.669 (the source uses rounded probabilities)                       |
+| Camera store, $\mu_{10},\mu_{20},\mu_{30}$   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.6  | 1.58, 2.51, 3.50                                                                               | 1.582, 2.503, 3.499 (rounding in the source)                        |
+| Machine shop, steady state                   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.8  | 2/5, 2/5, 1/5                                                                                  | same                                                                |
+| M/M/3, Erlang C                              | Gross et al. ([2008](#ref-gross2008queueing))                   | formula                                                                                        | same (to $10^{-10}$)                                                |
+| M/D/1 and M/E$_{2}$/1, mean number in system | Gross et al. ([2008](#ref-gross2008queueing))                   | Pollaczek-Khinchine                                                                            | same                                                                |
+| D/M/1, arrival-point distribution            | Gross et al. ([2008](#ref-gross2008queueing))                   | geometric, root $\sigma$                                                                       | same                                                                |
+| INAR(1), stationary law                      | Al-Osh and Alzaid ([1987](#ref-alosh1987inar))                  | Poisson($\lambda/(1 - \alpha)$)                                                                | same (to $10^{-12}$)                                                |
+| Machine maintenance, average cost            | Hillier and Lieberman ([2005](#ref-hillier2005ior))             | \$1,667 per week                                                                               | 1,666.67                                                            |
+| Machine maintenance, discounted              | Hillier and Lieberman ([2005](#ref-hillier2005ior))             | 14,949; 16,262; 18,636; 19,454                                                                 | 14,948.56; 16,261.64; 18,635.47; 19,453.70                          |
+| Successive approximations                    | Hillier and Lieberman ([2005](#ref-hillier2005ior))             | $V_{1}^{3} = 4041$, $V_{3}^{3} = 7165$, other values                                           | 4040.31, 7164.38 (the source uses the rounded $V^{2}$); others same |
+| Two-state MDP, discounted                    | Puterman ([1994](#ref-puterman1994mdp))                         | $-8.571$, $-20$                                                                                | same                                                                |
+| Waiting time for two heads                   | Feller ([1968](#ref-feller1968))                                | $F_{n - 1}/2^{n}$, mean 6, variance 22                                                         | same                                                                |
+| Parallel system with repair, MTTF            | Trivedi ([2002](#ref-trivedi2002))                              | $(3\lambda + \mu)/(2\lambda^{2})$                                                              | same                                                                |
+| Discrete system, MTTF and availability       | Gavrilopoulos et al. ([2026](#ref-gavrilopoulos2026)), Sec. 6.2 | 6.9048, 0.7921                                                                                 | 6.9048, 0.7921                                                      |
+| Exponential fit with censoring               | closed form (failures / time at risk)                           |                                                                                                | same                                                                |
+| Gambler’s ruin, quasi-stationary law         | Darroch and Seneta ([1965](#ref-darroch1965)); closed form      | $(p/q)^{k/2}{\sin}(k\pi/N)$, $2\sqrt{pq}{\cos}(\pi/N)$                                         | same (to $10^{-10}$)                                                |
+| Availability, delta method intervals         | Gavrilopoulos et al. ([2026](#ref-gavrilopoulos2026)), Table 1  | $\lbrack 0.7429,0.8412\rbrack$, $\lbrack 0.7675,0.8166\rbrack$, $\lbrack 0.7811,0.8031\rbrack$ | same (4 decimals)                                                   |
 
 ## References
 
 Al-Osh, M. A., and A. A. Alzaid. 1987. “First-Order Integer-Valued
 Autoregressive (INAR(1)) Process.” *Journal of Time Series Analysis* 8
 (3): 261–75. <https://doi.org/10.1111/j.1467-9892.1987.tb00438.x>.
+
+Anderson, Theodore W, and Leo A Goodman. 1957. “Statistical Inference
+about Markov Chains.” *The Annals of Mathematical Statistics*, 89–110.
+
+Asmussen, Søren, Olle Nerman, and Marita Olsson. 1996. “Fitting
+Phase-Type Distributions via the EM Algorithm.” *Scandinavian Journal of
+Statistics* 23 (4): 419–41.
+
+Darroch, J. N., and E. Seneta. 1965. “On Quasi-Stationary Distributions
+in Absorbing Discrete-Time Finite Markov Chains.” *Journal of Applied
+Probability* 2 (1): 88–100. <https://doi.org/10.2307/3211876>.
+
+Feller, William. 1968. *An Introduction to Probability Theory and Its
+Applications*. 3rd ed. Vol. 1. John Wiley & Sons.
+
+Gavrilopoulos, Georgios, Samis Trevezas, and Irene Votsi. 2026. *Matrix
+Asymptotic Calculus for Plug-in Maximum Likelihood Estimators in Finite
+Markov Chains*. arXiv:2607.17161. <https://arxiv.org/abs/2607.17161>.
 
 Gross, Donald, John F. Shortle, James M. Thompson, and Carl M. Harris.
 2008. *Fundamentals of Queueing Theory*. 4th ed. John Wiley & Sons.
@@ -552,6 +897,9 @@ with a Simple Example*.
 
 Stewart, William J. 2009. *Probability, Markov Chains, Queues, and
 Simulation*. Princeton University Press.
+
+Trivedi, Kishor S. 2002. *Probability and Statistics with Reliability,
+Queuing, and Computer Science Applications*. 2nd ed. John Wiley & Sons.
 
 Van Loan, Charles F. 1978. “Computing Integrals Involving the Matrix
 Exponential.” *IEEE Transactions on Automatic Control* 23 (3): 395–404.

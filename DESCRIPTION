@@ -67,6 +67,7 @@ Collate:
     'eigenCache.R'
     'entropyRate.R'
     'finiteHorizonMDP.R'
+    'infiniteHorizonMDP.R'
     'fitHigherOrder.R'
     'fitMTD.R'
     'fittingFunctions.R'

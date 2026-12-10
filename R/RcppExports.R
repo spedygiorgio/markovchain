@@ -358,6 +358,10 @@ inferHyperparam <- function(transMatr = matrix(), scale = numeric(), data = char
     .Call(`_markovchain_multinomCI`, transMat, seqMat, confidencelevel)
 }
 
+.phaseTypeEStepRcpp <- function(alpha, S, y, w, censored) {
+    .Call(`_markovchain_phaseTypeEStepRcpp`, alpha, S, y, w, censored)
+}
+
 .commClassesKernelRcpp <- function(P) {
     .Call(`_markovchain_commClassesKernel`, P)
 }

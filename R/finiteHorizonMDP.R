@@ -14,6 +14,9 @@ NULL
 #'   with \eqn{v_{T+1}} the terminal value. With `criterion = "min"` the
 #'   rewards are costs and the maximum is replaced by a minimum.
 #'
+#'   This function is experimental: its arguments and the structure of its
+#'   result may change in future versions.
+#'
 #' @param transitions The transition probabilities, in one of three forms:
 #'   \itemize{
 #'     \item a named list with one square matrix per action, whose row `s`

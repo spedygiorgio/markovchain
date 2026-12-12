@@ -20,14 +20,14 @@ export(assessStationarity)
 export(autoLump)
 export(birthDeath)
 export(birthDeathCTMC)
-export(boundedRandomWalk)
 export(bootstrapProperties)
+export(boundedRandomWalk)
 export(committorAB)
 export(compareChains)
 export(createSequenceMatrix)
-export(deltaMethodProperties)
 export(ctmcFit)
 export(ctmcFromEvents)
+export(deltaMethodProperties)
 export(dirichletChain)
 export(discountedRewardMoments)
 export(divergenceRate)
@@ -58,8 +58,8 @@ export(hommc)
 export(identityChain)
 export(impreciseProbabilityatT)
 export(inducedChain)
-export(infiniteHorizonMDP)
 export(inferHyperparam)
+export(infiniteHorizonMDP)
 export(is.CTMCergodic)
 export(is.CTMCirreducible)
 export(is.TimeReversible)
@@ -181,7 +181,6 @@ importFrom(stats,
   chisq.test,
   dbinom,
   dpois,
-  logLik,
   pchisq,
   predict,
   qpois,

@@ -173,23 +173,29 @@ import(methods)
 import(parallel)
 importFrom(Rcpp,evalCpp)
 importFrom(RcppParallel,RcppParallelLibs)
-importFrom(expm,"%^%")
-importFrom(expm,logm)
+importFrom(expm,
+  "%^%",
+  logm
+)
 importFrom(grDevices,colors)
-importFrom(stats,aggregate)
-importFrom(stats,chisq.test)
-importFrom(stats,confint)
-importFrom(stats,dbinom)
-importFrom(stats,dpois)
-importFrom(stats,logLik)
-importFrom(stats,pchisq)
-importFrom(stats,predict)
-importFrom(stats,qpois)
-importFrom(stats,rexp)
-importFrom(stats,rmultinom)
-importFrom(stats,sd)
-importFrom(stats,vcov)
-importFrom(stats4,plot)
-importFrom(stats4,summary)
+importFrom(stats,
+  aggregate,
+  chisq.test,
+  confint,
+  dbinom,
+  dpois,
+  logLik,
+  pchisq,
+  predict,
+  qpois,
+  rexp,
+  rmultinom,
+  sd,
+  vcov
+)
+importFrom(stats4,
+  plot,
+  summary
+)
 importFrom(utils,packageDescription)
 useDynLib(markovchain, .registration = TRUE)

@@ -4,9 +4,11 @@
 \alias{ctmcFit}
 \title{Fit a continuous time Markov chain}
 \usage{
-ctmcFit(data, byrow = TRUE, name = "", confidencelevel = 0.95)
+ctmcFit(data, byrow = TRUE, name = "", confidencelevel = 0.95, endTime = NULL)
 }
 \arguments{
+\item{endTime}{Optional finite observation end at or after the last entry. Supply once, here or as named third trajectory element. Use exact jumps only, never panel visits. Censored fits include counts and holdingTimes. Exit intervals are unavailable without departures.}
+
 \item{data}{A list of two vectors of equal length: the states visited
 (character) and the times at which they were entered (numeric,
 increasing, the first equal to 0).}

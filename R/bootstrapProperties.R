@@ -200,6 +200,12 @@
 #' the relaxation time or the mixing time, which the corresponding functions
 #' return as point values only.
 #'
+#' @param model For ctmc supply exact paths as in ctmcFit with optional named
+#'   third element endTime. Defaults to parametric and steadyStates. Each path retains
+#'   its start and either its observation horizon or its jump count. Declare known
+#'   absorbing states. Failed refits and non-finite statistics are omitted per
+#'   component and counted in failures. Percentiles conditional on success may be
+#'   misleading near boundaries.
 #' @param data An observed sequence (character, factor or numeric vector),
 #'   a list of independent sequences, or a square matrix of transition counts
 #'   with the states as row and column names (only with
@@ -330,7 +336,12 @@ bootstrapProperties <- function(data, statistics = c("slem", "spectralGap", "rel
                                 nboot = 1000L, method = c("multinomial", "parametric"),
                                 level = 0.95, type = c("percentile", "basic"),
                                 possibleStates = character(), epsilon = 0.25, seed = NULL,
-                                absorbing = character()) {
+                                absorbing = character(), model = c("dtmc", "ctmc")) {
+  model <- match.arg(model)
+  if (model == "ctmc") {
+    if (missing(method)) method <- "parametric"
+    if (missing(statistics)) statistics <- "steadyStates"
+  }
   # Step 1: check the arguments.
   method <- match.arg(method)
   type <- match.arg(type)
@@ -342,6 +353,10 @@ bootstrapProperties <- function(data, statistics = c("slem", "spectralGap", "rel
   if (length(level) != 1L || !is.numeric(level) || !is.finite(level) ||
       level <= 0 || level >= 1) {
     stop("level must be a single number strictly between 0 and 1.")
+  }
+  if (model == "ctmc") {
+    if (method != "parametric") stop("CTMC requires parametric bootstrap")
+    return(.bootstrapCT(data, statistics, nboot, level, type, possibleStates, seed, absorbing))
   }
   builtins <- .bootstrapBuiltins(epsilon)
   # builtinName records, for each statistic, the built-in it is (NA for a
@@ -425,7 +440,12 @@ bootstrapProperties <- function(data, statistics = c("slem", "spectralGap", "rel
   }
   colnames(replicates) <- labels
 
-  # Step 5: summaries and intervals.
+  .bootSummary(replicates, labels, estimate, chain, counts, method, type, level, nboot, fromData$counts)
+}
+
+.bootSummary <- function(replicates, labels, estimate, chain, counts, method, type, level,
+                         nboot, observed) {
+  replicates[!is.finite(replicates)] <- NA_real_
   # q[, j] = the alpha/2 and 1 - alpha/2 quantiles of the replicates of statistic j;
   # percentile interval = (q1, q2); basic interval = (2 * estimate - q2, 2 * estimate - q1)
   alpha <- 1 - level
@@ -445,7 +465,7 @@ bootstrapProperties <- function(data, statistics = c("slem", "spectralGap", "rel
     chain = chain,
     counts = counts,
     method = method, type = type, level = level, nboot = nboot,
-    observedCounts = fromData$counts
+    observedCounts = observed
   ), class = "markovchainBootstrap")
 }
 
@@ -472,4 +492,70 @@ print.markovchainBootstrap <- function(x, digits = 4, ...) {
               collapse = ", "), "\n")
   }
   invisible(x)
+}
+
+# Accumulate exact jump counts and exposure during simulation.
+.simulateCT <- function(Q, paths) {
+  N <- Q * 0
+  Tt <- -diag(Q) * 0
+  for (path in paths) {
+    states <- as.character(path[[1]])
+    i <- match(states[1], rownames(Q))
+    fixed <- length(path) == 3L
+    remaining <- if (fixed) path[[3]] - path[[2]][1] else Inf
+    jumps <- sum(states[-1] != states[-length(states)])
+    while (if (fixed) remaining > 0 else jumps > 0) {
+      rate <- -Q[i, i]
+      if (rate == 0 && !fixed) stop("absorbed before target jump count")
+      wait <- if (rate == 0) Inf else stats::rexp(1, rate)
+      Tt[i] <- Tt[i] + min(wait, remaining)
+      if (wait >= remaining) break
+      if (fixed && remaining - wait == remaining) stop("time step below precision")
+      remaining <- remaining - wait
+      prob <- Q[i, ]
+      prob[i] <- 0
+      j <- sample.int(length(prob), 1, prob = prob)
+      N[i, j] <- N[i, j] + 1
+      i <- j
+      jumps <- jumps - 1
+    }
+  }
+  list(counts = N, times = Tt)
+}
+
+.bootstrapCT <- function(data, statistics, nboot, level, type, possibleStates, seed, absorbing) {
+  obs <- .ctmcSufficient(data, .stateLabels(possibleStates))
+  if (is.null(obs$paths)) stop("CTMC bootstrap requires exact trajectories")
+  for (path in obs$paths) {
+    x <- as.character(path[[1]])
+    if (any(x[-1] == x[-length(x)]))
+      stop("supply only actual jumps and use endTime for censoring")
+  }
+  states <- rownames(obs$counts)
+  absorbing <- .stateLabels(absorbing)
+  .applyAbsorbing(obs$counts, absorbing)
+  active <- setdiff(states, absorbing)
+  refit <- function(s) {
+    if (any(s$times[active] <= 0)) stop("insufficient state exposure")
+    Q <- s$counts
+    Q[active, ] <- Q[active, , drop = FALSE] / s$times[active]
+    diag(Q) <- -rowSums(Q)
+    new("ctmc", generator = Q, states = states, byrow = TRUE)
+  }
+  chain <- refit(obs)
+  statistics <- .parseStatistics(statistics, .deltaBuiltinsCTMC())$statistics
+  point <- .estimateStatistics(chain, statistics)
+  if (any(!is.finite(point$estimate))) stop("non-finite statistic at the estimate")
+  one <- function(i) tryCatch({
+    fit <- refit(.simulateCT(chain@generator, obs$paths))
+    .evaluateStatistics(fit, statistics, point$widths)
+  }, error = function(e) rep(NA_real_, length(point$estimate)))
+  draws <- .withLocalSeed(seed, do.call(rbind, lapply(seq_len(nboot), one)))
+  colnames(draws) <- point$labels
+  result <- .bootSummary(draws, point$labels, point$estimate, chain, obs$counts,
+                         "parametric", type, level, nboot, obs$counts)
+  result$holdingTimes <- obs$times
+  result$samplingZeros <- obs$counts == 0 & row(obs$counts) != col(obs$counts)
+  result$samplingZeros[absorbing, ] <- FALSE
+  result
 }

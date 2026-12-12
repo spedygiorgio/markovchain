@@ -14,10 +14,13 @@ bootstrapProperties(
   possibleStates = character(),
   epsilon = 0.25,
   seed = NULL,
-  absorbing = character()
+  absorbing = character(),
+  model = c("dtmc", "ctmc")
 )
 }
 \arguments{
+\item{model}{For ctmc supply exact paths as in ctmcFit with optional named third element endTime. Defaults to parametric and steadyStates. Each path retains its start and either its observation horizon or its jump count. Declare known absorbing states. Failed refits and non-finite statistics are omitted per component and counted in failures. Percentiles conditional on success may be misleading near boundaries.}
+
 \item{data}{An observed sequence (character, factor or numeric vector),
 a list of independent sequences, or a square matrix of transition counts
 with the states as row and column names (only with

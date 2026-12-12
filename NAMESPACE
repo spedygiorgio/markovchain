@@ -191,3 +191,7 @@ importFrom(stats4,
 )
 importFrom(utils,packageDescription)
 useDynLib(markovchain, .registration = TRUE)
+importFrom(stats,confint,vcov)
+S3method(confint,markovchainDeltaMethod)
+S3method(vcov,markovchainDeltaMethod)
+S3method(logLik,markovchainDeltaMethod)

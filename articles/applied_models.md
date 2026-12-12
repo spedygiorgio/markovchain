@@ -339,6 +339,30 @@ steadyStates(rw)
 stopifnot(all.equal(as.numeric(steadyStates(rw)), rep(1 / 5, 5)))
 ```
 
+### Finding a ruin probability in the reference
+
+Start in *Build models for common processes* with
+[`gamblersRuin()`](../reference/gamblersRuin.md). Then look under
+*Compute passage times and absorption probabilities* for
+[`absorptionProbabilities()`](../reference/absorptionProbabilities.md).
+For a fair game starting with $i$ units, the chance of reaching four
+before zero is $i/4$([Norris 1998, sec. 1.3](#ref-NorrisBook)). With one
+unit, the player therefore loses the entire stake three times as often
+as they reach the target.
+
+``` r
+game <- gamblersRuin(upperBound = 4, prob = 0.5)
+win <- absorptionProbabilities(game)[, "4"]
+win
+```
+
+       1    2    3
+    0.25 0.50 0.75 
+
+``` r
+stopifnot(max(abs(win - (1:3) / 4)) < 1e-12)
+```
+
 ## Markov decision processes
 
 ### Machine maintenance: `infiniteHorizonMDP()` and `inducedChain()`

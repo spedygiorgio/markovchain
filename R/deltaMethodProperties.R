@@ -132,11 +132,14 @@
 #'   function of the chain. It is the fast, asymptotic counterpart of
 #'   [bootstrapProperties()], and also covers continuous time chains.
 #'
+#' @param transform Use identity, log (positive), or logit (interior probability),
+#'   once or per output in order. Invalid domains warn and return missing limits.
+#'   For exact CTMC paths a named third element endTime includes final exposure.
 #' @param data For `model = "dtmc"`: an observed sequence, a list of
 #'   independent sequences, or a square matrix of transition counts with the
 #'   states as row and column names. For `model = "ctmc"`: one trajectory as
 #'   in [ctmcFit()], `list(states, times)` (the states visited and the times
-#'   at which they were entered; the time spent in the last state is not
+#'   at which they were entered; without endTime the last sojourn is not
 #'   observed), a list of such trajectories, or the sufficient statistics
 #'   `list(transitions = , holdingTimes = )`: a matrix of the numbers of
 #'   jumps between states and the total time spent in each state.
@@ -158,8 +161,8 @@
 #'   Analytic rejects unsupported statistics. Numeric forces central differences.
 #' @param absorbing Optional states known to be absorbing: their rows are
 #'   fixed, not estimated, so data that stop at absorption can be used.
-#'   They must not be left in the data. Every other state must be left at
-#'   least once.
+#'   They must not be left in the data. Other states need outgoing DTMC counts
+#'   or positive CTMC exposure.
 #' @param structuralZeros Optional logical matrix with rows and columns named
 #'   by all states in any order. TRUE marks transitions known to be impossible
 #'   before observing the data. The default imposes only the absorbing rows
@@ -177,6 +180,24 @@
 #'   the covariance of the estimated parameters and \eqn{J} the Jacobian of
 #'   \eqn{g} with respect to them, and the interval \eqn{\hat g \pm z
 #'   \hat\sigma}.
+#'
+#'   For the fitted chain, logLik gives the conditional path log likelihood
+#'   given starting states, without count combinatorial factors. Degrees of
+#'   freedom count allowed rates or row probabilities minus one per free
+#'   DTMC row, retaining sampling zeros. AIC and BIC use these nominal
+#'   counts. BIC uses DTMC transitions or independent CTMC paths. It is
+#'   unavailable for aggregated CTMC data and uninformative for one path.
+#'   Use comparable designs and regular models only. The vcov and confint
+#'   methods concern the requested statistics on their original scale.
+#'   By default confint uses the fitted confidence level.
+#'   Supply transform to confint for all components before selecting parm.
+#'
+#'   The diagnostics list flags rare positive counts below five, fewer than
+#'   five departures, and exit probabilities or rates at most 0.01 per
+#'   chosen time unit. These thresholds are descriptive. A Jacobian singular
+#'   value ratio above 1e8 can reflect redundant outputs or scaling. Inspect
+#'   zero standard errors and boundary warnings before interpreting intervals.
+#'   Neither transformations nor resampling guarantee valid boundary inference.
 #'
 #'   Counts must be finite non-negative integers with matching, unique,
 #'   non-empty state names. CTMC jump counts exclude self-transitions.
@@ -256,7 +277,8 @@
 deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("dtmc", "ctmc"),
                                   level = 0.95, possibleStates = character(),
                                   absorbing = character(), structuralZeros = NULL,
-                                  jacobianMethod = c("auto", "analytic", "numeric")) {
+                                  jacobianMethod = c("auto", "analytic", "numeric"),
+                                  transform = "identity") {
   jacobianMethod <- match.arg(jacobianMethod)
   model <- match.arg(model)
   if (length(level) != 1L || !is.numeric(level) || !is.finite(level) ||
@@ -316,7 +338,7 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
       stop("the state(s) ", paste(absorbing[departures[absorbing] > 0], collapse = ", "),
            " are declared absorbing but are left in the data.")
     }
-    neverLeft <- setdiff(stateNames[departures == 0], absorbing)
+    neverLeft <- setdiff(stateNames[times == 0 & departures == 0], absorbing)
     if (length(neverLeft)) {
       stop("the state(s) ", paste(neverLeft, collapse = ", "),
            " are never left in the data, so their rates cannot be estimated ",
@@ -410,16 +432,30 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
   dimnames(V) <- list(labels, labels)
   se <- sqrt(pmax(diag(V), 0))
   if (any(!is.finite(se))) stop("non-finite standard errors.")
-  z <- stats::qnorm((1 - level) / 2, lower.tail = FALSE)
-  ci <- cbind(estimate - z * se, estimate + z * se)
-  if (any(!is.finite(ci))) stop("non-finite confidence limits.")
-  alpha <- 1 - level
-  dimnames(ci) <- list(labels, c(sprintf("%g%%", 100 * alpha / 2),
-                                 sprintf("%g%%", 100 * (1 - alpha / 2))))
+  ci <- .wald(estimate, se, level, transform, labels)
+  active <- setdiff(stateNames, absorbing)
+  exits <- if (model == "dtmc") 1 - diag(P) else -diag(chain@generator)
+  singular <- if (length(J)) svd(J, nu = 0, nv = 0)$d else numeric()
+  condition <- if (!length(singular) || min(singular) == 0) Inf else max(singular) / min(singular)
+  rare <- observed > 0 & observed < 5
+  rare[absorbing, ] <- FALSE
+  diagnostics <- list(rare = rare,
+                      lowDepartures = active[departures[active] < 5],
+                      nearAbsorbing = active[exits[active] <= 0.01],
+                      condition = condition, illConditioned = condition > 1e8,
+                      zeroSE = labels[se == 0], boundary = labels[is.na(ci[, 1])])
+  # Conditional path likelihood, excluding the initial distribution.
+  allowed <- sum(observed > 0 | sampling) - sum(diag(observed)[absorbing] > 0)
+  ll <- sum(observed[free] * log(theta))
+  if (model == "ctmc") ll <- ll - sum(observed)
+  likelihood <- structure(ll, class = "logLik",
+    df = if (model == "dtmc") allowed - length(active) else allowed,
+    nobs = if (model == "dtmc") sum(observed) else if (is.null(suff$paths)) NA_integer_ else length(suff$paths))
   structure(c(list(estimate = estimate, se = stats::setNames(se, labels), ci = ci, vcov = V,
                    jacobian = J, chain = chain),
               extra, list(model = model, level = level, observedCounts = observed,
-                          samplingZeros = sampling)),
+                          samplingZeros = sampling, diagnostics = diagnostics,
+                          transform = transform, logLik = likelihood)),
             class = "markovchainDeltaMethod")
 }
 
@@ -440,4 +476,48 @@ print.markovchainDeltaMethod <- function(x, digits = 4, ...) {
   print(signif(cbind(estimate = x$estimate, se = x$se, x$ci), digits), ...)
   cat(sprintf("\nWald %g%% intervals.\n", 100 * x$level))
   invisible(x)
+}
+
+.wald <- function(x, se, level, transform, labels) {
+  if (!is.numeric(level) || length(level) != 1L || !is.finite(level) || level <= 0 || level >= 1)
+    stop("invalid level")
+  if (!is.character(transform) || !length(transform) || !length(transform) %in% c(1L, length(x)) ||
+      !all(transform %in% c("identity", "log", "logit")))
+    stop("transform must be identity, log or logit, once or per component")
+  scale <- rep_len(transform, length(x))
+  bad <- (scale != "identity" & x <= 0) | (scale == "logit" & x >= 1)
+  if (any(bad)) warning("boundary or outside transform domain: ", paste(labels[bad], collapse = ", "))
+  alpha <- (1 - level) / 2
+  z <- stats::qnorm(alpha, lower.tail = FALSE)
+  limits <- function(sign) {
+    y <- x + sign * z * se
+    i <- scale == "log" & !bad
+    y[i] <- exp(log(x[i]) + sign * z * se[i] / x[i])
+    i <- scale == "logit" & !bad
+    y[i] <- stats::plogis(stats::qlogis(x[i]) + sign * z * se[i] / (x[i] * (1 - x[i])))
+    y[bad] <- NA_real_
+    if (any(!is.finite(y[!bad]))) stop("non-finite confidence limits.")
+    y
+  }
+  ci <- cbind(limits(-1), limits(1))
+  dimnames(ci) <- list(labels, sprintf("%g%%", 100 * c(alpha, 1 - alpha)))
+  ci
+}
+
+#' @importFrom stats confint vcov logLik
+#' @export
+vcov.markovchainDeltaMethod <- function(object, ...) object$vcov
+
+#' @export
+logLik.markovchainDeltaMethod <- function(object, ...) {
+  if (is.null(object$logLik)) stop("refit to obtain the likelihood")
+  object$logLik
+}
+
+#' @export
+confint.markovchainDeltaMethod <- function(object, parm, level = object$level, ...,
+                                           transform = object$transform) {
+  if (is.null(transform)) transform <- "identity"
+  ci <- .wald(object$estimate, object$se, level, transform, names(object$se))
+  if (missing(parm)) ci else ci[parm, , drop = FALSE]
 }

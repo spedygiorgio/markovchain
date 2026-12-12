@@ -12,7 +12,8 @@ deltaMethodProperties(
   possibleStates = character(),
   absorbing = character(),
   structuralZeros = NULL,
-  jacobianMethod = c("auto", "analytic", "numeric")
+  jacobianMethod = c("auto", "analytic", "numeric"),
+  transform = "identity"
 )
 }
 \arguments{
@@ -20,7 +21,7 @@ deltaMethodProperties(
 independent sequences, or a square matrix of transition counts with the
 states as row and column names. For \code{model = "ctmc"}: one trajectory as
 in \code{\link[=ctmcFit]{ctmcFit()}}, \code{list(states, times)} (the states visited and the times
-at which they were entered; the time spent in the last state is not
+at which they were entered; without endTime the last sojourn is not
 observed), a list of such trajectories, or the sufficient statistics
 \code{list(transitions = , holdingTimes = )}: a matrix of the numbers of
 jumps between states and the total time spent in each state.}
@@ -43,8 +44,8 @@ named \code{"from->to"}.}
 
 \item{absorbing}{Optional states known to be absorbing: their rows are
 fixed, not estimated, so data that stop at absorption can be used.
-They must not be left in the data. Every other state must be left at
-least once.}
+They must not be left in the data. Other states need outgoing DTMC counts
+or positive CTMC exposure.}
 
 \item{structuralZeros}{Optional logical matrix with rows and columns named
 by all states in any order. TRUE marks transitions known to be impossible
@@ -55,6 +56,10 @@ and CTMC diagonal constraints.}
 meanAbsorptionTime, absorptionProbabilities, entropyRate and kemenyConstant
 where available, and central differences for other or custom statistics.
 Analytic rejects unsupported statistics. Numeric forces central differences.}
+
+\item{transform}{Use identity, log (positive), or logit (interior probability),
+once or per output in order. Invalid domains warn and return missing limits.
+For exact CTMC paths a named third element endTime includes final exposure.}
 }
 \value{
 An object of class \code{"markovchainDeltaMethod"}: a list with
@@ -90,6 +95,24 @@ method gives the covariance \eqn{J \Sigma J^\top}, where \eqn{\Sigma} is
 the covariance of the estimated parameters and \eqn{J} the Jacobian of
 \eqn{g} with respect to them, and the interval \eqn{\hat g \pm z
   \hat\sigma}.
+
+For the fitted chain, logLik gives the conditional path log likelihood
+given starting states, without count combinatorial factors. Degrees of
+freedom count allowed rates or row probabilities minus one per free
+DTMC row, retaining sampling zeros. AIC and BIC use these nominal
+counts. BIC uses DTMC transitions or independent CTMC paths. It is
+unavailable for aggregated CTMC data and uninformative for one path.
+Use comparable designs and regular models only. The vcov and confint
+methods concern the requested statistics on their original scale.
+By default confint uses the fitted confidence level.
+Supply transform to confint for all components before selecting parm.
+
+The diagnostics list flags rare positive counts below five, fewer than
+five departures, and exit probabilities or rates at most 0.01 per
+chosen time unit. These thresholds are descriptive. A Jacobian singular
+value ratio above 1e8 can reflect redundant outputs or scaling. Inspect
+zero standard errors and boundary warnings before interpreting intervals.
+Neither transformations nor resampling guarantee valid boundary inference.
 
 Counts must be finite non-negative integers with matching, unique,
 non-empty state names. CTMC jump counts exclude self-transitions.

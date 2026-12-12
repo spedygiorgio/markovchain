@@ -169,6 +169,6 @@ test_that("plot() works for a ctmc stored by columns", {
   pdf(NULL)
   on.exit(dev.off())
   # before 1.2.1 this failed with "argument is not a matrix"
-  expect_no_error(plot(new("ctmc", states = s, byrow = FALSE, generator = t(g))))
+  expect_no_warning(plot(new("ctmc", states = s, byrow = FALSE, generator = t(g))))
   expect_no_warning(plot(new("ctmc", states = s, byrow = TRUE, generator = g)))
 })

@@ -98,8 +98,7 @@
   }
   sampling <- counts == 0 & !fixed
   if (any(sampling)) {
-    warning(sum(sampling), " sampling zero(s) on the boundary. Wald inference may be unreliable.",
-            call. = FALSE)
+    message(sum(sampling), " sampling zero(s) on the boundary. Wald inference may be unreliable.")
   }
   sampling
 }

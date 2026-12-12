@@ -17,7 +17,7 @@ test_that("rare positive probabilities retain their multinomial uncertainty", {
 test_that("constraints distinguish sampling zeros and preserve counts", {
   m <- .deltaMatrix(c(0, 10, 0, 5))
   stat <- list(p = function(x) x@transitionMatrix[1, 2])
-  expect_warning(fit <- deltaMethodProperties(m, stat, absorbing = "b"), "boundary")
+  expect_message(fit <- deltaMethodProperties(m, stat, absorbing = "b"), "boundary")
   expect_equal(fit$observedCounts, m)
   expect_equal(fit$counts["b", "b"], 1)
   expect_equal(sum(fit$samplingZeros), 1)
@@ -78,7 +78,7 @@ test_that("tiny positive rates survive rescaling and state permutations", {
                                holdingTimes = k * c(a = 1e21, b = 10, c = 0)),
                           "meanAbsorptionTime", "ctmc", absorbing = "c", structuralZeros = mask)
   }
-  expect_warning(fit(1, mask = NULL), "boundary")
+  expect_message(fit(1, mask = NULL), "boundary")
   a <- fit(1)
   b <- fit(1e6, 3:1)
   expect_equal(unname(a$estimate / c(1e20, 0.5)), c(1, 1))
@@ -95,4 +95,12 @@ test_that("fully constrained chains have no estimated parameters", {
                                absorbing = c("a", "b"))
   expect_equal(ncol(fit$jacobian), 0L)
   expect_equal(unname(fit$se), 0)
+})
+
+test_that("a tiny exit rate is not absorption", {
+  s <- c("a", "b", "c")
+  Q <- matrix(c(-1e-9, 1e-9, 0, 1, -2, 1, 0, 0, 0), 3, byrow = TRUE, dimnames = list(s, s))
+  m <- meanAbsorptionTime(new("ctmc", generator = Q, states = s))
+  expect_true(all(c("a", "b") %in% names(m)))
+  expect_gt(m[["a"]], 1e9)
 })

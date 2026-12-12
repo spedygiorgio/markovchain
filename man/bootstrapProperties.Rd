@@ -14,7 +14,8 @@ bootstrapProperties(
   possibleStates = character(),
   epsilon = 0.25,
   seed = NULL,
-  absorbing = character()
+  absorbing = character(),
+  model = c("dtmc", "ctmc")
 )
 }
 \arguments{
@@ -62,6 +63,13 @@ absorbing: their rows are not estimated but fixed to the transition to
 themselves, so sequences that end when they are entered can be used
 (otherwise a state never left in the data is an error). They must not
 be left in the data.}
+
+\item{model}{For ctmc supply exact paths as in ctmcFit with optional named
+third element endTime. Defaults to parametric and steadyStates. Each path retains
+its start and either its observation horizon or its jump count. Declare known
+absorbing states. Failed refits and non-finite statistics are omitted per
+component and counted in failures. Percentiles conditional on success may be
+misleading near boundaries.}
 }
 \value{
 An object of class \code{"markovchainBootstrap"}, a list with:

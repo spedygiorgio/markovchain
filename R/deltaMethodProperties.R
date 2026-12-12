@@ -23,13 +23,13 @@
          "trajectories, or list(transitions = , holdingTimes = ).")
   }
   if (all(c("transitions", "holdingTimes") %in% names(data))) {
+    if (anyDuplicated(names(data))) stop("duplicate CTMC sufficient statistics.")
     N <- data$transitions
     Tt <- data$holdingTimes
-    if (!is.matrix(N) || is.null(rownames(N)) || !identical(rownames(N), colnames(N)) ||
-        any(!is.finite(N)) || any(N < 0)) {
-      stop("'transitions' must be a square matrix of counts with the states as row and column names.")
-    }
-    if (!is.numeric(Tt) || is.null(names(Tt)) || !setequal(names(Tt), rownames(N)) ||
+    .validateCounts(N)
+    if (any(diag(N) != 0)) stop("CTMC jump counts must have zero diagonal.")
+    if (!is.numeric(Tt) || !is.null(dim(Tt)) || is.null(names(Tt)) ||
+        anyDuplicated(names(Tt)) || !setequal(names(Tt), rownames(N)) ||
         any(!is.finite(Tt)) || any(Tt < 0)) {
       stop("'holdingTimes' must be non-negative times named by the states of 'transitions'.")
     }
@@ -43,7 +43,8 @@
     return(list(counts = counts, times = times))
   }
   isTrajectory <- function(x) {
-    is.list(x) && length(x) == 2L && is.atomic(x[[1]]) && is.numeric(x[[2]]) &&
+    is.list(x) && length(x) == 2L && is.atomic(x[[1]]) &&
+      is.null(dim(x[[1]])) && is.numeric(x[[2]]) && is.null(dim(x[[2]])) &&
       length(x[[1]]) == length(x[[2]]) && length(x[[1]]) >= 2L
   }
   trajectories <- if (isTrajectory(data)) list(data) else data
@@ -52,8 +53,12 @@
          "states, a list of such trajectories, or list(transitions = , holdingTimes = ).")
   }
   for (tr in trajectories) {
-    if (anyNA(tr[[1]]) || anyNA(tr[[2]]) || any(diff(tr[[2]]) < 0)) {
-      stop("the times of a trajectory must be increasing and the states not missing.")
+    states <- .stateLabels(tr[[1]], distinct = FALSE)
+    if (any(!is.finite(tr[[2]]))) stop("trajectory times must be finite.")
+    dt <- diff(as.double(tr[[2]]))
+    if (any(!is.finite(dt)) || any(dt < 0)) stop("invalid trajectory time increments.")
+    if (any(dt == 0 & states[-1L] != states[-length(states)])) {
+      stop("simultaneous jumps are invalid under exact observation.")
     }
   }
   stateNames <- sort(unique(c(unlist(lapply(trajectories, function(tr) as.character(tr[[1]]))),
@@ -64,13 +69,47 @@
   for (tr in trajectories) {
     s <- as.character(tr[[1]])
     m <- length(s)
-    hold <- diff(tr[[2]])
+    hold <- diff(as.double(tr[[2]]))
     for (k in seq_len(m - 1L)) {
       times[s[k]] <- times[s[k]] + hold[k]
       if (s[k] != s[k + 1L]) counts[s[k], s[k + 1L]] <- counts[s[k], s[k + 1L]] + 1
     }
   }
+  if (any(!is.finite(times))) stop("non-finite total holding time.")
   list(counts = counts, times = times)
+}
+
+.deltaZeros <- function(counts, absorbing, model, mask) {
+  states <- rownames(counts)
+  fixed <- row(counts) %in% match(absorbing, states)
+  fixed <- matrix(fixed, nrow(counts), dimnames = dimnames(counts))
+  if (model == "ctmc") diag(fixed) <- TRUE
+  if (!is.null(mask)) {
+    if (!is.matrix(mask) || !is.logical(mask) || anyNA(mask) ||
+        !identical(dim(mask), dim(counts)) || !setequal(rownames(mask), states) ||
+        !setequal(colnames(mask), states)) {
+      stop("structuralZeros must be a logical matrix named by all states without NA.")
+    }
+    mask <- mask[states, states, drop = FALSE]
+    if (any(mask & counts > 0) || (model == "dtmc" && any(diag(mask)[absorbing]))) {
+      stop("structuralZeros conflicts with observed counts or absorbing self-loops.")
+    }
+    fixed <- fixed | mask
+  }
+  sampling <- counts == 0 & !fixed
+  if (any(sampling)) {
+    message(sum(sampling), " sampling zero(s) on the boundary. Wald inference may be unreliable.")
+  }
+  sampling
+}
+
+.checkSpectrum <- function(P) {
+  mod <- sort(Mod(eigen(P, only.values = TRUE)$values), decreasing = TRUE)
+  tol <- sqrt(.Machine$double.eps)
+  if (length(mod) < 2L || mod[2] <= tol || sum(abs(mod - mod[2]) <= tol) > 1L) {
+    warning("SLEM is near zero or has nearly tied eigenvalue moduli. Spectral statistics ",
+            "may be non-differentiable and Wald inference unreliable.", call. = FALSE)
+  }
 }
 
 #' Delta method confidence intervals for properties of an estimated chain
@@ -111,6 +150,10 @@
 #'   fixed, not estimated, so data that stop at absorption can be used.
 #'   They must not be left in the data. Every other state must be left at
 #'   least once.
+#' @param structuralZeros Optional logical matrix with rows and columns named
+#'   by all states in any order. TRUE marks transitions known to be impossible
+#'   before observing the data. The default imposes only the absorbing rows
+#'   and CTMC diagonal constraints.
 #'
 #' @details In discrete time the estimate is \eqn{\hat P_{ij} = n_{ij} /
 #'   n_i}; the rows are asymptotically independent and normal, row \eqn{i}
@@ -125,10 +168,27 @@
 #'   \eqn{g} with respect to them, and the interval \eqn{\hat g \pm z
 #'   \hat\sigma}.
 #'
-#'   The Jacobian uses positive entries in column-major order. Zero counts
-#'   are held fixed, so uncertainty about unobserved edges is excluded.
-#'   Discrete rows are normalized, giving direction e_j minus the fitted row.
-#'   Numerical derivatives use a relative step of 0.000006.
+#'   Counts must be finite non-negative integers with matching, unique,
+#'   non-empty state names. CTMC jump counts exclude self-transitions.
+#'   Use finite non-negative exposures named once per state, positive for
+#'   each origin with jumps. Trajectories represent exact jump times,
+#'   not panel observations. Times must be finite and nondecreasing.
+#'   A state change requires positive elapsed time. Repeated observations
+#'   of the same state add exposure without a jump.
+#'
+#'   A zero count on an allowed transition puts the estimate on the
+#'   boundary. The plug-in variance there is zero and can understate
+#'   uncertainty. Adding zero parameters to the Jacobian cannot restore
+#'   regular Wald inference. Rare transitions can also give poor coverage.
+#'   For built-in spectral statistics a warning flags near-zero SLEM
+#'   or tied moduli within the square root of machine precision. This
+#'   conservative diagnostic includes conjugate pairs and cannot establish
+#'   differentiability. Check custom statistics separately.
+#'
+#'   Numerical Jacobian entries use central differences with relative steps of
+#'   about \eqn{6 \times 10^{-6}} on positive estimated parameters only. A perturbed transition matrix
+#'   is normalized by rows, which does not change the result because the
+#'   covariance of a row is orthogonal to the vector of ones.
 #'
 #'   The intervals are asymptotic: they assume many observed transitions out
 #'   of every state, and a statistic that is a smooth function of the chain
@@ -143,6 +203,11 @@
 #'   estimated covariance matrix of the statistics), `jacobian`, `chain` (the
 #'   estimated `markovchain` or `ctmc`), `counts` (and `holdingTimes` for a
 #'   `ctmc`), `model` and `level`.
+#'   The observedCounts matrix preserves raw data. For compatibility,
+#'   counts includes the unit self-count used to fix each DTMC absorbing
+#'   row. The samplingZeros matrix flags allowed but unobserved transitions.
+#'   Jacobian columns identify positive fitted parameters by origin and
+#'   destination (P for probabilities and Q for rates).
 #'
 #' @references Anderson, T. W. and Goodman, L. A. (1957). Statistical
 #'   inference about Markov chains. \emph{The Annals of Mathematical
@@ -180,7 +245,7 @@
 #' @export
 deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("dtmc", "ctmc"),
                                   level = 0.95, possibleStates = character(),
-                                  absorbing = character(),
+                                  absorbing = character(), structuralZeros = NULL,
                                   jacobianMethod = c("auto", "analytic", "numeric")) {
   jacobianMethod <- match.arg(jacobianMethod)
   model <- match.arg(model)
@@ -202,10 +267,12 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
   if (jacobianMethod == "analytic" && !all(analytic))
     stop("No analytical Jacobian for ", paste(names(statistics)[!analytic], collapse = ", "))
   if (jacobianMethod == "numeric") analytic[] <- FALSE
-  absorbing <- as.character(absorbing)
+  absorbing <- .stateLabels(absorbing)
+  possibleStates <- .stateLabels(possibleStates)
 
   if (model == "dtmc") {
-    counts <- .applyAbsorbing(.countsFromData(data, possibleStates)$counts, absorbing)
+    observed <- .countsFromData(data, possibleStates)$counts
+    counts <- .applyAbsorbing(observed, absorbing)
     stateNames <- rownames(counts)
     departures <- rowSums(counts)
     if (any(departures == 0)) {
@@ -217,12 +284,7 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
     # free parameters: the positive entries of the estimated rows
     free <- which(P > 0 & !(row(P) %in% match(absorbing, stateNames)))
     theta <- P[free]
-    # covariance: block diagonal by rows, (diag(p) - p p') / n_i restricted to the free entries
     rowOf <- row(P)[free]
-    Sigma <- outer(seq_along(free), seq_along(free), function(a, b) {
-      same <- rowOf[a] == rowOf[b]
-      ifelse(same, (ifelse(a == b, theta[a], 0) - theta[a] * theta[b]) / departures[rowOf[a]], 0)
-    })
     makeChain <- function(th) {
       Pt <- P
       Pt[free] <- th
@@ -232,7 +294,7 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
     extra <- list(counts = counts)
   } else {
     suff <- .ctmcSufficient(data, possibleStates)
-    counts <- suff$counts
+    observed <- counts <- suff$counts
     times <- suff$times
     stateNames <- rownames(counts)
     unknown <- setdiff(absorbing, stateNames)
@@ -255,10 +317,9 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
     }
     Q <- counts
     Q[departures > 0, ] <- counts[departures > 0, , drop = FALSE] / times[departures > 0]
+    if (any(!is.finite(rowSums(Q)))) stop("non-finite estimated rates.")
     free <- which(Q > 0)
     theta <- Q[free]
-    # independent rates with variances n_ij / T_i^2
-    Sigma <- diag(counts[free] / times[row(Q)[free]]^2, nrow = length(free))
     makeChain <- function(th) {
       Qt <- Q
       Qt[free] <- th
@@ -268,12 +329,20 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
     extra <- list(counts = counts, holdingTimes = times)
   }
 
+  sampling <- .deltaZeros(observed, absorbing, model, structuralZeros)
   chain <- makeChain(theta)
+  if (any(parsed$builtinName %in% c("slem", "spectralGap", "relaxationTime"))) {
+    .checkSpectrum(P)
+  }
   evaluated <- .estimateStatistics(chain, statistics)
   estimate <- evaluated$estimate
+  if (any(!is.finite(estimate))) stop("non-finite statistic at the estimate.")
   widths <- evaluated$widths
   labels <- evaluated$labels
-  J <- matrix(0, length(estimate), length(theta), dimnames = list(labels, NULL))
+  parameters <- if (!length(free)) character() else make.unique(paste0(if (model == "dtmc") "P[" else "Q[",
+                                  stateNames[row(counts)[free]], ",",
+                                  stateNames[col(counts)[free]], "]"))
+  J <- matrix(0, length(estimate), length(theta), dimnames = list(labels, parameters))
   group <- rep(seq_along(statistics), widths)
   for (m in which(analytic)) {
     result <- markovSensitivity(chain, parsed$builtinName[m])
@@ -300,6 +369,7 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
       .evaluateStatistics(makeChain(th), statistics[!analytic], widths[!analytic])
     for (k in seq_along(theta)) {
       h <- 6e-6 * theta[k]
+      if (h == 0) stop("Jacobian step underflow for ", parameters[k])
       up <- down <- theta
       up[k] <- theta[k] + h
       down[k] <- theta[k] - h
@@ -310,17 +380,36 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
       J[!analytic[group], k] <- (gUp - gDown) / (2 * h)
     }
   }
-  V <- J %*% Sigma %*% t(J)
+  if (any(!is.finite(J))) stop("non-finite Jacobian.")
+  # Apply a square root of the parameter covariance before taking the
+  # cross-product. This avoids squaring large exposures and subtracting
+  # nearly equal terms for almost deterministic multinomial rows.
+  scaled <- J
+  if (model == "dtmc") {
+    for (i in unique(rowOf)) {
+      idx <- which(rowOf == i)
+      block <- J[, idx, drop = FALSE]
+      centered <- block - as.vector(block %*% theta[idx])
+      scaled[, idx] <- sweep(centered, 2, sqrt(theta[idx]) / sqrt(departures[i]), "*")
+    }
+  } else if (length(free)) {
+    scaled <- sweep(J, 2, theta / sqrt(counts[free]), "*")
+  }
+  V <- tcrossprod(scaled)
+  if (any(!is.finite(V))) stop("non-finite statistic covariance.")
   dimnames(V) <- list(labels, labels)
   se <- sqrt(pmax(diag(V), 0))
-  z <- stats::qnorm((1 + level) / 2)
+  if (any(!is.finite(se))) stop("non-finite standard errors.")
+  z <- stats::qnorm((1 - level) / 2, lower.tail = FALSE)
   ci <- cbind(estimate - z * se, estimate + z * se)
+  if (any(!is.finite(ci))) stop("non-finite confidence limits.")
   alpha <- 1 - level
   dimnames(ci) <- list(labels, c(sprintf("%g%%", 100 * alpha / 2),
                                  sprintf("%g%%", 100 * (1 - alpha / 2))))
   structure(c(list(estimate = estimate, se = stats::setNames(se, labels), ci = ci, vcov = V,
                    jacobian = J, chain = chain),
-              extra, list(model = model, level = level)),
+              extra, list(model = model, level = level, observedCounts = observed,
+                          samplingZeros = sampling)),
             class = "markovchainDeltaMethod")
 }
 

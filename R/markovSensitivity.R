@@ -53,11 +53,14 @@
 #' @return markovSensitivity returns a list containing value, jacobian
 #' (outputs in column-major order by free parameter), parameters and
 #' diagnostics including reducibility, boundary flags and reciprocal
-#' condition estimates for linear systems. markovElasticity returns the
+#' condition estimates for linear systems (row-scaled for CTMC absorption). markovElasticity returns the
 #' Jacobian scaled by parameter over output (NA for zero outputs).
 #' markovConditionNumber returns the maximum absolute row sum of that
 #' matrix, the worst relative componentwise amplification (NA if any
 #' output is zero). All are local and depend on the chosen coordinates.
+#' This is the componentwise relative condition number in the infinity
+#' norm for these coordinates. It differs from the norm-wise perturbation
+#' bounds compared by Cho and Meyer (2001).
 #' @section Derivation:
 #' Write L = I - P or -Q and let E be the row-balanced perturbation of P or Q.
 #' For a unique stationary law, let H be the inverse of L plus the matrix
@@ -92,6 +95,17 @@
 #' the product rule and divide by log(2). In discrete time the extra
 #' derivative term vanishes because E has zero row sums.
 #' @references
+#' Cho, G. E. and Meyer, C. D. (2001). Comparison of perturbation bounds
+#' for the stationary distribution of a Markov chain. Linear Algebra and
+#' its Applications, 335, 137-150.
+#'
+#' Kirkland, S. (2003). Conditioning properties of the stationary
+#' distribution for a Markov chain. Electronic Journal of Linear Algebra,
+#' 10, 1-15.
+#'
+#' Caswell, H. (2019). Sensitivity Analysis: Matrix Methods in Demography
+#' and Ecology. Springer.
+#'
 #' Schweitzer, P. J. (1968). Perturbation theory and finite Markov chains.
 #' Journal of Applied Probability, 5, 401-413. \doi{10.2307/3212261}.
 #'
@@ -184,7 +198,13 @@ markovSensitivity <- function(object, statistic = "steadyStates", horizon = NULL
     }
     if (!all(reach)) stop("Singular system: a closed class cannot reach absorption")
     rows <- cols <- s[b]
-    N <- fundamental(L[b, b, drop = FALSE])
+    B <- L[b, b, drop = FALSE]
+    # Scale each CTMC row by its exit rate before checking conditioning.
+    # Invert the embedded-chain system, then restore the holding times.
+    N <- if (ct) {
+      rates <- diag(B)
+      sweep(fundamental(B / rates), 2, rates, "/")
+    } else fundamental(B)
     prob <- statistic == "absorptionProbabilities"
     if (prob) cols <- s[a]
     rhs <- switch(statistic, meanAbsorptionTime = rep(1, length(b)),

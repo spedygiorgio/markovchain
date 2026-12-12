@@ -110,15 +110,34 @@
        widths = widths, labels = labels)
 }
 
+.stateLabels <- function(x, distinct = TRUE) {
+  if (!is.atomic(x) || !is.null(dim(x)) || anyNA(x) ||
+      (is.numeric(x) && any(!is.finite(x)))) {
+    stop("states must be a vector without missing or non-finite values.")
+  }
+  x <- as.character(x)
+  if (any(!nzchar(trimws(x))) || (distinct && anyDuplicated(x))) {
+    stop("state names must be non-empty and distinct.")
+  }
+  x
+}
+
+.validateCounts <- function(x) {
+  if (!is.matrix(x) || !is.numeric(x) || !nrow(x) || is.null(rownames(x)) ||
+      !identical(rownames(x), colnames(x)) || any(!is.finite(x)) ||
+      any(x < 0) || any(x != floor(x)) || any(!is.finite(rowSums(x)))) {
+    stop("a count matrix must be square, with the states as identical row and ",
+         "column names, and finite non-negative whole numbers.")
+  }
+  .stateLabels(rownames(x))
+}
+
 # Internal helper: transition counts of a discrete time chain from a matrix of counts, a sequence or
 # a list of sequences, with the states of `possibleStates` added; also returns the sequences.
 .countsFromData <- function(data, possibleStates) {
+  possibleStates <- .stateLabels(possibleStates)
   if (is.matrix(data)) {
-    if (is.null(rownames(data)) || !identical(rownames(data), colnames(data)) ||
-        any(!is.finite(data)) || any(data < 0) || any(data != round(data))) {
-      stop("a count matrix must be square, with the states as identical row and ",
-           "column names, and non-negative whole numbers.")
-    }
+    .validateCounts(data)
     # extra states from `possibleStates` are added with zero counts
     stateNames <- union(rownames(data), as.character(possibleStates))
     counts <- matrix(0, length(stateNames), length(stateNames),
@@ -133,10 +152,7 @@
     stop("data must be a sequence, a list of sequences of length at least 2, ",
          "or a matrix of transition counts.")
   }
-  sequences <- lapply(sequences, as.character)
-  if (any(vapply(sequences, anyNA, logical(1)))) {
-    stop("the sequences must not contain missing values.")
-  }
+  sequences <- lapply(sequences, .stateLabels, distinct = FALSE)
   stateNames <- sort(unique(c(unlist(sequences), as.character(possibleStates))))
   counts <- Reduce(`+`, lapply(sequences, function(s) {
     createSequenceMatrix(s, possibleStates = stateNames)[stateNames, stateNames, drop = FALSE]
@@ -233,7 +249,8 @@
 #'     \item{\code{replicates}}{The \code{nboot} by statistics matrix of
 #'       bootstrap values.}
 #'     \item{\code{chain}}{The estimated \code{markovchain}.}
-#'     \item{\code{counts}}{The matrix of observed transition counts.}
+#'     \item{\code{observedCounts}}{Original observed transition counts.}
+#'     \item{\code{counts}}{Fitting counts with unit self-counts for fixed absorbing rows.}
 #'     \item{\code{method}, \code{type}, \code{level}, \code{nboot}}{The
 #'       settings used.}
 #'   }
@@ -427,7 +444,8 @@ bootstrapProperties <- function(data, statistics = c("slem", "spectralGap", "rel
     replicates = replicates,
     chain = chain,
     counts = counts,
-    method = method, type = type, level = level, nboot = nboot
+    method = method, type = type, level = level, nboot = nboot,
+    observedCounts = fromData$counts
   ), class = "markovchainBootstrap")
 }
 

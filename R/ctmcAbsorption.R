@@ -76,7 +76,8 @@ NULL
   if (!C@byrow) {
     Q <- t(Q)
   }
-  absorbing <- which(abs(diag(Q)) <= sqrt(.Machine$double.eps) * max(1, max(abs(Q))))
+  # Reachability depends only on support, independently of the time unit.
+  absorbing <- which(rowSums(Q > 0 & row(Q) != col(Q)) == 0)
   if (length(absorbing) == 0) {
     stop("The chain has no absorbing states (states with exit rate 0)")
   }
@@ -102,16 +103,22 @@ NULL
 }
 
 # Mean absorption times of a ctmc: N 1 with N = -Q_T^{-1}, i.e. the solution of -Q_T m = 1.
+# Equilibrate rows before solving when holding times span many orders of magnitude.
+.solveAbsorption <- function(QT, rhs) {
+  rates <- -diag(QT)
+  solve(-QT / rates, rhs / rates)
+}
+
 setMethod("meanAbsorptionTime", "ctmc", function(object) {
   b <- .ctmcAbsorptionBlocks(object)
-  m <- solve(-b$QT, rep(1, length(b$transient)))
+  m <- .solveAbsorption(b$QT, rep(1, length(b$transient)))
   stats::setNames(as.numeric(m), b$transient)
 })
 
 # Absorption probabilities of a ctmc: N R, i.e. the solution of -Q_T X = R.
 setMethod("absorptionProbabilities", "ctmc", function(object) {
   b <- .ctmcAbsorptionBlocks(object)
-  X <- solve(-b$QT, b$R)
+  X <- .solveAbsorption(b$QT, b$R)
   matrix(as.numeric(X), nrow = length(b$transient),
          dimnames = list(b$transient, b$absorbing))
 })
@@ -133,6 +140,6 @@ expectedAbsorptionReward <- function(C, rewards) {
   } else {
     names(rewards) <- C@states
   }
-  v <- solve(-b$QT, rewards[b$transient])
+  v <- .solveAbsorption(b$QT, rewards[b$transient])
   stats::setNames(as.numeric(v), b$transient)
 }

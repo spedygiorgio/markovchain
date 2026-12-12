@@ -135,3 +135,16 @@ test_that("three-state competing risks have closed-form rate derivatives", {
   expect_equal(as.numeric(markovSensitivity(x,"meanAbsorptionTime")$jacobian),
                rep(-1/25,2))
 })
+
+test_that("two-state chain: Kemeny constant, its derivative and elasticity", {
+  a <- .2; b <- .3
+  x <- new("markovchain", states = c("A", "B"),
+           transitionMatrix = matrix(c(1 - a, a, b, 1 - b), 2, byrow = TRUE))
+  K <- markovSensitivity(x, "kemenyConstant")
+  expect_equal(K$value, 1 / (a + b), tolerance = 1e-12)
+  expect_true(max(abs(K$jacobian + 1 / (a + b)^2)) < 1e-12)
+  S <- markovSensitivity(x)
+  expect_true(max(abs(colSums(S$jacobian))) < 1e-12)
+  expect_equal(S$jacobian["B", "A->B"], b / (a + b)^2, tolerance = 1e-12)
+  expect_equal(markovElasticity(x)["B", "A->B"], b / (a + b), tolerance = 1e-12)
+})

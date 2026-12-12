@@ -77,7 +77,8 @@ intervals).}
 \item{\code{replicates}}{The \code{nboot} by statistics matrix of
 bootstrap values.}
 \item{\code{chain}}{The estimated \code{markovchain}.}
-\item{\code{counts}}{The matrix of observed transition counts.}
+\item{\code{observedCounts}}{Original observed transition counts.}
+\item{\code{counts}}{Fitting counts with unit self-counts for fixed absorbing rows.}
 \item{\code{method}, \code{type}, \code{level}, \code{nboot}}{The
 settings used.}
 }

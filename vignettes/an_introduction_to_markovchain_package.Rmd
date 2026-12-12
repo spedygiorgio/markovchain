@@ -106,7 +106,7 @@ Nevertheless, the \proglang{R} statistical environment [@rSoftware] seems to lac
 
 The \pkg{markovchain} package relies on the following \proglang{R} packages: \pkg{Matrix} to store large transition matrices in sparse form; \pkg{expm} [@expmR] to compute matrix powers efficiently; \pkg{igraph} [@pkg:igraph] to plot `markovchain` objects; and \pkg{Rcpp} [@RcppR] together with \pkg{RcppArmadillo} and \pkg{RcppParallel} to run the most demanding computations in compiled \proglang{C++} code, optionally on several threads. Other scientific software also provides functions specifically designed to analyze DTMC, such as \proglang{Mathematica} 9 [@mathematica9].
 
-The paper is structured as follows. Section \@ref(sec:mathematics) briefly reviews the mathematics and the definitions regarding DTMC. Section \@ref(sec:structure) shows how to create and manage Markov chain objects within the package. Section \@ref(sec:probability) and Section \@ref(sec:statistics) show how to perform probabilistic and statistical analysis: simulation, aggregation of states, serialization, estimation, prediction, statistical tests and Bayesian estimation. Section \@ref(sec:ctmc) is devoted to continuous time Markov chains, and Section \@ref(sec:applications) presents applied examples from various fields, analyzed by means of the \pkg{markovchain} package. Section \@ref(sec:discussion) concludes. Higher order and multivariate Markov chains, and the functions added during the Google Summer of Code 2017, are described in two companion vignettes ("Higher order Markov chains" and "Google Summer of Code 2017 Additions").
+The paper is structured as follows. Section \@ref(sec:mathematics) briefly reviews the mathematics and the definitions regarding DTMC. Section \@ref(sec:structure) shows how to create and manage Markov chain objects within the package. Section \@ref(sec:probability) and Section \@ref(sec:statistics) show how to perform probabilistic and statistical analysis: simulation, aggregation of states, serialization, estimation, prediction, statistical tests and Bayesian estimation. Section \@ref(sec:ctmc) briefly introduces continuous time Markov chains, and Section \@ref(sec:applications) presents applied examples from various fields, analyzed by means of the \pkg{markovchain} package. Section \@ref(sec:discussion) concludes. Higher order and multivariate Markov chains, continuous time Markov chains, and the functions added during the Google Summer of Code 2017 are described in the companion vignettes "Higher order Markov chains", "Continuous time Markov chains with the markovchain package" and "Google Summer of Code 2017 Additions".
 
 # Review of core mathematical concepts {#sec:mathematics}
 
@@ -3066,84 +3066,9 @@ MAPest$estimate
 
 # Continuous time Markov chains {#sec:ctmc}
 
-## Definition and generator matrix
+The \pkg{markovchain} package also handles continuous time Markov chains (CTMCs) on a finite state space $S$. A CTMC $X(t)$ stays in each state $i$ for an exponential time with rate $q_i$ and then jumps to $j \neq i$ with probability $p_{ij}$. Both ingredients are summarised by the *generator* matrix $Q$, whose off-diagonal entries $q_{ij} = q_i p_{ij}$ are the rates of the jumps from $i$ to $j$ and whose diagonal entries are $q_{ii} = -q_i$, so that each row sums to zero. The transition probabilities over a time $t$ are $P(t) = e^{tQ}$, the solution of Kolmogorov's backward equation $P'(t) = QP(t)$ with $P(0) = I$, and the stationary distribution $\eta$ solves $\eta Q = 0$.
 
-The \pkg{markovchain} package provides functionality for continuous time Markov chains (CTMCs). CTMCs are a generalization of discrete time Markov chains (DTMCs) in that we allow time to be continuous. We assume a finite state space $S$, so that the generator matrix introduced below can be stored in memory. We can think of CTMCs as Markov chains in which state transitions can happen at any time.
-
-More formally, we require our CTMCs to satisfy the following two properties:
-
-  * The Markov property - let $F_{X(s)}$ denote the information about $X$ up to time $s$. Let $j \in S$ and $s \leq t$. Then, $P(X(t) = j|F_{X(s)}) = P(X(t) = j|X(s))$.
-  * Time homogeneity - $P(X(t) = j|X(s) = k) = P(X(t-s) = j|X(0) = k)$.
-
-If both the above properties are satisfied, it is referred to as a time-homogeneous CTMC. If a transition occurs at time $t$, then $X(t)$ denotes the new state and $X(t)\neq X(t-)$.
-
-Now, let $X(0)=x$ and let $T_x$ be the time a transition occurs from this state. We are interested in the distribution of $T_x$. For $s,t \geq 0$, it can be shown that $ P(T_x > s+t | T_x > s) = P(T_x > t)  $
-
-This is the memoryless property that only the exponential random variable exhibits. Therefore, the exponential distribution is the relevant distribution, and each state $s \in S$ has an exponential holding parameter $\lambda(s)$. Since $\mathrm{E}T_x = \frac{1}{\lambda(x)}$, the higher the rate $\lambda(x)$, the smaller the expected time of transitioning out of the state $x$.
-
-However, specifying this parameter alone for each state gives an incomplete picture of our CTMC. To see why, consider a state $x$ that may transition to either state $y$ or $z$. The holding parameter enables us to predict when a transition may occur if we start off in state $x$, but tells us nothing about which state will be next. 
-
-To this end, we also need transition probabilities associated with the process, defined as follows (for $y \neq x$) - $p_{xy} = P(X(T_x) = y | X(0) = x)$. Note that $\sum_{y \neq x} p_{xy} = 1$. Let $Q$ denote this transition matrix ($Q_{ij} = p_{ij}$). What is key here is that $T_x$ and the state $y$ are independent random variables. We define $\lambda(x, y) = \lambda(x) p_{xy}$.
-
-We now look at Kolmogorov's backward equation. Let's define $P_{ij}(t) = P(X(t) = j | X(0) = i)$ for $i, j \in S$. The backward equation is given by (it can be proved) $P_{ij}(t) = \delta_{ij}e^{-\lambda(i)t} + \int_{0}^{t}\lambda(i)e^{-\lambda(i)s} \sum_{k \neq i} Q_{ik} P_{kj}(t-s) ds$. The first term is non-zero if and only if $i=j$ and represents the probability that the first transition from state $i$ occurs after time $t$, so that at time $t$ the state is still $i$. The second term accounts for the transitions that occur before time $t$: it is the probability of being in state $j$ at time $t$ after a first transition at time $s \le t$.
-
-In compact form, the equation reads $P'(t) = AP(t)$, where $A$ is the *generator* matrix:
-\[
-A(i, j) = \begin{cases} \lambda(i, j) & \mbox{if } i \neq j \\ -\lambda(i) & \mbox{else.} \end{cases}
-\]
-The entries of each row sum to zero, and a CTMC is completely specified by its generator matrix.
-
-## Stationary distributions
-
-The following theorem concerns the existence of a stationary distribution for CTMCs. Note that $X(t)$ is irreducible and recurrent if and only if the embedded chain $X_n$ is irreducible and recurrent.
-
-Suppose that $X(t)$ is irreducible and recurrent. Then $X(t)$ has an invariant measure $\eta$, which is unique up to multiplicative factors. Moreover, for each $k \in S$, we have
-
-\[\eta_k = \frac{\pi_k}{\lambda(k)}\]
-
-where $\pi$ is the invariant measure of the embedded discrete time Markov chain $X_n$, unique up to multiplicative factors. Finally, $\eta$ satisfies
-
-\[0 < \eta_j < \infty, \forall j \in S\]
-
-and if $\sum_i \eta_i < \infty$ then $\eta$ can be normalized to get a stationary distribution.
-
-## Estimation of the generator matrix
-
-Let the data set be $D = \{(s_0, t_0), (s_1, t_1), ..., (s_{N-1}, t_{N-1})\}$ where $N=|D|$. Each $s_i$ is a state from the state space $S$ and during the time $[t_i,t_{i+1}]$ the chain is in state $s_i$. Let the parameters be represented by $\theta = \{\lambda, P\}$ where $\lambda$ is the vector of holding parameters for each state and $P$ the transition matrix of the embedded discrete time Markov chain. 
-
-Then the probability is given by
-
-\[
-{Pr(D | \theta) \propto \lambda(s_0)e^{-\lambda(s_0)(t_1-t_0)}Pr(s_1|s_0) \cdot\ldots\cdot \lambda(s_{N-2})e^{-\lambda(s_{N-2})(t_{N-1}-t_{N-2})}Pr(s_{N-1}|s_{N-2})}
-\]
-
-Let $n(j|i)$ denote the number of $i \to j$ transitions in $D$, and $n(i)$ the number of times $s_i$ occurs in $D$. Let $t(s_i)$ denote the total time the chain spends in state $s_i$. 
-
-Then the MLEs are given by
-
-\[
-\hat{\lambda}(s) = \frac{n(s)}{t(s)}, \qquad \widehat{Pr}(j|i)=\frac{n(j|i)}{n(i)}.
-\]
-
-
-## Expected hitting time
-
-The function `ExpectedTime` calculates the expected hitting time from one state to another. Let $j$ be the target state and let $q_{kl}$ be the entries of the generator matrix, with holding rate $q_k=-q_{kk} > 0$ for every $k \neq j$. Under this condition, the vector $p$ of the expected hitting times of $j$ is the minimal non-negative solution of the system of linear equations
-\begin{equation}
-\begin{cases}
-      p_{k} = 0 & k = j \\
-      -\sum_{l \in S} q_{kl}p_{l} = 1 & k \neq j.
-\end{cases}
-\label{eq:EHT}
-\end{equation}
-
-## Transition probabilities over time
-
-The function `probabilityatT` computes the probability of every state at time $t$ for a `ctmc` object. It solves Kolmogorov's backward equation, whose solution is $P(t) = e^{tA}$ for $t \geq 0$ (with $P(0) = I$), where $A$ is the generator matrix. The entry $P_{ij}(t)$ is the probability that the chain is in state $j$ at time $t$ given that it was in state $i$ at time $0$. The function also handles generators stored by columns. If the initial state is not provided, it returns the whole transition matrix $P(t)$.
-
-## Examples
-
-To create a CTMC object, one provides a valid generator matrix. A `ctmc` object has the slots `states`, `generator`, `byrow` and `name` (see the documentation of the class for details). Consider the following example in which we aim to model the transition of a molecule from the $\sigma$ state to the $\sigma^*$ state. When in the former state, if it absorbs sufficient energy, it can make the jump to the latter state and remains there for some time before transitioning back to the original state. Let us model this by a CTMC:
+A `ctmc` object is created from a generator. In the following example a molecule jumps from the $\sigma$ state to the $\sigma^*$ state at rate 3 and back at rate 1:
 
 ```{r rCtmcInit}
 energyStates <- c("sigma", "sigma_star")
@@ -3154,86 +3079,11 @@ gen <- matrix(data = c(-3, 3,
 molecularCTMC <- new("ctmc", states = energyStates, 
                  byrow = byRow, generator = gen, 
                  name = "Molecular Transition Model")      
-```
-
-To generate random CTMC transitions, we provide an initial distribution of the states. This must be in the same order as the dimnames of the generator. The output can be returned either as a list or a data frame.
-
-```{r rctmcRandom0}
-statesDist <- c(0.8, 0.2)
-rctmc(n = 3, ctmc = molecularCTMC, initDist = statesDist, out.type = "df", include.T0 = FALSE)
-```
-
-The argument `n` is the number of transitions to generate. The optional argument `T` is the time at which the simulation ends; to use it, set `n` to `Inf` (the number of transitions is not known beforehand) and set `T` accordingly.
-
-```{r ctmcRandom1}
-statesDist <- c(0.8, 0.2)
-rctmc(n = Inf, ctmc = molecularCTMC, initDist = statesDist, T = 2)
-```
-
-The stationary distribution is returned by the `steadyStates` function:
-```{r rctmcSteadyStates}
 steadyStates(molecularCTMC)
+probabilityatT(molecularCTMC, 0.5)
 ```
 
-The expected time needed to move from the state `sigma` to the state `sigma_star` is $1/3$ of a time unit, the inverse of the holding rate of `sigma`, since the only possible transition leads to the target. The probabilities of the two states half a time unit after the chain was in `sigma` follow from $P(t) = e^{tA}$:
-
-```{r rctmcExpectedTime}
-ExpectedTime(molecularCTMC, 1, 2)
-probabilityatT(molecularCTMC, 0.5, 1)
-```
-
-The `ctmcFit` function fits a CTMC from a sequence of states and the times at which they are observed. It returns the maximum likelihood estimates of the parameters along with confidence intervals.
-
-```{r rctmcFitting}
-data <- list(c("a", "b", "c", "a", "b", "a", "c", "b", "c"), 
-             c(0, 0.8, 2.1, 2.4, 4, 5, 5.9, 8.2, 9))
-ctmcFit(data)
-```
-
-One approach to obtain the generator matrix is to apply the `logm` function from the \pkg{expm} package on a transition matrix. Numeric issues arise, see \cite{israel2001finding}. For example, applying the standard `method` ('Higham08') on `mcWeather` raises an error, whilst the alternative method (eigenvalue decomposition) is OK. The following code estimates the generator matrix of the `mcWeather` transition matrix.
-
-```{r mcWeatherQ}
-mcWeatherQ <- expm::logm(mcWeather@transitionMatrix,method='Eigen')
-mcWeatherQ
-```
-
-The "half-day" transition probability of the `mcWeather` chain is therefore
-
-```{r mcWeatherHalfDay}
-mcWeatherHalfDayTM <- expm::expm(mcWeatherQ*.5)
-mcWeatherHalfDay <- new("markovchain",transitionMatrix=mcWeatherHalfDayTM,name="Half Day Weather Transition Matrix")
-mcWeatherHalfDay
-```
-
-The \pkg{ctmcd} package \citep{pkg:ctmcd} provides various functions to estimate the generator matrix (GM) of a CTMC process using different methods. The following code provides a way to join \pkg{markovchain} and \pkg{ctmcd} computations.
-
-```{r ctmcd1}
-if(requireNamespace(package='ctmcd', quietly = TRUE)) {
-require(ctmcd)
-require(expm)
-#defines a function to transform a GM into a TM
-gm_to_markovchain<-function(object, t=1) {
-  if(!inherits(object, c("gm","matrix","Matrix")))
-    stop("Error! Expecting either a matrix or a gm object")
-  if (inherits(object, c("matrix","Matrix"))) generator_matrix<-object else generator_matrix<-as.matrix(object[["par"]])
-  #must add importClassesFrom("markovchain",markovchain) in the NAMESPACE
-  #must add importFrom(expm, "expm")
-  transitionMatrix<-expm(generator_matrix*t)
-  out<-as(transitionMatrix,"markovchain")
-  return(out)
-}
-#loading ctmcd dataset
-data(tm_abs)
-gm0=matrix(1,8,8) #initializing
-diag(gm0)=0
-diag(gm0)=-rowSums(gm0)
-gm0[8,]=0
-gmem=gm(tm_abs,te=1,method="EM",gmguess=gm0) #estimating GM
-mc_at_2=gm_to_markovchain(object=gmem, t=2) #converting to TM at time 2
-} else {
-  warning('package ctmcd unavailable')
-}
-```
+The functions for continuous time chains (simulation with `rctmc`, transient and occupation probabilities, hitting and absorption times, rewards, phase-type laws, quasi-stationary distributions, sensitivity, and estimation by `ctmcFit` with delta method and bootstrap intervals) are presented step by step, with examples checked against closed-form results, in the companion vignette "Continuous time Markov chains with the markovchain package" (`vignette("continuous_time_markov_chains", package = "markovchain")`).
 
 # Applications {#sec:applications}
 

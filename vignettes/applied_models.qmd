@@ -31,7 +31,9 @@ published source, and the output of the package is compared with the
 numbers the source reports. Every comparison is also checked with
 `stopifnot()`, so the vignette fails to build if a result changes. The
 last section lists the comparisons and the few small differences found,
-all of them due to rounding in the sources.
+all of them due to rounding in the sources. The functions for continuous
+time chains are introduced one at a time, on small examples, in the
+vignette "Continuous time Markov chains with the markovchain package".
 
 # A discrete time inventory model: `dtmcFromEvents()`
 
@@ -685,6 +687,29 @@ ozLogit$ci["steadyStates.nice", ]
 stopifnot(max(abs(ozLogit$ci["steadyStates.nice", ] - limits)) < 1e-8)
 ```
 
+## Kemeny's constant of a two-state chain: `markovSensitivity()`
+
+For $P = \begin{pmatrix} 1-a & a \\ b & 1-b \end{pmatrix}$ the second
+eigenvalue is $1-a-b$, so Kemeny's constant is $1/(a+b)$
+[@kemeny1960finite] and its derivative with respect to $a$ is
+$-1/(a+b)^2$. The stationary probability of the second state is
+$a/(a+b)$; its elasticity with respect to $a$, the relative change for a
+relative change of $a$ [@caswell2019sensitivity], is $b/(a+b)$, the
+stationary probability of the first state.
+
+```{r}
+#| label: kemeny-two-state
+a <- 0.2; b <- 0.3
+two <- new("markovchain", states = c("A", "B"),
+           transitionMatrix = matrix(c(1 - a, a, b, 1 - b), 2, byrow = TRUE))
+K <- markovSensitivity(two, "kemenyConstant")
+K$jacobian
+markovElasticity(two)
+stopifnot(abs(K$value - 1 / (a + b)) < 1e-12,
+          abs(K$jacobian[1, "A->B"] + 1 / (a + b)^2) < 1e-12,
+          abs(markovElasticity(two)["B", "A->B"] - b / (a + b)) < 1e-12)
+```
+
 # Summary of the comparisons
 
 | Example | Source | Reported | `markovchain` |
@@ -698,6 +723,7 @@ stopifnot(max(abs(ozLogit$ci["steadyStates.nice", ] - limits)) < 1e-8)
 | D/M/1, arrival-point distribution | @gross2008queueing | geometric, root $\sigma$ | same |
 | INAR(1), stationary law | @alosh1987inar | Poisson($\lambda/(1-\alpha)$) | same (to $10^{-12}$) |
 | Machine maintenance, average cost | @hillier2005ior | \$1,667 per week | 1,666.67 |
+| Two-state chain, Kemeny's constant and derivative | @kemeny1960finite | $1/(a+b)$, $-1/(a+b)^2$ | same (to $10^{-12}$) |
 | Machine maintenance, discounted | @hillier2005ior | 14,949; 16,262; 18,636; 19,454 | 14,948.56; 16,261.64; 18,635.47; 19,453.70 |
 | Successive approximations | @hillier2005ior | $V^3_1 = 4041$, $V^3_3 = 7165$, other values | 4040.31, 7164.38 (the source uses the rounded $V^2$); others same |
 | Two-state MDP, discounted | @puterman1994mdp | $-8.571$, $-20$ | same |

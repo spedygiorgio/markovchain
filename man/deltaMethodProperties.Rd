@@ -10,7 +10,8 @@ deltaMethodProperties(
   model = c("dtmc", "ctmc"),
   level = 0.95,
   possibleStates = character(),
-  absorbing = character()
+  absorbing = character(),
+  structuralZeros = NULL
 )
 }
 \arguments{
@@ -43,6 +44,11 @@ named \code{"from->to"}.}
 fixed, not estimated, so data that stop at absorption can be used.
 They must not be left in the data. Every other state must be left at
 least once.}
+
+\item{structuralZeros}{Optional logical matrix with rows and columns named
+by all states in any order. TRUE marks transitions known to be impossible
+before observing the data. The default imposes only the absorbing rows
+and CTMC diagonal constraints.}
 }
 \value{
 An object of class \code{"markovchainDeltaMethod"}: a list with
@@ -50,6 +56,11 @@ An object of class \code{"markovchainDeltaMethod"}: a list with
 estimated covariance matrix of the statistics), \code{jacobian}, \code{chain} (the
 estimated \code{markovchain} or \code{ctmc}), \code{counts} (and \code{holdingTimes} for a
 \code{ctmc}), \code{model} and \code{level}.
+The observedCounts matrix preserves raw data. For compatibility,
+counts includes the unit self-count used to fix each DTMC absorbing
+row. The samplingZeros matrix flags allowed but unobserved transitions.
+Jacobian columns identify positive fitted parameters by origin and
+destination (P for probabilities and Q for rates).
 }
 \description{
 Estimates a discrete or continuous time Markov chain from
@@ -74,9 +85,26 @@ the covariance of the estimated parameters and \eqn{J} the Jacobian of
 \eqn{g} with respect to them, and the interval \eqn{\hat g \pm z
   \hat\sigma}.
 
+Counts must be finite non-negative integers with matching, unique,
+non-empty state names. CTMC jump counts exclude self-transitions.
+Use finite non-negative exposures named once per state, positive for
+each origin with jumps. Trajectories represent exact jump times,
+not panel observations. Times must be finite and nondecreasing.
+A state change requires positive elapsed time. Repeated observations
+of the same state add exposure without a jump.
+
+A zero count on an allowed transition puts the estimate on the
+boundary. The plug-in variance there is zero and can understate
+uncertainty. Adding zero parameters to the Jacobian cannot restore
+regular Wald inference. Rare transitions can also give poor coverage.
+For built-in spectral statistics a warning flags near-zero SLEM
+or tied moduli within the square root of machine precision. This
+conservative diagnostic includes conjugate pairs and cannot establish
+differentiability. Check custom statistics separately.
+
+
 The Jacobian is computed by central differences with relative steps of
-about \eqn{6 \times 10^{-6}} on the parameters that are not 0 (those
-that are 0 are estimated without error). A perturbed transition matrix
+about \eqn{6 \times 10^{-6}} on positive estimated parameters only. A perturbed transition matrix
 is normalized by rows, which does not change the result because the
 covariance of a row is orthogonal to the vector of ones.
 

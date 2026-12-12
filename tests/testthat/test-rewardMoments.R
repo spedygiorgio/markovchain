@@ -99,4 +99,3 @@ test_that("Erlang(2, lambda) absorption time: raw moments and sojourn covariance
   V <- absorptionRewardCovariance(erl, R2, initial = "a")[, , 1]
   expect_equal(unname(V), diag(1 / l^2, 2), tolerance = 1e-12)
 })
-

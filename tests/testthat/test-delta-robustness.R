@@ -88,3 +88,11 @@ test_that("tiny positive rates survive rescaling and state permutations", {
   expect_equal(as.numeric(absorptionProbabilities(a$chain)), c(1, 1))
   expect_true("Q[a,c]" %in% colnames(a$jacobian))
 })
+
+test_that("fully constrained chains have no estimated parameters", {
+  m <- .deltaMatrix(c(1, 0, 0, 1))
+  fit <- deltaMethodProperties(m, list(p = function(x) x@transitionMatrix[1, 1]),
+                               absorbing = c("a", "b"))
+  expect_equal(ncol(fit$jacobian), 0L)
+  expect_equal(unname(fit$se), 0)
+})

@@ -23,6 +23,7 @@
          "trajectories, or list(transitions = , holdingTimes = ).")
   }
   if (all(c("transitions", "holdingTimes") %in% names(data))) {
+    if (anyDuplicated(names(data))) stop("duplicate CTMC sufficient statistics.")
     N <- data$transitions
     Tt <- data$holdingTimes
     .validateCounts(N)
@@ -181,7 +182,6 @@
 #'   conservative diagnostic includes conjugate pairs and cannot establish
 #'   differentiability. Check custom statistics separately.
 #'
-#'
 #'   The Jacobian is computed by central differences with relative steps of
 #'   about \eqn{6 \times 10^{-6}} on positive estimated parameters only. A perturbed transition matrix
 #'   is normalized by rows, which does not change the result because the
@@ -331,7 +331,7 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
   evaluateAt <- function(th) .evaluateStatistics(makeChain(th), statistics, widths)
 
   # Jacobian by central differences with relative steps
-  parameters <- make.unique(paste0(if (model == "dtmc") "P[" else "Q[",
+  parameters <- if (!length(free)) character() else make.unique(paste0(if (model == "dtmc") "P[" else "Q[",
                                   stateNames[row(counts)[free]], ",",
                                   stateNames[col(counts)[free]], "]"))
   J <- matrix(0, length(estimate), length(theta), dimnames = list(labels, parameters))

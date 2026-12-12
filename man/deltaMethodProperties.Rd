@@ -102,7 +102,6 @@ or tied moduli within the square root of machine precision. This
 conservative diagnostic includes conjugate pairs and cannot establish
 differentiability. Check custom statistics separately.
 
-
 The Jacobian is computed by central differences with relative steps of
 about \eqn{6 \times 10^{-6}} on positive estimated parameters only. A perturbed transition matrix
 is normalized by rows, which does not change the result because the

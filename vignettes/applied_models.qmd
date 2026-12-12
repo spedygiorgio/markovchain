@@ -581,6 +581,33 @@ stopifnot(boot$ci[1] < 6.9048, boot$ci[2] > 6.9048,
 This last example uses simulated data, so it is a check of coverage rather
 than a comparison with published numbers.
 
+## A logit interval for nice weather
+
+The Land of Oz [@GrinsteadSnell, Example 11.1] never has two nice days
+in a row. We use synthetic counts from 100 independent departures per
+weather state, in the proportions of the textbook transition matrix. In
+stationarity the nice-day probability solves $p=(1-p)/4$, so $p=0.2$.
+For an independent check, each of the two free probabilities of moving
+to nice weather has derivative $0.4/1.25=0.32$ in the stationary mass,
+by differentiating the balance equation. The row estimates each have
+variance $0.25(0.75)/100$. We derive the interval here using the logit
+derivative $1/[p(1-p)]$ and transform both limits back to probabilities.
+
+```{r}
+#| label: oz-logit
+s <- c("rain", "nice", "snow")
+N <- matrix(c(50, 25, 25, 50, 0, 50, 25, 25, 50), 3,
+            byrow = TRUE, dimnames = list(s, s))
+ozLogit <- deltaMethodProperties(N, structuralZeros = N == 0,
+                                 transform = "logit")
+pNice <- 0.2
+seNice <- sqrt(2 * 0.32^2 * 0.25 * 0.75 / 100)
+limits <- plogis(qlogis(pNice) + qnorm(c(0.025, 0.975)) *
+                 seNice / (pNice * (1 - pNice)))
+ozLogit$ci["steadyStates.nice", ]
+stopifnot(max(abs(ozLogit$ci["steadyStates.nice", ] - limits)) < 1e-8)
+```
+
 # Summary of the comparisons
 
 | Example | Source | Reported | `markovchain` |

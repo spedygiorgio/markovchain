@@ -551,6 +551,28 @@ stopifnot(all.equal(round(intervals, 4),
                            dimnames = dimnames(intervals))))
 ```
 
+## Checking covariance against a two-state calculation
+
+For a two-state chain with switching probabilities $a$ and $b$, the
+first stationary mass is $b/(a+b)$. To check the structured calculation
+against the row covariance of @anderson1957statistical, use synthetic
+counts with 100 departures per state. Differentiating the mass gives
+$(-b,a)/(a+b)^2$. The two masses sum to one, so their estimation
+errors have opposite signs and the covariance matrix has rank one.
+
+```{r}
+#| label: two-state-covariance
+labelsAB <- c("A", "B")
+countsAB <- matrix(c(80, 20, 30, 70), 2, byrow = TRUE,
+                   dimnames = list(labelsAB, labelsAB))
+fitAB <- deltaMethodProperties(countsAB)
+a <- 0.2
+b <- 0.3
+v <- sum(c(-b, a)^2 * c(a * (1-a), b * (1-b))) / (100 * (a+b)^4)
+fitAB$vcov
+stopifnot(max(abs(fitAB$vcov - v * matrix(c(1, -1, -1, 1), 2))) < 1e-9)
+```
+
 ## Data that stop at absorption: `bootstrapProperties(absorbing = )`
 
 Sequences that end when the chain is absorbed carry no information on the

@@ -421,21 +421,23 @@ assessStationarity <- function(sequence, nblocks, structural.zeros = NULL, verbo
       structural.zeros <- structural.zeros[as.character(states), as.character(states), drop = FALSE]
     }
   } else structural.zeros <- matrix(FALSE, nstates, nstates)
-  # Which transitions occur at least once in the data.
-  observed <- matrix(FALSE, nstates, nstates, dimnames = list(as.character(states), as.character(states)))
-  for (j in seq_len(length(sequence) - 1L)) {
-    from <- match(sequence[j], states); to <- match(sequence[j + 1L], states); observed[from, to] <- TRUE
-  }
-  if (any(observed & structural.zeros)) stop("sequence contains a transition marked as a structural zero")
-  # Step 2: for every state i, count the transitions out of i in each block (the block is derived from
-  # the position j in the sequence), drop empty blocks and structurally impossible columns,
-  # and accumulate Pearson's statistic and its degrees of freedom.
-  blocksize <- length(sequence) / nblocks; TStat <- 0; df <- 0
-  for (i in seq_len(nstates)) {
-    counts <- matrix(0, nrow = nblocks, ncol = nstates, dimnames = list(seq_len(nblocks), as.character(states)))
-    for (j in seq_len(length(sequence) - 1L)) if (sequence[j] == states[i]) {
-      block <- min(nblocks, ceiling(j / blocksize)); future <- match(sequence[j + 1L], states); counts[block, future] <- counts[block, future] + 1
-    }
+  # Encode once and group the transitions by origin. Tabulate only
+  # one block-by-destination matrix at a time.
+  if (anyNA(sequence)) stop("sequence cannot contain missing states")
+  id <- match(sequence, states)
+  j <- seq_len(length(id) - 1L)
+  from <- id[j]
+  to <- id[j + 1L]
+  if (any(structural.zeros[cbind(from, to)]))
+    stop("sequence contains a transition marked as a structural zero")
+  block <- pmin(nblocks, ceiling(j / (length(sequence) / nblocks)))
+  cells <- split(block + (to - 1) * nblocks, from)
+  TStat <- 0
+  df <- 0
+  for (origin in names(cells)) {
+    i <- as.integer(origin)
+    counts <- matrix(as.numeric(tabulate(cells[[origin]], nbins = nblocks * as.double(nstates))),
+                     nrow = nblocks)
     counts <- counts[rowSums(counts) > 0, , drop = FALSE]; counts <- counts[, !structural.zeros[i, ], drop = FALSE]
     if (nrow(counts) < 2L || ncol(counts) < 2L) next
     expected <- outer(rowSums(counts), colSums(counts) / sum(counts)); positive.expected <- expected > 0

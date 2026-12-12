@@ -25,7 +25,7 @@ never panel visits. Censored fits include counts and holdingTimes. Exit interval
 are unavailable without departures.}
 }
 \value{
-A list containing estimate and errors. Censored fits also return the jump counts (counts) and exposure by state (holdingTimes).
+A list with two elements:
 \describe{
 \item{\code{estimate}}{the fitted \code{\link[=ctmc-class]{ctmc}} object;}
 \item{\code{errors}}{a list with \code{dtmcConfidenceInterval}, the confidence

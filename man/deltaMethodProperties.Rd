@@ -10,7 +10,10 @@ deltaMethodProperties(
   model = c("dtmc", "ctmc"),
   level = 0.95,
   possibleStates = character(),
-  absorbing = character()
+  absorbing = character(),
+  structuralZeros = NULL,
+  jacobianMethod = c("auto", "analytic", "numeric"),
+  transform = "identity"
 )
 }
 \arguments{
@@ -18,7 +21,7 @@ deltaMethodProperties(
 independent sequences, or a square matrix of transition counts with the
 states as row and column names. For \code{model = "ctmc"}: one trajectory as
 in \code{\link[=ctmcFit]{ctmcFit()}}, \code{list(states, times)} (the states visited and the times
-at which they were entered; the time spent in the last state is not
+at which they were entered; without endTime the last sojourn is not
 observed), a list of such trajectories, or the sufficient statistics
 \code{list(transitions = , holdingTimes = )}: a matrix of the numbers of
 jumps between states and the total time spent in each state.}
@@ -41,8 +44,22 @@ named \code{"from->to"}.}
 
 \item{absorbing}{Optional states known to be absorbing: their rows are
 fixed, not estimated, so data that stop at absorption can be used.
-They must not be left in the data. Every other state must be left at
-least once.}
+They must not be left in the data. Other states need outgoing DTMC counts
+or positive CTMC exposure.}
+
+\item{structuralZeros}{Optional logical matrix with rows and columns named
+by all states in any order. TRUE marks transitions known to be impossible
+before observing the data. The default imposes only the absorbing rows
+and CTMC diagonal constraints.}
+
+\item{jacobianMethod}{Auto uses analytical derivatives for steadyStates,
+meanAbsorptionTime, absorptionProbabilities, entropyRate and kemenyConstant
+where available, and central differences for other or custom statistics.
+Analytic rejects unsupported statistics. Numeric forces central differences.}
+
+\item{transform}{Use identity, log (positive), or logit (interior probability),
+once or per output in order. Invalid domains warn and return missing limits.
+For exact CTMC paths a named third element endTime includes final exposure.}
 }
 \value{
 An object of class \code{"markovchainDeltaMethod"}: a list with
@@ -50,6 +67,11 @@ An object of class \code{"markovchainDeltaMethod"}: a list with
 estimated covariance matrix of the statistics), \code{jacobian}, \code{chain} (the
 estimated \code{markovchain} or \code{ctmc}), \code{counts} (and \code{holdingTimes} for a
 \code{ctmc}), \code{model} and \code{level}.
+The observedCounts matrix preserves raw data. For compatibility,
+counts includes the unit self-count used to fix each DTMC absorbing
+row. The samplingZeros matrix flags allowed but unobserved transitions.
+Jacobian columns identify positive fitted parameters by origin and
+destination (P for probabilities and Q for rates).
 }
 \description{
 Estimates a discrete or continuous time Markov chain from
@@ -74,9 +96,43 @@ the covariance of the estimated parameters and \eqn{J} the Jacobian of
 \eqn{g} with respect to them, and the interval \eqn{\hat g \pm z
   \hat\sigma}.
 
-The Jacobian is computed by central differences with relative steps of
-about \eqn{6 \times 10^{-6}} on the parameters that are not 0 (those
-that are 0 are estimated without error). A perturbed transition matrix
+For the fitted chain, logLik gives the conditional path log likelihood
+given starting states, without count combinatorial factors. Degrees of
+freedom count allowed rates or row probabilities minus one per free
+DTMC row, retaining sampling zeros. AIC and BIC use these nominal
+counts. BIC uses DTMC transitions or independent CTMC paths. It is
+unavailable for aggregated CTMC data and uninformative for one path.
+Use comparable designs and regular models only. The vcov and confint
+methods concern the requested statistics on their original scale.
+By default confint uses the fitted confidence level.
+Supply transform to confint for all components before selecting parm.
+
+The diagnostics list flags rare positive counts below five, fewer than
+five departures, and exit probabilities or rates at most 0.01 per
+chosen time unit. These thresholds are descriptive. A Jacobian singular
+value ratio above 1e8 can reflect redundant outputs or scaling. Inspect
+zero standard errors and boundary warnings before interpreting intervals.
+Neither transformations nor resampling guarantee valid boundary inference.
+
+Counts must be finite non-negative integers with matching, unique,
+non-empty state names. CTMC jump counts exclude self-transitions.
+Use finite non-negative exposures named once per state, positive for
+each origin with jumps. Trajectories represent exact jump times,
+not panel observations. Times must be finite and nondecreasing.
+A state change requires positive elapsed time. Repeated observations
+of the same state add exposure without a jump.
+
+A zero count on an allowed transition puts the estimate on the
+boundary. The plug-in variance there is zero and can understate
+uncertainty. Adding zero parameters to the Jacobian cannot restore
+regular Wald inference. Rare transitions can also give poor coverage.
+For built-in spectral statistics a warning flags near-zero SLEM
+or tied moduli within the square root of machine precision. This
+conservative diagnostic includes conjugate pairs and cannot establish
+differentiability. Check custom statistics separately.
+
+Numerical Jacobian entries use central differences with relative steps of
+about \eqn{6 \times 10^{-6}} on positive estimated parameters only. A perturbed transition matrix
 is normalized by rows, which does not change the result because the
 covariance of a row is orthogonal to the vector of ones.
 

@@ -280,7 +280,7 @@ setMethod("steadyStates", "ctmc",
     matr <- round(matr, 2)
   }
   
-  net <- graph.adjacency(adjmatrix = matr, weighted = TRUE, mode = "directed")
+  net <- igraph::graph_from_adjacency_matrix(adjmatrix = matr, weighted = TRUE, mode = "directed")
   return(net)
 }
 

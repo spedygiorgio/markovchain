@@ -113,6 +113,34 @@
   }
 }
 
+# Independent fully observed jump rates. Use q / sqrt(N) rather than
+# forming N / T^2, which can overflow or underflow on a change of units.
+.deltaRateCov <- function(J, rates, jumps) {
+  if (!ncol(J)) return(tcrossprod(J))
+  tcrossprod(J * rep(rates / sqrt(jumps), each = nrow(J)))
+}
+
+# Within one multinomial row let m = B p for the retained Jacobian B.
+# Sum p_j (B_j - m)(B_j - m)' and add r m m' for the omitted category
+# (derivative zero, mass r). This is B diag(p) B' - m m' without
+# subtracting large, nearly equal matrices. Supply reference mass by
+# origin when known, especially for tiny omitted probabilities.
+.deltaRowCov <- function(J, p, origin, totals, reference = NULL) {
+  labels <- rownames(J)
+  V <- matrix(0, nrow(J), nrow(J), dimnames = list(labels, labels))
+  for (idx in split(seq_along(origin), origin)) {
+    i <- origin[idx[1L]]
+    prob <- p[idx]
+    r <- if (is.null(reference)) max(0, 1 - sum(prob)) else reference[i]
+    B <- J[, idx, drop = FALSE]
+    mu <- as.vector(B %*% prob)
+    W <- (B - mu) * rep(sqrt(prob) / sqrt(totals[i]), each = nrow(J))
+    if (r > 0) W <- cbind(W, mu * (sqrt(r) / sqrt(totals[i])))
+    V <- V + tcrossprod(W)
+  }
+  V
+}
+
 #' Delta method confidence intervals for properties of an estimated chain
 #'
 #' @description Estimates a discrete or continuous time Markov chain from
@@ -164,6 +192,12 @@
 #'   the covariance of the estimated parameters and \eqn{J} the Jacobian of
 #'   \eqn{g} with respect to them, and the interval \eqn{\hat g \pm z
 #'   \hat\sigma}.
+#'
+#'   The calculation keeps the full covariance of the requested statistics.
+#'   It avoids a square covariance matrix over transition parameters by
+#'   accumulating centered multinomial contributions by origin in discrete
+#'   time and scaling Jacobian columns by rate standard errors in continuous
+#'   time. The Jacobian and fitted transition or generator matrix remain dense.
 #'
 #'   Counts must be finite non-negative integers with matching, unique,
 #'   non-empty state names. CTMC jump counts exclude self-transitions.
@@ -348,21 +382,12 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
     J[, k] <- (gUp - gDown) / (2 * h)
   }
   if (any(!is.finite(J))) stop("non-finite Jacobian.")
-  # Apply a square root of the parameter covariance before taking the
-  # cross-product. This avoids squaring large exposures and subtracting
-  # nearly equal terms for almost deterministic multinomial rows.
-  scaled <- J
-  if (model == "dtmc") {
-    for (i in unique(rowOf)) {
-      idx <- which(rowOf == i)
-      block <- J[, idx, drop = FALSE]
-      centered <- block - as.vector(block %*% theta[idx])
-      scaled[, idx] <- sweep(centered, 2, sqrt(theta[idx]) / sqrt(departures[i]), "*")
-    }
-  } else if (length(free)) {
-    scaled <- sweep(J, 2, theta / sqrt(counts[free]), "*")
+  V <- if (model == "dtmc") {
+    # All positive categories of each non-fixed row are represented.
+    .deltaRowCov(J, theta, rowOf, departures, reference = numeric(length(departures)))
+  } else {
+    .deltaRateCov(J, theta, counts[free])
   }
-  V <- tcrossprod(scaled)
   if (any(!is.finite(V))) stop("non-finite statistic covariance.")
   dimnames(V) <- list(labels, labels)
   se <- sqrt(pmax(diag(V), 0))

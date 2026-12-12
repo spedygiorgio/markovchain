@@ -85,6 +85,12 @@ the covariance of the estimated parameters and \eqn{J} the Jacobian of
 \eqn{g} with respect to them, and the interval \eqn{\hat g \pm z
   \hat\sigma}.
 
+The calculation keeps the full covariance of the requested statistics.
+It avoids a square covariance matrix over transition parameters by
+accumulating centered multinomial contributions by origin in discrete
+time and scaling Jacobian columns by rate standard errors in continuous
+time. The Jacobian and fitted transition or generator matrix remain dense.
+
 Counts must be finite non-negative integers with matching, unique,
 non-empty state names. CTMC jump counts exclude self-transitions.
 Use finite non-negative exposures named once per state, positive for

@@ -18,6 +18,7 @@
 # list(transitions = , holdingTimes = ), from one trajectory list(states, times) as in ctmcFit(), or
 # from a list of trajectories. The time of the last state of a trajectory is not observed.
 .ctmcSufficient <- function(data, possibleStates) {
+  if (is.data.frame(data)) stop("exact trajectories required, not panel observations")
   if (!is.list(data)) {
     stop("for model = \"ctmc\", data must be a trajectory list(states, times), a list of ",
          "trajectories, or list(transitions = , holdingTimes = ).")
@@ -43,9 +44,10 @@
     return(list(counts = counts, times = times))
   }
   isTrajectory <- function(x) {
-    is.list(x) && length(x) == 2L && is.atomic(x[[1]]) &&
+    is.list(x) && !is.data.frame(x) && (length(x) == 2L ||
+      (length(x) == 3L && identical(names(x)[3], "endTime"))) && is.atomic(x[[1]]) &&
       is.null(dim(x[[1]])) && is.numeric(x[[2]]) && is.null(dim(x[[2]])) &&
-      length(x[[1]]) == length(x[[2]]) && length(x[[1]]) >= 2L
+      length(x[[1]]) == length(x[[2]]) && length(x[[1]]) >= (if (length(x) == 3L) 1L else 2L)
   }
   trajectories <- if (isTrajectory(data)) list(data) else data
   if (!length(trajectories) || !all(vapply(trajectories, isTrajectory, logical(1)))) {
@@ -55,6 +57,12 @@
   for (tr in trajectories) {
     states <- .stateLabels(tr[[1]], distinct = FALSE)
     if (any(!is.finite(tr[[2]]))) stop("trajectory times must be finite.")
+    if (length(tr) == 3L) {
+      end <- tr[[3]]
+      if (!is.numeric(end) || length(end) != 1L || !is.finite(end) ||
+          end < tr[[2]][length(states)] || anyDuplicated(names(tr)[nzchar(names(tr))]))
+        stop("endTime must be finite and at least the last entry time.")
+    }
     dt <- diff(as.double(tr[[2]]))
     if (any(!is.finite(dt)) || any(dt < 0)) stop("invalid trajectory time increments.")
     if (any(dt == 0 & states[-1L] != states[-length(states)])) {
@@ -69,6 +77,8 @@
   for (tr in trajectories) {
     s <- as.character(tr[[1]])
     m <- length(s)
+    if (length(tr) == 3L)
+      times[s[m]] <- times[s[m]] + (tr[[3]] - tr[[2]][m])
     hold <- diff(as.double(tr[[2]]))
     for (k in seq_len(m - 1L)) {
       times[s[k]] <- times[s[k]] + hold[k]
@@ -76,7 +86,7 @@
     }
   }
   if (any(!is.finite(times))) stop("non-finite total holding time.")
-  list(counts = counts, times = times)
+  list(counts = counts, times = times, paths = trajectories)
 }
 
 .deltaZeros <- function(counts, absorbing, model, mask) {

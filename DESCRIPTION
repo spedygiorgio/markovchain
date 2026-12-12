@@ -90,6 +90,7 @@ Collate:
     'quadrature.R'
     'quasiStationary.R'
     'random.R'
+    'rewardMoments.R'
     'selectOrder.R'
     'sensitivity.R'
     'serialization.R'

@@ -13,8 +13,10 @@
 #' @param initial State names (default all transient states), a probability
 #'   vector over all states, or a matrix of distributions by row. Name the
 #'   probabilities or supply them in chain order.
-#' @param discount Finite nonnegative exponential discount rate per step
-#'   or time unit. Zero gives undiscounted moments.
+#' @param discount For a DTMC, a factor in `[0, 1)` applied as `discount^n`
+#'   at step n. Zero retains only the initial payment. For a CTMC, a finite
+#'   nonnegative exponential rate per time unit (zero means no discount).
+#'   Use `absorptionRewardMoments()` for undiscounted moments.
 #' @return Moments are an array indexed by start, order and reward.
 #'   Covariance is an array indexed by reward, reward and start.
 #'   Variance returns a list of matrices `variance` and `sd` with starts
@@ -26,7 +28,7 @@
 #'
 #' In discrete time the initial visit earns its full payment, including
 #' on a one-step path. With transient block P and discount factor
-#' \eqn{d=\exp(-\delta)}, the sum is
+#' \eqn{d}, the sum is
 #' \eqn{Y=\sum_{n=0}^{H-1} d^n r(X_n)}. Expanding the first payment
 #' plus the discounted continuation gives
 #' \deqn{(I-d^k P)m_k=r^k+\sum_{h=1}^{k-1}{k\choose h}d^h r^{k-h}(P m_h).}
@@ -49,6 +51,9 @@
 #' the covariance of conditional means to mean conditional covariance.
 #' A QR factorization is shared across processes and unchanged systems.
 #' High orders may overflow or lose precision, especially for signed sums.
+#' @references van Daalen & Caswell (2017). Lifetime reproductive output:
+#' individual stochasticity, variance, and sensitivity analysis.
+#' Theoretical Ecology 10, 355-374.
 #' @seealso [expectedAbsorptionReward()], [occupationTime()], [phaseTypeMoments()]
 #' @examples
 #' s <- c("active", "done")
@@ -56,7 +61,7 @@
 #' chain <- new("markovchain", states = s, transitionMatrix = P)
 #' # Geometric visit count with mean 2 and second moment 6
 #' absorptionRewardMoments(chain, c(1, 0), initial = s)
-#' discountedRewardMoments(chain, c(1, 0), discount = log(2))
+#' discountedRewardMoments(chain, c(1, 0), discount = .5)
 #'
 #' # Synthetic hospital episode. Rates are per day, costs in dollars.
 #' s <- c("ICU", "ward", "discharged", "death")
@@ -71,7 +76,8 @@
 #' absorptionRewardMoments(hospital, r, initial = mix)
 #' absorptionRewardVariance(hospital, r, initial = mix)
 #' absorptionRewardCovariance(hospital, r, initial = mix)
-#' discountedRewardMoments(hospital, r, discount = log1p(.03) / 365, initial = mix)
+#' dailyRate <- log1p(.03) / 365  # annual effective interest of 3%
+#' discountedRewardMoments(hospital, r, discount = dailyRate, initial = mix)
 #' @name absorptionRewardMoments
 NULL
 
@@ -141,19 +147,26 @@ NULL
 #' @rdname absorptionRewardMoments
 #' @export
 absorptionRewardMoments <- function(object, rewards, k = 1:2, initial = NULL) {
-  discountedRewardMoments(object, rewards, discount = 0, k = k, initial = initial)
+  .rewardMoments(object, rewards, NULL, k, initial)
 }
 
 #' @rdname absorptionRewardMoments
 #' @export
 discountedRewardMoments <- function(object, rewards, discount, k = 1:2, initial = NULL) {
   if (!is.numeric(discount) || length(discount) != 1L ||
-      !is.finite(discount) || discount < 0) stop("Invalid discount rate")
+      !is.finite(discount) || discount < 0) stop("Invalid discount")
+  if (is(object, "markovchain") && discount >= 1)
+    stop("DTMC discount must be in [0, 1)")
+  .rewardMoments(object, rewards, discount, k, initial)
+}
+
+.rewardMoments <- function(object, rewards, discount, k, initial) {
   if (!is.numeric(k) || !length(k) || any(!is.finite(k)) ||
       any(k < 0 | k != floor(k) | k >= .Machine$integer.max)) {
     stop("k must contain nonnegative integers")
   }
   b <- .rewardModel(object, rewards, initial)
+  if (is.null(discount)) discount <- if (b$ct) 0 else 1
   R <- b$R
   S <- b$S
   W <- b$W[, b$tr, drop = FALSE]
@@ -167,8 +180,8 @@ discountedRewardMoments <- function(object, rewards, discount, k = 1:2, initial 
   previous <- matrix(1, nrow(R), ncol(R))
   future <- vector("list", max(k))
   for (j in seq_len(max(k))) {
-    if (j == 1 || discount > 0) {
-      A <- if (b$ct) (j * discount) * I - S else I - exp(-j * discount) * S
+    if (j == 1 || (if (b$ct) discount > 0 else discount < 1)) {
+      A <- if (b$ct) (j * discount) * I - S else I - discount^j * S
       solveOrder <- .rewardSolver(A)
     }
     if (b$ct) {
@@ -180,7 +193,7 @@ discountedRewardMoments <- function(object, rewards, discount, k = 1:2, initial 
       }
     }
     previous <- solveOrder(rhs)
-    if (!b$ct) future[[j]] <- exp(-j * discount) * (S %*% previous)
+    if (!b$ct) future[[j]] <- discount^j * (S %*% previous)
     for (i in which(k == j)) out[, i, ] <- W %*% previous
   }
   out

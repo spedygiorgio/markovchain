@@ -58,10 +58,12 @@ test_that("DTMC payments include step zero and discount only continuation", {
   expect_equal(unname(absorptionRewardCovariance(x, R)[, , 1]), 2 * tcrossprod(c(1, -2)))
   set.seed(812)
   N <- 1 + rgeom(50000, .5)
+  expect_equal(as.numeric(discountedRewardMoments(x, R, 0)[, , 1]), c(1, 1))
+  expect_error(discountedRewardMoments(x, R, 1), "discount")
   for (d in c(.2, .8)) {
-    y <- (1 - exp(-d * N)) / (1 - exp(-d))
+    y <- (1 - d^N) / (1 - d)
     m <- discountedRewardMoments(x, R, d)
-    expect_equal(m[1, 1, 1], 1 / (1 - .5 * exp(-d)))
+    expect_equal(m[1, 1, 1], 1 / (1 - .5 * d))
     expect_lt(abs(mean(y^2) - m[1, 2, 1]), 6 * sd(y^2) / sqrt(length(y)))
   }
   expect_equal(as.numeric(absorptionRewardMoments(x, R, initial = c(b = .75, a = .25))[, , 1]),
@@ -70,7 +72,7 @@ test_that("DTMC payments include step zero and discount only continuation", {
 
 test_that("closed classes and malformed inputs fail, rare exits are retained", {
   bad <- rewardChain(rbind(c(0, 1, 0), c(1, 0, 0), c(0, 0, 1)), FALSE)
-  expect_error(discountedRewardMoments(bad, 1:3, 1), "absorption")
+  expect_error(discountedRewardMoments(bad, 1:3, .5), "absorption")
   x <- rewardChain(rbind(c(-1e-10, 1e-10), c(0, 0)))
   expect_equal(as.numeric(absorptionRewardMoments(x, 1:2, 1)), 1e10)
   expect_error(absorptionRewardMoments(x, 1:2, .5), "integer")
@@ -79,3 +81,22 @@ test_that("closed classes and malformed inputs fail, rare exits are retained", {
   expect_error(discountedRewardMoments(x, 1:2, -1), "discount")
   expect_error(.rewardSolver(matrix(1, 2, 2)), "Singular")
 })
+
+test_that("fair gambler's ruin: variance of the duration (Feller)", {
+  N <- 6; g <- gamblersRuin(N, 0.5); k <- 1:(N - 1)
+  r <- setNames(as.numeric(!states(g) %in% c("0", N)), states(g))
+  v <- absorptionRewardVariance(g, r)$variance[, 1]
+  expect_equal(unname(v), k * (N - k) * (k^2 + (N - k)^2 - 2) / 3, tolerance = 1e-9)
+})
+
+test_that("Erlang(2, lambda) absorption time: raw moments and sojourn covariance", {
+  l <- 3; s <- c("a", "b", "c")
+  Q <- matrix(c(-l, l, 0, 0, -l, l, 0, 0, 0), 3, byrow = TRUE, dimnames = list(s, s))
+  erl <- new("ctmc", generator = Q, states = s)
+  m <- absorptionRewardMoments(erl, c(a = 1, b = 1, c = 0), k = 1:3, initial = "a")
+  expect_equal(unname(m[1, , 1]), c(2 / l, 6 / l^2, 24 / l^3), tolerance = 1e-12)
+  R2 <- cbind(inA = c(a = 1, b = 0, c = 0), inB = c(a = 0, b = 1, c = 0))
+  V <- absorptionRewardCovariance(erl, R2, initial = "a")[, , 1]
+  expect_equal(unname(V), diag(1 / l^2, 2), tolerance = 1e-12)
+})
+

@@ -30,8 +30,10 @@ Transition payments and terminal lump sums are unsupported.}
 vector over all states, or a matrix of distributions by row. Name the
 probabilities or supply them in chain order.}
 
-\item{discount}{Finite nonnegative exponential discount rate per step
-or time unit. Zero gives undiscounted moments.}
+\item{discount}{For a DTMC, a factor in \verb{[0, 1)} applied as \code{discount^n}
+at step n. Zero retains only the initial payment. For a CTMC, a finite
+nonnegative exponential rate per time unit (zero means no discount).
+Use \code{absorptionRewardMoments()} for undiscounted moments.}
 }
 \value{
 Moments are an array indexed by start, order and reward.
@@ -50,7 +52,7 @@ Order zero is one everywhere. For positive orders absorbing values vanish.
 
 In discrete time the initial visit earns its full payment, including
 on a one-step path. With transient block P and discount factor
-\eqn{d=\exp(-\delta)}, the sum is
+\eqn{d}, the sum is
 \eqn{Y=\sum_{n=0}^{H-1} d^n r(X_n)}. Expanding the first payment
 plus the discounted continuation gives
 \deqn{(I-d^k P)m_k=r^k+\sum_{h=1}^{k-1}{k\choose h}d^h r^{k-h}(P m_h).}
@@ -80,7 +82,7 @@ P <- matrix(c(.5, .5, 0, 1), 2, byrow = TRUE, dimnames = list(s, s))
 chain <- new("markovchain", states = s, transitionMatrix = P)
 # Geometric visit count with mean 2 and second moment 6
 absorptionRewardMoments(chain, c(1, 0), initial = s)
-discountedRewardMoments(chain, c(1, 0), discount = log(2))
+discountedRewardMoments(chain, c(1, 0), discount = .5)
 
 # Synthetic hospital episode. Rates are per day, costs in dollars.
 s <- c("ICU", "ward", "discharged", "death")
@@ -95,7 +97,13 @@ mix <- c(.25, .75, 0, 0)
 absorptionRewardMoments(hospital, r, initial = mix)
 absorptionRewardVariance(hospital, r, initial = mix)
 absorptionRewardCovariance(hospital, r, initial = mix)
-discountedRewardMoments(hospital, r, discount = log1p(.03) / 365, initial = mix)
+dailyRate <- log1p(.03) / 365  # annual effective interest of 3\%
+discountedRewardMoments(hospital, r, discount = dailyRate, initial = mix)
+}
+\references{
+van Daalen & Caswell (2017). Lifetime reproductive output:
+individual stochasticity, variance, and sensitivity analysis.
+Theoretical Ecology 10, 355-374.
 }
 \seealso{
 \code{\link[=expectedAbsorptionReward]{expectedAbsorptionReward()}}, \code{\link[=occupationTime]{occupationTime()}}, \code{\link[=phaseTypeMoments]{phaseTypeMoments()}}

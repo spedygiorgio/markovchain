@@ -313,7 +313,7 @@ inar <- thinningChain(survival = 0.6, arrivals = function(x) ppois(x, 2), upper 
 max(abs(as.numeric(steadyStates(inar)) - dpois(0:60, 2 / (1 - 0.6))))
 ```
 
-    [1] 1.110223e-16
+    [1] 1.249001e-16
 
 ``` r
 stopifnot(max(abs(as.numeric(steadyStates(inar)) - dpois(0:60, 5))) < 1e-12)

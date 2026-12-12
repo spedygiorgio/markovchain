@@ -520,6 +520,26 @@ with the probability printed above.
 
 # Uncertainty of estimated quantities
 
+## An impossible transition in the Land of Oz
+
+The Land of Oz [@GrinsteadSnell, Example 11.1] never has two nice days
+in a row. We use synthetic counts from 100 independent departures per
+weather state, in the proportions of the textbook transition matrix. The zero
+is a model constraint. We can specify it before fitting. Since either
+rain or snow leads to a nice day with probability 1/4, stationarity
+requires $p=(1-p)/4$. Symmetry splits the remaining 4/5 equally.
+
+```{r}
+#| label: oz-zero
+s <- c("rain", "nice", "snow")
+N <- matrix(c(50, 25, 25, 50, 0, 50, 25, 25, 50), 3,
+            byrow = TRUE, dimnames = list(s, s))
+oz <- deltaMethodProperties(N, structuralZeros = N == 0)
+oz$estimate
+stopifnot(!any(oz$samplingZeros),
+          max(abs(oz$estimate - c(0.4, 0.2, 0.4))) < 1e-10)
+```
+
 ## Delta method: `deltaMethodProperties()`
 
 @gavrilopoulos2026 [Section 6.2, Table 1] give first-order 95% intervals

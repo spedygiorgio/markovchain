@@ -19,7 +19,8 @@ bootstrapProperties(
   possibleStates = character(),
   epsilon = 0.25,
   seed = NULL,
-  absorbing = character()
+  absorbing = character(),
+  model = c("dtmc", "ctmc")
 )
 ```
 
@@ -86,6 +87,15 @@ bootstrapProperties(
   state never left in the data is an error). They must not be left in
   the data.
 
+- model:
+
+  For ctmc supply exact paths as in ctmcFit with optional named third
+  element endTime. Defaults to parametric and steadyStates. Each path
+  retains its start and either its observation horizon or its jump
+  count. Declare known absorbing states. Failed refits and non-finite
+  statistics are omitted per component and counted in failures.
+  Percentiles conditional on success may be misleading near boundaries.
+
 ## Value
 
 An object of class `"markovchainBootstrap"`, a list with:
@@ -117,9 +127,13 @@ An object of class `"markovchainBootstrap"`, a list with:
 
   The estimated `markovchain`.
 
+- `observedCounts`:
+
+  Original observed transition counts.
+
 - `counts`:
 
-  The matrix of observed transition counts.
+  Fitting counts with unit self-counts for fixed absorbing rows.
 
 - `method`, `type`, `level`, `nboot`:
 

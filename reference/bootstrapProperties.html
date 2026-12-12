@@ -68,7 +68,8 @@ return as point values only.</p>
 <span>  possibleStates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  epsilon <span class="op">=</span> <span class="fl">0.25</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  absorbing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  absorbing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dtmc"</span>, <span class="st">"ctmc"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -140,6 +141,15 @@ themselves, so sequences that end when they are entered can be used
 (otherwise a state never left in the data is an error). They must not
 be left in the data.</p></dd>
 
+
+<dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
+<dd><p>For ctmc supply exact paths as in ctmcFit with optional named
+third element endTime. Defaults to parametric and steadyStates. Each path retains
+its start and either its observation horizon or its jump count. Declare known
+absorbing states. Failed refits and non-finite statistics are omitted per
+component and counted in failures. Percentiles conditional on success may be
+misleading near boundaries.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -166,8 +176,11 @@ bootstrap values.</p></dd>
 <dt><code>chain</code></dt>
 <dd><p>The estimated <code>markovchain</code>.</p></dd>
 
+<dt><code>observedCounts</code></dt>
+<dd><p>Original observed transition counts.</p></dd>
+
 <dt><code>counts</code></dt>
-<dd><p>The matrix of observed transition counts.</p></dd>
+<dd><p>Fitting counts with unit self-counts for fixed absorbing rows.</p></dd>
 
 <dt><code>method</code>, <code>type</code>, <code>level</code>, <code>nboot</code></dt>
 <dd><p>The

@@ -142,6 +142,10 @@
   confidence intervals for properties of an estimated chain
 - [`deltaMethodProperties()`](deltaMethodProperties.md) : Delta method
   confidence intervals for properties of an estimated chain
+- [`markovSensitivity()`](markovSensitivity.md)
+  [`markovElasticity()`](markovSensitivity.md)
+  [`markovConditionNumber()`](markovSensitivity.md) : Analytical
+  parameter sensitivity of Markov chains
 - [`sensitivity()`](sensitivity.md) : Sensitivity of the stationary
   distribution to a state's transition row
 
@@ -234,6 +238,11 @@
   first N steps spent in each state
 - [`expectedRewards()`](expectedRewards.md) : Expected cumulative reward
   of a Markov chain
+- [`absorptionRewardMoments()`](absorptionRewardMoments.md)
+  [`discountedRewardMoments()`](absorptionRewardMoments.md)
+  [`absorptionRewardCovariance()`](absorptionRewardMoments.md)
+  [`absorptionRewardVariance()`](absorptionRewardMoments.md) : State
+  reward moments until absorption
 - [`expectedRewardsBeforeHittingA()`](expectedRewardsBeforeHittingA.md)
   : Expected reward collected before hitting a set of states
 

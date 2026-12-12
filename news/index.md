@@ -2,6 +2,9 @@
 
 ## markovchain (development version)
 
+- Added raw and discounted state reward moments, variance, standard
+  deviation and covariance up to absorption for discrete and continuous
+  time chains.
 - [`probabilityatT()`](../reference/probabilityatT.md) gains
   `method = "uniformization"`, which computes `P(t)` as the Poisson
   mixture of the powers of `I + Q / q`, `q` the largest exit rate,
@@ -37,6 +40,13 @@
   `M'(t) = P(t)`, rows summing to `t` and the limit `M(t) / t` given by
   [`steadyStates()`](../reference/steadyStates.md). Contributed by
   Mauricio Ricardo Delgado Quintero.
+- Added [`markovSensitivity()`](../reference/markovSensitivity.md),
+  [`markovElasticity()`](../reference/markovSensitivity.md) and
+  [`markovConditionNumber()`](../reference/markovSensitivity.md) for
+  discrete and continuous time chains. The new `jacobianMethod` argument
+  of [`deltaMethodProperties()`](../reference/deltaMethodProperties.md)
+  selects analytical derivatives for supported statistics by default and
+  retains numerical differentiation for custom statistics.
 - Added [`finiteHorizonMDP()`](../reference/finiteHorizonMDP.md)
   (experimental: its arguments and the structure of its result may
   change), which solves finite horizon Markov decision processes

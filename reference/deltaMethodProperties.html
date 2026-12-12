@@ -70,7 +70,10 @@ function of the chain. It is the fast, asymptotic counterpart of
 <span>  model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"dtmc"</span>, <span class="st">"ctmc"</span><span class="op">)</span>,</span>
 <span>  level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  possibleStates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  absorbing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  absorbing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  structuralZeros <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  jacobianMethod <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"analytic"</span>, <span class="st">"numeric"</span><span class="op">)</span>,</span>
+<span>  transform <span class="op">=</span> <span class="st">"identity"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -83,7 +86,7 @@ function of the chain. It is the fast, asymptotic counterpart of
 independent sequences, or a square matrix of transition counts with the
 states as row and column names. For <code>model = "ctmc"</code>: one trajectory as
 in <code><a href="ctmcFit.html">ctmcFit()</a></code>, <code>list(states, times)</code> (the states visited and the times
-at which they were entered; the time spent in the last state is not
+at which they were entered; without endTime the last sojourn is not
 observed), a list of such trajectories, or the sufficient statistics
 <code>list(transitions = , holdingTimes = )</code>: a matrix of the numbers of
 jumps between states and the total time spent in each state.</p></dd>
@@ -116,8 +119,28 @@ named <code>"from-&gt;to"</code>.</p></dd>
 <dt id="arg-absorbing">absorbing<a class="anchor" aria-label="anchor" href="#arg-absorbing"></a></dt>
 <dd><p>Optional states known to be absorbing: their rows are
 fixed, not estimated, so data that stop at absorption can be used.
-They must not be left in the data. Every other state must be left at
-least once.</p></dd>
+They must not be left in the data. Other states need outgoing DTMC counts
+or positive CTMC exposure.</p></dd>
+
+
+<dt id="arg-structuralzeros">structuralZeros<a class="anchor" aria-label="anchor" href="#arg-structuralzeros"></a></dt>
+<dd><p>Optional logical matrix with rows and columns named
+by all states in any order. TRUE marks transitions known to be impossible
+before observing the data. The default imposes only the absorbing rows
+and CTMC diagonal constraints.</p></dd>
+
+
+<dt id="arg-jacobianmethod">jacobianMethod<a class="anchor" aria-label="anchor" href="#arg-jacobianmethod"></a></dt>
+<dd><p>Auto uses analytical derivatives for steadyStates,
+meanAbsorptionTime, absorptionProbabilities, entropyRate and kemenyConstant
+where available, and central differences for other or custom statistics.
+Analytic rejects unsupported statistics. Numeric forces central differences.</p></dd>
+
+
+<dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
+<dd><p>Use identity, log (positive), or logit (interior probability),
+once or per output in order. Invalid domains warn and return missing limits.
+For exact CTMC paths a named third element endTime includes final exposure.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -126,7 +149,12 @@ least once.</p></dd>
 <code>estimate</code>, <code>se</code>, <code>ci</code> (a matrix of lower and upper limits), <code>vcov</code> (the
 estimated covariance matrix of the statistics), <code>jacobian</code>, <code>chain</code> (the
 estimated <code>markovchain</code> or <code>ctmc</code>), <code>counts</code> (and <code>holdingTimes</code> for a
-<code>ctmc</code>), <code>model</code> and <code>level</code>.</p>
+<code>ctmc</code>), <code>model</code> and <code>level</code>.
+The observedCounts matrix preserves raw data. For compatibility,
+counts includes the unit self-count used to fix each DTMC absorbing
+row. The samplingZeros matrix flags allowed but unobserved transitions.
+Jacobian columns identify positive fitted parameters by origin and
+destination (P for probabilities and Q for rates).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -142,9 +170,39 @@ method gives the covariance \(J \Sigma J^\top\), where \(\Sigma\) is
 the covariance of the estimated parameters and \(J\) the Jacobian of
 \(g\) with respect to them, and the interval \(\hat g \pm z
   \hat\sigma\).</p>
-<p>The Jacobian is computed by central differences with relative steps of
-about \(6 \times 10^{-6}\) on the parameters that are not 0 (those
-that are 0 are estimated without error). A perturbed transition matrix
+<p>For the fitted chain, logLik gives the conditional path log likelihood
+given starting states, without count combinatorial factors. Degrees of
+freedom count allowed rates or row probabilities minus one per free
+DTMC row, retaining sampling zeros. AIC and BIC use these nominal
+counts. BIC uses DTMC transitions or independent CTMC paths. It is
+unavailable for aggregated CTMC data and uninformative for one path.
+Use comparable designs and regular models only. The vcov and confint
+methods concern the requested statistics on their original scale.
+By default confint uses the fitted confidence level.
+Supply transform to confint for all components before selecting parm.</p>
+<p>The diagnostics list flags rare positive counts below five, fewer than
+five departures, and exit probabilities or rates at most 0.01 per
+chosen time unit. These thresholds are descriptive. A Jacobian singular
+value ratio above 1e8 can reflect redundant outputs or scaling. Inspect
+zero standard errors and boundary warnings before interpreting intervals.
+Neither transformations nor resampling guarantee valid boundary inference.</p>
+<p>Counts must be finite non-negative integers with matching, unique,
+non-empty state names. CTMC jump counts exclude self-transitions.
+Use finite non-negative exposures named once per state, positive for
+each origin with jumps. Trajectories represent exact jump times,
+not panel observations. Times must be finite and nondecreasing.
+A state change requires positive elapsed time. Repeated observations
+of the same state add exposure without a jump.</p>
+<p>A zero count on an allowed transition puts the estimate on the
+boundary. The plug-in variance there is zero and can understate
+uncertainty. Adding zero parameters to the Jacobian cannot restore
+regular Wald inference. Rare transitions can also give poor coverage.
+For built-in spectral statistics a warning flags near-zero SLEM
+or tied moduli within the square root of machine precision. This
+conservative diagnostic includes conjugate pairs and cannot establish
+differentiability. Check custom statistics separately.</p>
+<p>Numerical Jacobian entries use central differences with relative steps of
+about \(6 \times 10^{-6}\) on positive estimated parameters only. A perturbed transition matrix
 is normalized by rows, which does not change the result because the
 covariance of a row is orthogonal to the vector of ones.</p>
 <p>The intervals are asymptotic: they assume many observed transitions out

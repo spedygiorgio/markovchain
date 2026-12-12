@@ -531,6 +531,32 @@ ex$policy
 stopifnot(all.equal(unname(ex$value), c(-4.5 / 0.525, -20)))
 ```
 
+### How much does tomorrow’s forecast change the long-run climate?
+
+In the Land of Oz ([Grinstead and Snell 2006](#ref-GrinsteadSnell),
+Example 11.1), raise the probability of a nice day after rain by $h$ and
+lower the probability of another rainy day by the same amount. The
+stationary nice-day mass satisfies $p_{N} = (1 - p_{N})/4 + hp_{R}$. At
+$h = 0$, $p_{R} = 0.4$ by symmetry. Differentiating gives
+$p_{N}^{\prime} = 0.4/1.25 = 0.32$. A one percentage point shift
+therefore adds about 0.32 percentage points to the long-run share of
+nice days.
+
+``` r
+weather <- c("rain", "nice", "snow")
+ozP <- matrix(c(.5, .25, .25, .5, 0, .5, .25, .25, .5), 3,
+              byrow = TRUE, dimnames = list(weather, weather))
+ozChain <- new("markovchain", states = weather, transitionMatrix = ozP)
+effect <- markovSensitivity(ozChain)$jacobian["nice", "rain->nice"]
+effect
+```
+
+    [1] 0.32
+
+``` r
+stopifnot(abs(effect - 0.32) < 1e-10)
+```
+
 ## Absorbing chains: phase-type laws and quasi-stationarity
 
 ### Waiting for two heads in a row: discrete `phaseType()`
@@ -570,6 +596,35 @@ c(mean = m[[1]], variance = m[[2]] - m[[1]]^2)
 ``` r
 stopifnot(all.equal(dphasetype(n, waitHH), fibonacci(n - 1) / 2^n),
           all.equal(unname(c(m[[1]], m[[2]] - m[[1]]^2)), c(6, 22)))
+```
+
+### How variable is the duration of a fair game?
+
+Consider the five-position absorbing walk in Grinstead and Snell ([2006,
+sec. 11.2](#ref-GrinsteadSnell)). Paying one unit per step until
+absorption turns total reward into duration. The mean durations from
+positions 1, 2 and 3 are 3, 4 and 3 steps. For a second check, start at
+2. Every two steps either end the game or return to 2, each with
+probability one half. Thus the duration is twice a geometric variable on
+$1,2,\ldots$, with variance 8 and second moment $8 + 4^{2} = 24$. This
+last comparison follows from the model.
+
+``` r
+walk <- gamblersRuin(upperBound = 4, prob = 0.5)
+duration <- absorptionRewardMoments(walk, c(0, 1, 1, 1, 0))
+duration
+```
+
+    , , reward
+
+      1  2
+    1 3 17
+    2 4 24
+    3 3 17
+
+``` r
+stopifnot(max(abs(duration[, 1, 1] - c(3, 4, 3))) < 1e-12,
+          abs(duration["2", 2, 1] - 24) < 1e-12)
 ```
 
 ### A parallel system with repair: continuous `phaseType()`
@@ -768,6 +823,32 @@ with ruin with the probability printed above.
 
 ## Uncertainty of estimated quantities
 
+### An impossible transition in the Land of Oz
+
+The Land of Oz ([Grinstead and Snell 2006](#ref-GrinsteadSnell), Example
+11.1) never has two nice days in a row. We use synthetic counts from 100
+independent departures per weather state, in the proportions of the
+textbook transition matrix. The zero is a model constraint. We can
+specify it before fitting. Since either rain or snow leads to a nice day
+with probability 1/4, stationarity requires $p = (1 - p)/4$. Symmetry
+splits the remaining 4/5 equally.
+
+``` r
+s <- c("rain", "nice", "snow")
+N <- matrix(c(50, 25, 25, 50, 0, 50, 25, 25, 50), 3,
+            byrow = TRUE, dimnames = list(s, s))
+oz <- deltaMethodProperties(N, structuralZeros = N == 0)
+oz$estimate
+```
+
+    steadyStates.rain steadyStates.nice steadyStates.snow
+                  0.4               0.2               0.4 
+
+``` r
+stopifnot(!any(oz$samplingZeros),
+          max(abs(oz$estimate - c(0.4, 0.2, 0.4))) < 1e-10)
+```
+
 ### Delta method: `deltaMethodProperties()`
 
 Gavrilopoulos et al. ([2026, sec. 6.2](#ref-gavrilopoulos2026), Table 1)
@@ -791,6 +872,11 @@ nLong <- 1e8
 expectedCounts <- round(nLong * as.numeric(steadyStates(system3)) * P3)
 dm <- deltaMethodProperties(expectedCounts,
   statistics = list(availability = function(chain) sum(steadyStates(chain)[, c("1", "2")])))
+```
+
+    2 sampling zero(s) on the boundary. Wald inference may be unreliable.
+
+``` r
 sigmaA <- dm$se[["availability"]] * sqrt(nLong)
 sigmaA
 ```
@@ -837,6 +923,11 @@ histories <- lapply(1:200, function(i) {
 mttf <- list(MTTF = function(chain) mean(phaseType(chain, c("1" = 0.5, "2" = 0.5))))
 boot <- bootstrapProperties(histories, statistics = mttf, absorbing = "3", nboot = 500)
 delta <- deltaMethodProperties(histories, statistics = mttf, absorbing = "3")
+```
+
+    1 sampling zero(s) on the boundary. Wald inference may be unreliable.
+
+``` r
 rbind(bootstrap = c(boot$estimate, boot$ci), delta = c(delta$estimate, delta$ci))
 ```
 
@@ -851,6 +942,40 @@ stopifnot(boot$ci[1] < 6.9048, boot$ci[2] > 6.9048,
 
 This last example uses simulated data, so it is a check of coverage
 rather than a comparison with published numbers.
+
+### A logit interval for nice weather
+
+The Land of Oz ([Grinstead and Snell 2006](#ref-GrinsteadSnell), Example
+11.1) never has two nice days in a row. We use synthetic counts from 100
+independent departures per weather state, in the proportions of the
+textbook transition matrix. In stationarity the nice-day probability
+solves $p = (1 - p)/4$, so $p = 0.2$. For an independent check, each of
+the two free probabilities of moving to nice weather has derivative
+$0.4/1.25 = 0.32$ in the stationary mass, by differentiating the balance
+equation. The row estimates each have variance $0.25(0.75)/100$. We
+derive the interval here using the logit derivative
+$1/\lbrack p(1 - p)\rbrack$ and transform both limits back to
+probabilities.
+
+``` r
+s <- c("rain", "nice", "snow")
+N <- matrix(c(50, 25, 25, 50, 0, 50, 25, 25, 50), 3,
+            byrow = TRUE, dimnames = list(s, s))
+ozLogit <- deltaMethodProperties(N, structuralZeros = N == 0,
+                                 transform = "logit")
+pNice <- 0.2
+seNice <- sqrt(2 * 0.32^2 * 0.25 * 0.75 / 100)
+limits <- plogis(qlogis(pNice) + qnorm(c(0.025, 0.975)) *
+                 seNice / (pNice * (1 - pNice)))
+ozLogit$ci["steadyStates.nice", ]
+```
+
+         2.5%     97.5%
+    0.1643324 0.2411749 
+
+``` r
+stopifnot(max(abs(ozLogit$ci["steadyStates.nice", ] - limits)) < 1e-8)
+```
 
 ## Summary of the comparisons
 
@@ -898,6 +1023,10 @@ Applications*. 3rd ed. Vol. 1. John Wiley & Sons.
 Gavrilopoulos, Georgios, Samis Trevezas, and Irene Votsi. 2026. *Matrix
 Asymptotic Calculus for Plug-in Maximum Likelihood Estimators in Finite
 Markov Chains*. arXiv:2607.17161. <https://arxiv.org/abs/2607.17161>.
+
+Grinstead, Charles M., and Laurie J. Snell. 2006. *Grinstead and Snell’s
+Introduction to Probability*. Version dated 4 July 2006. American
+Mathematical Society.
 
 Gross, Donald, John F. Shortle, James M. Thompson, and Carl M. Harris.
 2008. *Fundamentals of Queueing Theory*. 4th ed. John Wiley & Sons.

@@ -12,6 +12,7 @@
 <url><loc>/reference/ExpectedTime.html</loc></url>
 <url><loc>/reference/HigherOrderMarkovChain-class.html</loc></url>
 <url><loc>/reference/absorptionProbabilities.html</loc></url>
+<url><loc>/reference/absorptionRewardMoments.html</loc></url>
 <url><loc>/reference/aggregateStates.html</loc></url>
 <url><loc>/reference/assessIndependence.html</loc></url>
 <url><loc>/reference/autoLump.html</loc></url>
@@ -79,6 +80,7 @@
 <url><loc>/reference/kullback.html</loc></url>
 <url><loc>/reference/lazyChain.html</loc></url>
 <url><loc>/reference/lump.html</loc></url>
+<url><loc>/reference/markovSensitivity.html</loc></url>
 <url><loc>/reference/markovchain-class.html</loc></url>
 <url><loc>/reference/markovchain-package.html</loc></url>
 <url><loc>/reference/markovchainCache.html</loc></url>

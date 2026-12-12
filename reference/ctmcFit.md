@@ -11,7 +11,7 @@ which they were entered.
 ## Usage
 
 ``` r
-ctmcFit(data, byrow = TRUE, name = "", confidencelevel = 0.95)
+ctmcFit(data, byrow = TRUE, name = "", confidencelevel = 0.95, endTime = NULL)
 ```
 
 ## Arguments
@@ -36,6 +36,13 @@ ctmcFit(data, byrow = TRUE, name = "", confidencelevel = 0.95)
 
   Confidence level of the intervals (default 0.95).
 
+- endTime:
+
+  Optional finite observation end at or after the last entry. Supply
+  once, here or as named third trajectory element. Use exact jumps only,
+  never panel visits. Censored fits include counts and holdingTimes.
+  Exit intervals are unavailable without departures.
+
 ## Value
 
 A list with two elements:
@@ -53,7 +60,8 @@ A list with two elements:
   `lambdaConfidenceInterval`, the lower and upper endpoints of the exit
   rate of each state.
 
-A list with two elements:
+A list containing estimate and errors. Censored fits also return the
+jump counts (counts) and exposure by state (holdingTimes).
 
 - `estimate`:
 

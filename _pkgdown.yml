@@ -48,7 +48,8 @@ reference:
   - compareChains
   - multinomialConfidenceIntervals
   - bootstrapProperties
-  - sensitivity
+  - deltaMethodProperties
+  - matches("^(sensitivity|markovSensitivity)$")
 - title: Simulate and visualize sequences
   contents:
   - rmarkovchain
@@ -68,6 +69,7 @@ reference:
   contents:
   - redistribute
   - steadyStates
+  - quasiStationary
   - mixingTime
   - relaxationTime
   - spectralGap
@@ -85,13 +87,15 @@ reference:
   - committorAB
   - absorptionProbabilities
   - meanAbsorptionTime
+  - phaseType
+  - fitPhaseType
   - fundamentalMatrix
 - title: Count visits and calculate rewards
   contents:
   - meanNumVisits
   - noofVisitsDist
   - expectedRewards
-  - expectedRewardsBeforeHittingA
+  - matches("^(expectedRewardsBeforeHittingA|absorptionRewardMoments)$")
 - title: Measure entropy and divergence
   contents:
   - entropyRate

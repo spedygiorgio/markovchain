@@ -10,6 +10,9 @@ T, \dots, 1,\$\$ with \\v\_{T+1}\\ the terminal value. With
 `criterion = "min"` the rewards are costs and the maximum is replaced by
 a minimum.
 
+This function is experimental: its arguments and the structure of its
+result may change in future versions.
+
 ## Usage
 
 ``` r

@@ -37,23 +37,25 @@
   `M'(t) = P(t)`, rows summing to `t` and the limit `M(t) / t` given by
   [`steadyStates()`](../reference/steadyStates.md). Contributed by
   Mauricio Ricardo Delgado Quintero.
-- Added [`finiteHorizonMDP()`](../reference/finiteHorizonMDP.md), which
-  solves finite horizon Markov decision processes (stochastic dynamic
-  programming) by backward induction, returning the optimal value of
-  every state at every epoch and an optimal policy. The process may be
-  non-homogeneous: the transition matrices (one per action, plain,
-  sparse or `markovchain` objects) and the rewards can be given once, as
-  a list with one element per epoch, or as a function of the epoch. It
-  maximizes expected total rewards or, with `criterion = "min"`,
-  minimizes expected total costs. Actions not allowed in a state are
-  marked by `NA`, or by `-Inf` (`Inf` when minimizing); a discount
-  factor and a terminal (salvage) value are optional. The tests check it
-  against the enumeration of all deterministic Markov policies of random
-  non-homogeneous problems, against a problem solved by hand, and
-  against the values and policies of two independent implementations
-  from a probabilistic models course (an inventory problem and a
-  180-state, 12-epoch cost minimization with monthly transition
-  matrices). Contributed by Mauricio Ricardo Delgado Quintero.
+- Added [`finiteHorizonMDP()`](../reference/finiteHorizonMDP.md)
+  (experimental: its arguments and the structure of its result may
+  change), which solves finite horizon Markov decision processes
+  (stochastic dynamic programming) by backward induction, returning the
+  optimal value of every state at every epoch and an optimal policy. The
+  process may be non-homogeneous: the transition matrices (one per
+  action, plain, sparse or `markovchain` objects) and the rewards can be
+  given once, as a list with one element per epoch, or as a function of
+  the epoch. It maximizes expected total rewards or, with
+  `criterion = "min"`, minimizes expected total costs. Actions not
+  allowed in a state are marked by `NA`, or by `-Inf` (`Inf` when
+  minimizing); a discount factor and a terminal (salvage) value are
+  optional. The tests check it against the enumeration of all
+  deterministic Markov policies of random non-homogeneous problems,
+  against a problem solved by hand, and against the values and policies
+  of two independent implementations from a probabilistic models course
+  (an inventory problem and a 180-state, 12-epoch cost minimization with
+  monthly transition matrices). Contributed by Mauricio Ricardo Delgado
+  Quintero.
 - Added [`birthDeathCTMC()`](../reference/birthDeathCTMC.md), which
   builds a continuous time birth-death process (a `ctmc` with a
   tridiagonal generator) from its birth and death rates, the continuous

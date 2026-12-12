@@ -8,7 +8,9 @@ $$v_t(s) = \max_{a \in A(s)} \left\{ r_t(s, a) + \delta
     \sum_{s'} p_t(s' \mid s, a) \, v_{t+1}(s') \right\}, \quad
     t = T, \dots, 1,$$
 with \(v_{T+1}\) the terminal value. With criterion = &quot;min&quot; the
-rewards are costs and the maximum is replaced by a minimum."><meta property="og:description" content="Solves a finite horizon Markov decision process (stochastic
+rewards are costs and the maximum is replaced by a minimum.
+This function is experimental: its arguments and the structure of its
+result may change in future versions."><meta property="og:description" content="Solves a finite horizon Markov decision process (stochastic
 dynamic programming), possibly non-homogeneous: the transition
 probabilities and the rewards may change from one decision epoch to the
 next. The optimal values and an optimal policy are computed by backward
@@ -17,7 +19,9 @@ $$v_t(s) = \max_{a \in A(s)} \left\{ r_t(s, a) + \delta
     \sum_{s'} p_t(s' \mid s, a) \, v_{t+1}(s') \right\}, \quad
     t = T, \dots, 1,$$
 with \(v_{T+1}\) the terminal value. With criterion = &quot;min&quot; the
-rewards are costs and the maximum is replaced by a minimum."></head><body>
+rewards are costs and the maximum is replaced by a minimum.
+This function is experimental: its arguments and the structure of its
+result may change in future versions."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -54,7 +58,7 @@ rewards are costs and the maximum is replaced by a minimum."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Finite horizon Markov decision processes by backward induction</h1>
-      <small class="dont-index">Source: <a href="https://github.com/spedygiorgio/markovchain/blob/master/R/f.R" class="external-link"><code>R/f.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/spedygiorgio/markovchain/blob/master/R/finiteHorizonMDP.R" class="external-link"><code>R/finiteHorizonMDP.R</code></a></small>
       <div class="d-none name"><code>finiteHorizonMDP.Rd</code></div>
     </div>
 
@@ -69,6 +73,8 @@ $$v_t(s) = \max_{a \in A(s)} \left\{ r_t(s, a) + \delta
     t = T, \dots, 1,$$
 with \(v_{T+1}\) the terminal value. With <code>criterion = "min"</code> the
 rewards are costs and the maximum is replaced by a minimum.</p>
+<p>This function is experimental: its arguments and the structure of its
+result may change in future versions.</p>
     </div>
 
     <div class="section level2">

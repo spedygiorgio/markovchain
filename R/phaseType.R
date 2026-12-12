@@ -222,22 +222,32 @@ phaseType <- function(x, initial, type = c("continuous", "discrete")) {
   if (!inherits(ph, "phaseType")) stop("'ph' must be a phaseType object, see ?phaseType")
 }
 
-# alpha M^m for the integer powers m (non-negative), by binary powering of each distinct power.
+# Evaluate each requested time once. Consecutive powers need only
+# a vector-matrix product. Restart at gaps to avoid traversing sparse grids.
 .phPowers <- function(alpha, M, m) {
-  out <- matrix(0, length(m), length(alpha))
-  for (v in unique(m)) {
-    out[m == v, ] <- rep(as.numeric(alpha %*% expm::`%^%`(M, v)), each = sum(m == v))
+  times <- sort(unique(m))
+  out <- matrix(0, length(times), length(alpha))
+  for (i in seq_along(times)) {
+    v <- times[i]
+    out[i, ] <- if (v == 0) {
+      alpha
+    } else if (i > 1L && v - times[i - 1L] == 1) {
+      out[i - 1L, ] %*% M
+    } else {
+      alpha %*% expm::`%^%`(M, v)
+    }
   }
-  out
+  out[match(m, times), , drop = FALSE]
 }
 
 # alpha exp(S x) for x >= 0, one row per x.
 .phExp <- function(alpha, S, x) {
-  out <- matrix(0, length(x), length(alpha))
-  for (v in unique(x)) {
-    out[x == v, ] <- rep(as.numeric(alpha %*% expm::expm(S * v)), each = sum(x == v))
+  times <- unique(x)
+  out <- matrix(0, length(times), length(alpha))
+  for (i in seq_along(times)) {
+    out[i, ] <- if (times[i] == 0) alpha else alpha %*% expm::expm(S * times[i])
   }
-  out
+  out[match(x, times), , drop = FALSE]
 }
 
 #' @rdname phaseType

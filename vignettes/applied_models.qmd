@@ -367,6 +367,27 @@ ex$policy
 stopifnot(all.equal(unname(ex$value), c(-4.5 / 0.525, -20)))
 ```
 
+# How much does tomorrow’s forecast change the long-run climate?
+
+In the Land of Oz [@GrinsteadSnell, Example 11.1], raise the probability
+of a nice day after rain by $h$ and lower the probability of another
+rainy day by the same amount. The stationary nice-day mass satisfies
+$p_N=(1-p_N)/4+h p_R$. At $h=0$, $p_R=0.4$ by symmetry.
+Differentiating gives $p_N'=0.4/1.25=0.32$. A one percentage point
+shift therefore adds about 0.32 percentage points to the long-run
+share of nice days.
+
+```{r}
+#| label: oz-sensitivity
+weather <- c("rain", "nice", "snow")
+ozP <- matrix(c(.5, .25, .25, .5, 0, .5, .25, .25, .5), 3,
+              byrow = TRUE, dimnames = list(weather, weather))
+ozChain <- new("markovchain", states = weather, transitionMatrix = ozP)
+effect <- markovSensitivity(ozChain)$jacobian["nice", "rain->nice"]
+effect
+stopifnot(abs(effect - 0.32) < 1e-10)
+```
+
 # Absorbing chains: phase-type laws and quasi-stationarity
 
 ## Waiting for two heads in a row: discrete `phaseType()`

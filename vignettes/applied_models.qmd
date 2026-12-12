@@ -396,6 +396,25 @@ stopifnot(all.equal(dphasetype(n, waitHH), fibonacci(n - 1) / 2^n),
           all.equal(unname(c(m[[1]], m[[2]] - m[[1]]^2)), c(6, 22)))
 ```
 
+## How variable is the duration of a fair game?
+
+Consider the five-position absorbing walk in @GrinsteadSnell [Section 11.2].
+Paying one unit per step until absorption turns total reward into duration.
+The mean durations from positions 1, 2 and 3 are 3, 4 and 3 steps.
+For a second check, start at 2. Every two steps either end the game or
+return to 2, each with probability one half. Thus the duration is twice a
+geometric variable on $1,2,\ldots$, with variance 8 and second moment
+$8 + 4^2 = 24$. This last comparison follows from the model.
+
+```{r}
+#| label: walk-duration
+walk <- gamblersRuin(upperBound = 4, prob = 0.5)
+duration <- absorptionRewardMoments(walk, c(0, 1, 1, 1, 0))
+duration
+stopifnot(max(abs(duration[, 1, 1] - c(3, 4, 3))) < 1e-12,
+          abs(duration["2", 2, 1] - 24) < 1e-12)
+```
+
 ## A parallel system with repair: continuous `phaseType()`
 
 Two identical units work in parallel. Each fails at rate $\lambda$ and one

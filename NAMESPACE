@@ -191,3 +191,6 @@ importFrom(stats4,
 )
 importFrom(utils,packageDescription)
 useDynLib(markovchain, .registration = TRUE)
+export(markovSensitivity)
+export(markovElasticity)
+export(markovConditionNumber)

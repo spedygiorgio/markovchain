@@ -10,7 +10,8 @@ deltaMethodProperties(
   model = c("dtmc", "ctmc"),
   level = 0.95,
   possibleStates = character(),
-  absorbing = character()
+  absorbing = character(),
+  jacobianMethod = c("auto", "analytic", "numeric")
 )
 }
 \arguments{
@@ -43,6 +44,11 @@ named \code{"from->to"}.}
 fixed, not estimated, so data that stop at absorption can be used.
 They must not be left in the data. Every other state must be left at
 least once.}
+
+\item{jacobianMethod}{Auto uses analytical derivatives for steadyStates,
+meanAbsorptionTime, absorptionProbabilities, entropyRate and kemenyConstant
+where available, and central differences for other or custom statistics.
+Analytic rejects unsupported statistics. Numeric forces central differences.}
 }
 \value{
 An object of class \code{"markovchainDeltaMethod"}: a list with
@@ -74,11 +80,10 @@ the covariance of the estimated parameters and \eqn{J} the Jacobian of
 \eqn{g} with respect to them, and the interval \eqn{\hat g \pm z
   \hat\sigma}.
 
-The Jacobian is computed by central differences with relative steps of
-about \eqn{6 \times 10^{-6}} on the parameters that are not 0 (those
-that are 0 are estimated without error). A perturbed transition matrix
-is normalized by rows, which does not change the result because the
-covariance of a row is orthogonal to the vector of ones.
+The Jacobian uses positive entries in column-major order. Zero counts
+are held fixed, so uncertainty about unobserved edges is excluded.
+Discrete rows are normalized, giving direction e_j minus the fitted row.
+Numerical derivatives use a relative step of 0.000006.
 
 The intervals are asymptotic: they assume many observed transitions out
 of every state, and a statistic that is a smooth function of the chain

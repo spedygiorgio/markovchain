@@ -92,6 +92,7 @@ Collate:
     'random.R'
     'selectOrder.R'
     'sensitivity.R'
+    'markovSensitivity.R'
     'serialization.R'
     'spectralDiagnostics.R'
     'statisticalTests.R'

@@ -103,6 +103,10 @@
 #' @param model `"dtmc"` (default) or `"ctmc"`.
 #' @param level The confidence level.
 #' @param possibleStates Optional states to include even if not observed.
+#' @param jacobianMethod Auto uses analytical derivatives for steadyStates,
+#'   meanAbsorptionTime, absorptionProbabilities, entropyRate and kemenyConstant
+#'   where available, and central differences for other or custom statistics.
+#'   Analytic rejects unsupported statistics. Numeric forces central differences.
 #' @param absorbing Optional states known to be absorbing: their rows are
 #'   fixed, not estimated, so data that stop at absorption can be used.
 #'   They must not be left in the data. Every other state must be left at
@@ -121,11 +125,10 @@
 #'   \eqn{g} with respect to them, and the interval \eqn{\hat g \pm z
 #'   \hat\sigma}.
 #'
-#'   The Jacobian is computed by central differences with relative steps of
-#'   about \eqn{6 \times 10^{-6}} on the parameters that are not 0 (those
-#'   that are 0 are estimated without error). A perturbed transition matrix
-#'   is normalized by rows, which does not change the result because the
-#'   covariance of a row is orthogonal to the vector of ones.
+#'   The Jacobian uses positive entries in column-major order. Zero counts
+#'   are held fixed, so uncertainty about unobserved edges is excluded.
+#'   Discrete rows are normalized, giving direction e_j minus the fitted row.
+#'   Numerical derivatives use a relative step of 0.000006.
 #'
 #'   The intervals are asymptotic: they assume many observed transitions out
 #'   of every state, and a statistic that is a smooth function of the chain
@@ -177,7 +180,9 @@
 #' @export
 deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("dtmc", "ctmc"),
                                   level = 0.95, possibleStates = character(),
-                                  absorbing = character()) {
+                                  absorbing = character(),
+                                  jacobianMethod = c("auto", "analytic", "numeric")) {
+  jacobianMethod <- match.arg(jacobianMethod)
   model <- match.arg(model)
   if (length(level) != 1L || !is.numeric(level) || !is.finite(level) ||
       level <= 0 || level >= 1) {
@@ -189,7 +194,14 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
   } else {
     .deltaBuiltinsCTMC()
   }
-  statistics <- .parseStatistics(statistics, builtins)$statistics
+  parsed <- .parseStatistics(statistics, builtins)
+  statistics <- parsed$statistics
+  analytic <- parsed$builtinName %in% c("steadyStates", "meanAbsorptionTime",
+                                       "absorptionProbabilities", "entropyRate",
+                                       "kemenyConstant")
+  if (jacobianMethod == "analytic" && !all(analytic))
+    stop("No analytical Jacobian for ", paste(names(statistics)[!analytic], collapse = ", "))
+  if (jacobianMethod == "numeric") analytic[] <- FALSE
   absorbing <- as.character(absorbing)
 
   if (model == "dtmc") {
@@ -261,20 +273,42 @@ deltaMethodProperties <- function(data, statistics = "steadyStates", model = c("
   estimate <- evaluated$estimate
   widths <- evaluated$widths
   labels <- evaluated$labels
-  evaluateAt <- function(th) .evaluateStatistics(makeChain(th), statistics, widths)
-
-  # Jacobian by central differences with relative steps
   J <- matrix(0, length(estimate), length(theta), dimnames = list(labels, NULL))
-  for (k in seq_along(theta)) {
-    h <- 6e-6 * theta[k]
-    up <- theta; up[k] <- theta[k] + h
-    down <- theta; down[k] <- theta[k] - h
-    gUp <- evaluateAt(up)
-    gDown <- evaluateAt(down)
-    if (anyNA(gUp) || anyNA(gDown)) {
-      stop("a statistic cannot be computed near the estimate, so it cannot be differentiated.")
+  group <- rep(seq_along(statistics), widths)
+  for (m in which(analytic)) {
+    result <- markovSensitivity(chain, parsed$builtinName[m])
+    D <- result$jacobian
+    # Match the built-in's output order even if it sorts transient states.
+    own <- names(statistics[[m]](chain))
+    if (!is.null(own) && length(own) > 1L) D <- D[own, , drop = FALSE]
+    if (model == "dtmc") {
+      # Pull back through row normalization. Column j moves along e_j - p_i.
+      G <- matrix(0, nrow(D), length(free))
+      par <- result$parameters
+      index <- match(par$from, stateNames) + nrow(P) * (match(par$to, stateNames) - 1L)
+      G[, match(index, free)] <- D
+      for (idx in split(seq_along(free), rowOf)) {
+        offset <- G[, idx, drop = FALSE] %*% theta[idx]
+        G[, idx] <- G[, idx, drop = FALSE] - as.vector(offset)
+      }
+      D <- G
     }
-    J[, k] <- (gUp - gDown) / (2 * h)
+    J[group == m, ] <- D
+  }
+  if (any(!analytic)) {
+    evaluateAt <- function(th)
+      .evaluateStatistics(makeChain(th), statistics[!analytic], widths[!analytic])
+    for (k in seq_along(theta)) {
+      h <- 6e-6 * theta[k]
+      up <- down <- theta
+      up[k] <- theta[k] + h
+      down[k] <- theta[k] - h
+      gUp <- evaluateAt(up)
+      gDown <- evaluateAt(down)
+      if (any(!is.finite(c(gUp, gDown))))
+        stop("a statistic cannot be computed near the estimate, so it cannot be differentiated.")
+      J[!analytic[group], k] <- (gUp - gDown) / (2 * h)
+    }
   }
   V <- J %*% Sigma %*% t(J)
   dimnames(V) <- list(labels, labels)

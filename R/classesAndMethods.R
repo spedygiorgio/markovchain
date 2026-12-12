@@ -496,10 +496,10 @@ setValidity(
     }
     # Performs a set of checks. If any error arises, it ends up concatenated to errors
     
-    # Check all values of transition matrix belongs to [0, 1]
-    maybeProbabilities <- sapply(as.numeric(transitionMatrix), .isProbability)
-    
-    if (!any(maybeProbabilities)) {
+    # Preserve the diagnostic for matrices without a single probability.
+    # .checkMatrix below checks all entries and the row or column sums.
+    values <- as.numeric(transitionMatrix)
+    if (!any(values >= 0 & values <= 1, na.rm = TRUE)) {
       msg    <- "Error! Some elements of transitionMatrix are not probabilities"
       errors <- c(errors, msg)
     }

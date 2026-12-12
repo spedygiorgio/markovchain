@@ -1,2 +1,169 @@
 template:
   bootstrap: 5
+
+reference:
+- title: Create and inspect Markov chains
+  contents:
+  - markovchain-package
+  - markovchain-class
+  - markovchainList-class
+  - states
+  - transitionProbability
+  - name
+  - 'name<-'
+  - 'names,markovchain-method'
+  - identityChain
+  - randomMarkovChain
+  - dirichletChain
+  - ones
+  - zeros
+- title: Build models for common processes
+  contents:
+  - birthDeath
+  - boundedRandomWalk
+  - gamblersRuin
+  - urnModel
+  - populationGeneticsModel
+  - embeddedQueueChain
+  - thinningChain
+- title: Discretize continuous state spaces
+  contents:
+  - fitFunction
+  - tauchen
+  - tauchenHussey
+  - rouwenhorst
+- title: Fit chains and predict transitions
+  contents:
+  - dtmcFromEvents
+  - markovchainFit
+  - markovchainListFit
+  - conditionalDistribution
+  - priorDistribution
+  - inferHyperparam
+  - predictiveDistribution
+- title: Test assumptions and quantify uncertainty
+  contents:
+  - assessIndependence
+  - statisticalTests
+  - compareChains
+  - multinomialConfidenceIntervals
+  - bootstrapProperties
+  - deltaMethodProperties
+  - matches("^(sensitivity|markovSensitivity)$")
+- title: Simulate and visualize sequences
+  contents:
+  - rmarkovchain
+  - markovchainSequence
+  - plotSequence
+  - autoplot.markovchain
+  - timeCorrelations
+- title: Classify states and check chain properties
+  contents:
+  - period
+  - is.accessible
+  - is.irreducible
+  - is.regular
+  - is.reversible
+  - is.stochasticallyMonotone
+- title: Find stationary distributions and measure convergence
+  contents:
+  - redistribute
+  - steadyStates
+  - quasiStationary
+  - mixingTime
+  - relaxationTime
+  - spectralGap
+  - slem
+  - impliedTimescales
+  - kemenyConstant
+  - markovchainCache
+- title: Compute passage times and absorption probabilities
+  contents:
+  - firstPassage
+  - firstPassageMultiple
+  - meanFirstPassageTime
+  - meanRecurrenceTime
+  - hittingProbabilities
+  - committorAB
+  - absorptionProbabilities
+  - meanAbsorptionTime
+  - phaseType
+  - fitPhaseType
+  - fundamentalMatrix
+- title: Count visits and calculate rewards
+  contents:
+  - meanNumVisits
+  - noofVisitsDist
+  - expectedRewards
+  - matches("^(expectedRewardsBeforeHittingA|absorptionRewardMoments)$")
+- title: Measure entropy and divergence
+  contents:
+  - entropyRate
+  - normalizedEntropyRate
+  - topologicalEntropy
+  - divergenceRate
+- title: Transform chains and aggregate states
+  contents:
+  - subchain
+  - mergeWith
+  - lazyChain
+  - toNthOrder
+  - closestReversible
+  - toBoundedChain
+  - is.lumpable
+  - lump
+  - autoLump
+  - aggregateStates
+- title: Build and fit continuous-time chains
+  contents:
+  - ctmc-class
+  - birthDeathCTMC
+  - ctmcFromEvents
+  - ctmcFit
+  - freq2Generator
+  - transition2Generator
+  - generatorToTransitionMatrix
+- title: Simulate and analyze continuous-time chains
+  contents:
+  - rctmc
+  - probabilityatT
+  - is.CTMCirreducible
+  - is.CTMCergodic
+  - is.TimeReversible
+  - ExpectedTime
+  - occupationTime
+  - ctmcAbsorption
+  - ictmc-class
+  - impreciseProbabilityatT
+- title: Fit and predict higher-order chains
+  contents:
+  - selectOrder
+  - HigherOrderMarkovChain-class
+  - fitHigherOrder
+  - fitMTD
+  - higherOrderLogLik
+  - higherOrderPredict
+  - hommc-class
+  - fitHighOrderMultivarMC
+  - 'show,hommc-method'
+  - predictHommc
+- title: Solve Markov decision processes
+  contents:
+  - finiteHorizonMDP
+  - infiniteHorizonMDP
+  - inducedChain
+- title: Export chains
+  contents:
+  - toDictionary
+  - toDot
+  - toFile
+- title: Example datasets
+  contents:
+  - blanden
+  - craigsendi
+  - holson
+  - kullback
+  - preproglucacon
+  - rain
+  - sales
+  - tm_abs

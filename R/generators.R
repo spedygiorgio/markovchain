@@ -465,14 +465,16 @@ thinningChain <- function(survival, arrivals, upper, states = NULL,
   }
 
   P <- matrix(0, u + 1, u + 1, dimnames = list(states, states))
-  for (i in 0:u) {
-    b <- 0:i
-    pb <- dbinom(b, i, survival)
-    for (j in 0:(u - 1)) {
-      bb <- b[b <= j]
-      P[i + 1, j + 1] <- sum(pb[bb + 1] * pa[j - bb + 1])
-    }
-    P[i + 1, u + 1] <- sum(pb * tail[u - b + 1])
+  # Each additional individual contributes one Bernoulli trial.
+  # Once at the cap, both outcomes stay there. Keep the tail explicit
+  # to retain small overflow probabilities without subtracting from one.
+  P[1L, ] <- c(pa, tail[u + 1L])
+  left <- seq_len(u)
+  for (i in left) {
+    prev <- P[i, ]
+    P[i + 1L, ] <- (1 - survival) * prev +
+      survival * c(0, prev[left])
+    P[i + 1L, u + 1L] <- prev[u + 1L] + survival * prev[u]
   }
   P <- P / rowSums(P)   # removes rounding error only
 
@@ -625,9 +627,7 @@ embeddedQueueChain <- function(type = c("M/G/1", "GI/M/1"), rate, distribution, 
     for (i in 0:(n - 1)) {
       base <- max(i, 1) - 1
       if (n > 1) {
-        for (j in base:(n - 2)) {
-          P[i + 1, j + 1] <- w[j - base + 1]
-        }
+        P[i + 1, (base + 1):(n - 1)] <- w[seq_len(n - 1 - base)]
       }
       P[i + 1, n] <- max(0, 1 - sum(P[i + 1, ]))
     }
@@ -635,9 +635,7 @@ embeddedQueueChain <- function(type = c("M/G/1", "GI/M/1"), rate, distribution, 
     # finding i: the arrival leaves s = min(i + 1, K); the next one finds s - min(D, s)
     for (i in 0:(n - 1)) {
       s <- min(i + 1L, K)
-      for (j in 1:s) {
-        P[i + 1, j + 1] <- w[s - j + 1]
-      }
+      P[i + 1, 1L + seq_len(s)] <- w[s:1L]
       P[i + 1, 1] <- max(0, 1 - sum(P[i + 1, ]))
     }
   }
@@ -955,14 +953,14 @@ tauchen <- function(alpha, sigma, rho, size, k = 3) {
   # Row i: conditional mean of the next value; the first and last cells collect the tails.
   P <- matrix(0, n, n)
   condMean <- (1 - rho) * alpha + rho * y # length n, one per row
-  for (i in seq_len(n)) {
-    P[i, 1] <- stats::pnorm((y[1] - condMean[i] + w) / sigma)
-    P[i, n] <- 1 - stats::pnorm((y[n] - condMean[i] - w) / sigma)
-    if (n > 2L) {
-      for (j in 2:(n - 1L)) {
-        P[i, j] <- stats::pnorm((y[j] - condMean[i] + w) / sigma) -
-          stats::pnorm((y[j] - condMean[i] - w) / sigma)
-      }
+  P[, 1] <- stats::pnorm((y[1] - condMean + w) / sigma)
+  P[, n] <- 1 - stats::pnorm((y[n] - condMean - w) / sigma)
+  if (n > 2L) {
+    # Work by column to bound temporary storage at O(n).
+    for (j in 2:(n - 1L)) {
+      offset <- y[j] - condMean
+      P[, j] <- stats::pnorm((offset + w) / sigma) -
+        stats::pnorm((offset - w) / sigma)
     }
   }
 

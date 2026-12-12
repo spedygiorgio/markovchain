@@ -13,7 +13,8 @@ bootstrapProperties(
   type = c("percentile", "basic"),
   possibleStates = character(),
   epsilon = 0.25,
-  seed = NULL
+  seed = NULL,
+  absorbing = character()
 )
 }
 \arguments{
@@ -25,7 +26,9 @@ with the states as row and column names (only with
 \item{statistics}{Either a character vector of built-in statistics, among
 \code{"slem"}, \code{"spectralGap"}, \code{"relaxationTime"},
 \code{"mixingTime"} (the default four), \code{"entropyRate"},
-\code{"kemenyConstant"} and \code{"steadyStates"}, or a named list
+\code{"kemenyConstant"}, \code{"steadyStates"},
+\code{"meanAbsorptionTime"} and \code{"absorptionProbabilities"}
+(flattened, named \code{"from->to"}), or a named list
 whose elements are such names or functions of a \code{markovchain}
 object returning a numeric vector of fixed length (an unnamed built-in
 name is named after itself).}
@@ -53,6 +56,12 @@ the data, otherwise its transition probabilities cannot be estimated.}
 \item{seed}{An optional whole number. When given, the replicates are drawn
 after \code{set.seed(seed)} and the caller's random number stream is left
 untouched.}
+
+\item{absorbing}{Optional character vector of states known to be
+absorbing: their rows are not estimated but fixed to the transition to
+themselves, so sequences that end when they are entered can be used
+(otherwise a state never left in the data is an error). They must not
+be left in the data.}
 }
 \value{
 An object of class \code{"markovchainBootstrap"}, a list with:
@@ -145,7 +154,8 @@ a single sample path. \emph{The Annals of Applied Probability}, 29(4),
 2439-2480. \doi{10.1214/18-AAP1457}
 }
 \seealso{
-\code{\link{slem}}, \code{\link{spectralGap}},
+\code{\link{deltaMethodProperties}} for asymptotic (delta
+method) intervals, \code{\link{slem}}, \code{\link{spectralGap}},
 \code{\link{relaxationTime}}, \code{\link{mixingTime}},
 \code{\link{markovchainFit}} (whose \code{method = "bootstrap"} gives
 bootstrap standard errors of the transition probabilities themselves)

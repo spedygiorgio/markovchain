@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.9)  13 DEC 2026 14:50
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.9)  13 DEC 2026 14:53
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -855,12 +855,12 @@ Overfull \hbox (10.94998pt too wide) has occurred while \output is active
  []
 
 [10]
-</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcPlot-1.pdf, id=611, 614.295pt x 433.62pt>
+</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcPlot-1.pdf, id=587, 614.295pt x 433.62pt>
 File: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcPlot-1.pdf Graphic file (type pdf)
 <use /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcPlot-1.pdf>
 Package pdftex.def Info: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcPlot-1.pdf  used on input line 634.
 (pdftex.def)             Requested size: 309.85626pt x 218.72163pt.
-</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcPlotdiagram-1.pdf, id=612, 614.295pt x 433.62pt>
+</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcPlotdiagram-1.pdf, id=588, 614.295pt x 433.62pt>
 File: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcPlotdiagram-1.pdf Graphic file (type pdf)
 <use /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcPlotdiagram-1.pdf>
 Package pdftex.def Info: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcPlotdiagram-1.pdf  used on input line 648.
@@ -886,7 +886,7 @@ Overfull \hbox (10.94998pt too wide) has occurred while \output is active
  []
 
 [13]
-</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/fromAndTo-1.pdf, id=719, 614.295pt x 433.62pt>
+</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/fromAndTo-1.pdf, id=695, 614.295pt x 433.62pt>
 File: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/fromAndTo-1.pdf Graphic file (type pdf)
 <use /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/fromAndTo-1.pdf>
 Package pdftex.def Info: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/fromAndTo-1.pdf  used on input line 753.
@@ -1060,7 +1060,7 @@ Package xcolor Warning: Incompatible color definition on input line 1363.
 
 Package xcolor Warning: Incompatible color definition on input line 1363.
 
-</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcMathematics-1.pdf, id=1046, 614.295pt x 433.62pt>
+</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcMathematics-1.pdf, id=1022, 614.295pt x 433.62pt>
 File: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcMathematics-1.pdf Graphic file (type pdf)
 <use /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcMathematics-1.pdf>
 Package pdftex.def Info: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mcMathematics-1.pdf  used on input line 1382.
@@ -1279,7 +1279,7 @@ Package xcolor Warning: Incompatible color definition on input line 2144.
 
 LaTeX Warning: Reference `fig:autoplot-flow' on page 36 undefined on input line 2169.
 
-</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/autoplot-flow-1.pdf, id=1383, 614.295pt x 230.8625pt>
+</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/autoplot-flow-1.pdf, id=1359, 614.295pt x 230.8625pt>
 File: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/autoplot-flow-1.pdf Graphic file (type pdf)
 <use /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/autoplot-flow-1.pdf>
 Package pdftex.def Info: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/autoplot-flow-1.pdf  used on input line 2177.
@@ -1287,7 +1287,7 @@ Package pdftex.def Info: /home/runner/work/markovchain/markovchain/docs/articles
 
 LaTeX Warning: Reference `fig:autoplot-comparison' on page 36 undefined on input line 2192.
 
-</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/autoplot-comparison-1.pdf, id=1384, 614.295pt x 230.8625pt>
+</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/autoplot-comparison-1.pdf, id=1360, 614.295pt x 230.8625pt>
 File: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/autoplot-comparison-1.pdf Graphic file (type pdf)
 <use /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/autoplot-comparison-1.pdf>
 Package pdftex.def Info: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/autoplot-comparison-1.pdf  used on input line 2202.
@@ -1572,7 +1572,7 @@ Overfull \hbox (11.4962pt too wide) detected at line 2995
 []\T1/lmtt/m/sl/10.95 +              initial = "rain", seed = 1, main = "Weather state distribution") 
  []
 
-</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/plot-sequence-weather-1.pdf, id=1801, 614.295pt x 259.97125pt>
+</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/plot-sequence-weather-1.pdf, id=1777, 614.295pt x 259.97125pt>
 File: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/plot-sequence-weather-1.pdf Graphic file (type pdf)
 <use /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/plot-sequence-weather-1.pdf>
 Package pdftex.def Info: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/plot-sequence-weather-1.pdf  used on input line 2999.
@@ -1595,7 +1595,7 @@ Overfull \hbox (11.4962pt too wide) detected at line 3020
 []\T1/lmtt/m/sl/10.95 +                            chain = holsonChain, main = "Holson distribution") 
  []
 
-</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/plot-sequence-holson-1.pdf, id=1827, 614.295pt x 259.97125pt>
+</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/plot-sequence-holson-1.pdf, id=1803, 614.295pt x 259.97125pt>
 File: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/plot-sequence-holson-1.pdf Graphic file (type pdf)
 <use /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/plot-sequence-holson-1.pdf>
 Package pdftex.def Info: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/plot-sequence-holson-1.pdf  used on input line 3024.
@@ -2057,6 +2057,19 @@ Overfull \hbox (10.94998pt too wide) has occurred while \output is active
  []
 
 [87]
+
+Package xcolor Warning: Incompatible color definition on input line 5000.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5000.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5000.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5000.
+
+
 Overfull \hbox (10.94998pt too wide) has occurred while \output is active
 \T1/lmr/m/n/10.95 88 []
  []
@@ -2067,9 +2080,11 @@ Overfull \hbox (10.94998pt too wide) has occurred while \output is active
  []
 
 [89]
-Overfull \hbox (114.9734pt too wide) detected at line 5063
-[]\T1/lmtt/m/sl/10.95 R> rctmc(n = 3, ctmc = molecularCTMC, initDist = statesDist, out.type = "df", include.T0 = FALSE) 
- []
+
+Package xcolor Warning: Incompatible color definition on input line 5149.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5149.
 
 
 Overfull \hbox (10.94998pt too wide) has occurred while \output is active
@@ -2077,27 +2092,55 @@ Overfull \hbox (10.94998pt too wide) has occurred while \output is active
  []
 
 [90]
+
+Package xcolor Warning: Incompatible color definition on input line 5183.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5183.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5185.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5185.
+
+
 Overfull \hbox (10.94998pt too wide) has occurred while \output is active
 [] \T1/lmr/m/n/10.95 91
  []
 
 [91]
-
-Package xcolor Warning: Incompatible color definition on input line 5172.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5172.
-
-
-Overfull \hbox (241.44554pt too wide) detected at line 5192
-[]\T1/lmtt/m/sl/10.95 R> mcWeatherHalfDay <- new("markovchain",transitionMatrix=mcWeatherHalfDayTM,name="Half Day Weather Transition Matrix") 
+Overfull \hbox (91.97847pt too wide) detected at line 5215
+[]\T1/lmtt/m/sl/10.95 R> P <- markovchain:::zeros(2); P[1, 1] <- .9; P[1, 2] <- .1; P[2, 2] <- .95; P[2, 1] <- .05; 
  []
 
 
-Package xcolor Warning: Incompatible color definition on input line 5207.
+Overfull \hbox (5.74747pt too wide) detected at line 5217
+[]\T1/lmtt/m/sl/10.95 R> mcP <- new("markovchain", transitionMatrix = P, name = "Telephone company") 
+ []
 
 
-Package xcolor Warning: Incompatible color definition on input line 5207.
+Overfull \hbox (86.22974pt too wide) detected at line 5218
+[]\T1/lmtt/m/sl/10.95 R> M <- markovchain:::zeros(2); M[1, 1] <- -20; M[1, 2] <- -30; M[2, 1] <- -40; M[2, 2] <- 0 
+ []
+
+
+Package xcolor Warning: Incompatible color definition on input line 5255.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5255.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5258.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5258.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5261.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5261.
 
 
 Overfull \hbox (10.94998pt too wide) has occurred while \output is active
@@ -2105,21 +2148,23 @@ Overfull \hbox (10.94998pt too wide) has occurred while \output is active
  []
 
 [92]
-Overfull \hbox (258.69174pt too wide) detected at line 5218
-[]\T1/lmtt/m/sl/10.95 +   if (inherits(object, c("matrix","Matrix"))) generator_matrix<-object else generator_matrix<-as.matrix(object[["par"]]) 
- []
+
+Package xcolor Warning: Incompatible color definition on input line 5319.
 
 
-Package xcolor Warning: Incompatible color definition on input line 5260.
+Package xcolor Warning: Incompatible color definition on input line 5319.
 
 
-Package xcolor Warning: Incompatible color definition on input line 5260.
+Package xcolor Warning: Incompatible color definition on input line 5323.
 
 
-Package xcolor Warning: Incompatible color definition on input line 5260.
+Package xcolor Warning: Incompatible color definition on input line 5323.
 
 
-Package xcolor Warning: Incompatible color definition on input line 5260.
+Package xcolor Warning: Incompatible color definition on input line 5329.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5329.
 
 
 Overfull \hbox (10.94998pt too wide) has occurred while \output is active
@@ -2127,65 +2172,51 @@ Overfull \hbox (10.94998pt too wide) has occurred while \output is active
  []
 
 [93]
+Overfull \hbox (34.49113pt too wide) detected at line 5349
+[]\T1/lmtt/m/sl/10.95 +                        sigmaWeight = c("conditional", "unconditional", "floden"), 
+ []
+
+
 Overfull \hbox (10.94998pt too wide) has occurred while \output is active
 \T1/lmr/m/n/10.95 94 []
  []
 
 [94]
+Overfull \hbox (11.4962pt too wide) detected at line 5411
+[]\T1/lmtt/m/sl/10.95 +     trapezoid = stationaryVariance(fitFunction(betaKernel, n, "trapezoid")))) 
+ []
+
+
+Package xcolor Warning: Incompatible color definition on input line 5437.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5437.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5438.
+
+
 Overfull \hbox (10.94998pt too wide) has occurred while \output is active
 [] \T1/lmr/m/n/10.95 95
  []
 
 [95]
-
-Package xcolor Warning: Incompatible color definition on input line 5409.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5409.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5443.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5443.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5445.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5445.
-
-
 Overfull \hbox (10.94998pt too wide) has occurred while \output is active
 \T1/lmr/m/n/10.95 96 []
  []
 
 [96]
-Overfull \hbox (91.97847pt too wide) detected at line 5475
-[]\T1/lmtt/m/sl/10.95 R> P <- markovchain:::zeros(2); P[1, 1] <- .9; P[1, 2] <- .1; P[2, 2] <- .95; P[2, 1] <- .05; 
- []
+
+Package xcolor Warning: Incompatible color definition on input line 5503.
 
 
-Overfull \hbox (5.74747pt too wide) detected at line 5477
-[]\T1/lmtt/m/sl/10.95 R> mcP <- new("markovchain", transitionMatrix = P, name = "Telephone company") 
- []
+Package xcolor Warning: Incompatible color definition on input line 5503.
 
 
-Overfull \hbox (86.22974pt too wide) detected at line 5478
-[]\T1/lmtt/m/sl/10.95 R> M <- markovchain:::zeros(2); M[1, 1] <- -20; M[1, 2] <- -30; M[2, 1] <- -40; M[2, 2] <- 0 
- []
+Package xcolor Warning: Incompatible color definition on input line 5505.
 
 
-Package xcolor Warning: Incompatible color definition on input line 5515.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5515.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5518.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5518.
+Package xcolor Warning: Incompatible color definition on input line 5505.
 
 
 Overfull \hbox (10.94998pt too wide) has occurred while \output is active
@@ -2193,23 +2224,9 @@ Overfull \hbox (10.94998pt too wide) has occurred while \output is active
  []
 
 [97]
-
-Package xcolor Warning: Incompatible color definition on input line 5521.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5521.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5579.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5579.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5583.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5583.
+Overfull \hbox (5.74747pt too wide) detected at line 5581
+[]\T1/lmtt/m/sl/10.95 +                          name = paste("TransitionsSinceAge", age, sep = "")) 
+ []
 
 
 Overfull \hbox (10.94998pt too wide) has occurred while \output is active
@@ -2217,16 +2234,21 @@ Overfull \hbox (10.94998pt too wide) has occurred while \output is active
  []
 
 [98]
-
-Package xcolor Warning: Incompatible color definition on input line 5589.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5589.
-
-
-Overfull \hbox (34.49113pt too wide) detected at line 5609
-[]\T1/lmtt/m/sl/10.95 +                        sigmaWeight = c("conditional", "unconditional", "floden"), 
+Overfull \hbox (22.99367pt too wide) detected at line 5642
+[]\T1/lmtt/m/sl/10.95 R> mean(rowMeans(12000*temp%*%( matrix((1+0.02)^-seq(from=0, to=ncol(temp)-1))))) 
  []
+
+
+Package xcolor Warning: Incompatible color definition on input line 5651.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5651.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5651.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5651.
 
 
 Overfull \hbox (10.94998pt too wide) has occurred while \output is active
@@ -2234,24 +2256,28 @@ Overfull \hbox (10.94998pt too wide) has occurred while \output is active
  []
 
 [99]
-Overfull \hbox (11.4962pt too wide) detected at line 5671
-[]\T1/lmtt/m/sl/10.95 +     trapezoid = stationaryVariance(fitFunction(betaKernel, n, "trapezoid")))) 
- []
+</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mobility-1.pdf, id=3343, 614.295pt x 433.62pt>
+File: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mobility-1.pdf Graphic file (type pdf)
+<use /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mobility-1.pdf>
+Package pdftex.def Info: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mobility-1.pdf  used on input line 5677.
+(pdftex.def)             Requested size: 309.85626pt x 218.72163pt.
+
+Package xcolor Warning: Incompatible color definition on input line 5703.
+
+
+Package xcolor Warning: Incompatible color definition on input line 5703.
 
 
 Overfull \hbox (16.42497pt too wide) has occurred while \output is active
 \T1/lmr/m/n/10.95 100 []
  []
 
-[100]
+[100 </home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mobility-1.pdf>]
 
-Package xcolor Warning: Incompatible color definition on input line 5697.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5697.
+Package xcolor Warning: Incompatible color definition on input line 5734.
 
 
-Package xcolor Warning: Incompatible color definition on input line 5698.
+Package xcolor Warning: Incompatible color definition on input line 5734.
 
 
 Overfull \hbox (16.42497pt too wide) has occurred while \output is active
@@ -2260,16 +2286,13 @@ Overfull \hbox (16.42497pt too wide) has occurred while \output is active
 
 [101]
 
-Package xcolor Warning: Incompatible color definition on input line 5763.
+Package xcolor Warning: Incompatible color definition on input line 5790.
 
 
-Package xcolor Warning: Incompatible color definition on input line 5763.
+Package xcolor Warning: Incompatible color definition on input line 5790.
 
 
-Package xcolor Warning: Incompatible color definition on input line 5765.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5765.
+Package xcolor Warning: Incompatible color definition on input line 5792.
 
 
 Overfull \hbox (16.42497pt too wide) has occurred while \output is active
@@ -2277,97 +2300,21 @@ Overfull \hbox (16.42497pt too wide) has occurred while \output is active
  []
 
 [102]
-Overfull \hbox (5.74747pt too wide) detected at line 5841
-[]\T1/lmtt/m/sl/10.95 +                          name = paste("TransitionsSinceAge", age, sep = "")) 
- []
-
-
 Overfull \hbox (16.42497pt too wide) has occurred while \output is active
 [] \T1/lmr/m/n/10.95 103
  []
 
 [103]
-Overfull \hbox (22.99367pt too wide) detected at line 5902
-[]\T1/lmtt/m/sl/10.95 R> mean(rowMeans(12000*temp%*%( matrix((1+0.02)^-seq(from=0, to=ncol(temp)-1))))) 
- []
-
-
-Package xcolor Warning: Incompatible color definition on input line 5911.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5911.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5911.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5911.
-
-
 Overfull \hbox (16.42497pt too wide) has occurred while \output is active
 \T1/lmr/m/n/10.95 104 []
  []
 
 [104]
-</home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mobility-1.pdf, id=3508, 614.295pt x 433.62pt>
-File: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mobility-1.pdf Graphic file (type pdf)
-<use /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mobility-1.pdf>
-Package pdftex.def Info: /home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mobility-1.pdf  used on input line 5937.
-(pdftex.def)             Requested size: 309.85626pt x 218.72163pt.
-
 Overfull \hbox (16.42497pt too wide) has occurred while \output is active
 [] \T1/lmr/m/n/10.95 105
  []
 
-[105 </home/runner/work/markovchain/markovchain/docs/articles/an_introduction_to_markovchain_package_files/figure-latex/mobility-1.pdf>]
-
-Package xcolor Warning: Incompatible color definition on input line 5963.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5963.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5994.
-
-
-Package xcolor Warning: Incompatible color definition on input line 5994.
-
-
-Overfull \hbox (16.42497pt too wide) has occurred while \output is active
-\T1/lmr/m/n/10.95 106 []
- []
-
-[106]
-
-Package xcolor Warning: Incompatible color definition on input line 6050.
-
-
-Package xcolor Warning: Incompatible color definition on input line 6050.
-
-
-Package xcolor Warning: Incompatible color definition on input line 6052.
-
-
-Overfull \hbox (16.42497pt too wide) has occurred while \output is active
-[] \T1/lmr/m/n/10.95 107
- []
-
-[107]
-Overfull \hbox (16.42497pt too wide) has occurred while \output is active
-\T1/lmr/m/n/10.95 108 []
- []
-
-[108]
-Overfull \hbox (16.42497pt too wide) has occurred while \output is active
-[] \T1/lmr/m/n/10.95 109
- []
-
-[109]
-Overfull \hbox (16.42497pt too wide) has occurred while \output is active
-\T1/lmr/m/n/10.95 110 []
- []
-
-[110] (./an_introduction_to_markovchain_package.bbl
+[105] (./an_introduction_to_markovchain_package.bbl
 
 Package xcolor Warning: Incompatible color definition on input line 14.
 
@@ -2396,10 +2343,10 @@ Package xcolor Warning: Incompatible color definition on input line 102.
 
 
 Overfull \hbox (16.42497pt too wide) has occurred while \output is active
-[] \T1/lmr/m/n/10.95 111
+\T1/lmr/m/n/10.95 106 []
  []
 
-[111
+[106
 
 ]
 
@@ -2431,10 +2378,10 @@ Underfull \hbox (badness 2894) in paragraph at lines 185--188
 
 
 Overfull \hbox (16.42497pt too wide) has occurred while \output is active
-\T1/lmr/m/n/10.95 112 []
+[] \T1/lmr/m/n/10.95 107
  []
 
-[112]
+[107]
 
 Package xcolor Warning: Incompatible color definition on input line 197.
 
@@ -2445,161 +2392,158 @@ Package xcolor Warning: Incompatible color definition on input line 203.
 Package xcolor Warning: Incompatible color definition on input line 210.
 
 
-Package xcolor Warning: Incompatible color definition on input line 226.
+Package xcolor Warning: Incompatible color definition on input line 221.
 
 
-Package xcolor Warning: Incompatible color definition on input line 253.
+Package xcolor Warning: Incompatible color definition on input line 248.
 
 
-Package xcolor Warning: Incompatible color definition on input line 269.
+Package xcolor Warning: Incompatible color definition on input line 264.
 
 
-Package xcolor Warning: Incompatible color definition on input line 275.
+Package xcolor Warning: Incompatible color definition on input line 270.
+
+
+Package xcolor Warning: Incompatible color definition on input line 280.
 
 
 Package xcolor Warning: Incompatible color definition on input line 285.
 
 
 Overfull \hbox (16.42497pt too wide) has occurred while \output is active
-[] \T1/lmr/m/n/10.95 113
+\T1/lmr/m/n/10.95 108 []
  []
 
-[113]
+[108]
 
-Package xcolor Warning: Incompatible color definition on input line 290.
-
-
-Package xcolor Warning: Incompatible color definition on input line 296.
+Package xcolor Warning: Incompatible color definition on input line 291.
 
 
-Package xcolor Warning: Incompatible color definition on input line 302.
+Package xcolor Warning: Incompatible color definition on input line 297.
 
 
-Package xcolor Warning: Incompatible color definition on input line 314.
+Package xcolor Warning: Incompatible color definition on input line 309.
 
 
-Package xcolor Warning: Incompatible color definition on input line 324.
+Package xcolor Warning: Incompatible color definition on input line 320.
 
 
-Package xcolor Warning: Incompatible color definition on input line 330.
+Package xcolor Warning: Incompatible color definition on input line 326.
 
 
-Package xcolor Warning: Incompatible color definition on input line 336.
+Package xcolor Warning: Incompatible color definition on input line 332.
 
 
-Package xcolor Warning: Incompatible color definition on input line 342.
+Package xcolor Warning: Incompatible color definition on input line 343.
 
 
-Package xcolor Warning: Incompatible color definition on input line 353.
+Package xcolor Warning: Incompatible color definition on input line 358.
 
 
-Overfull \hbox (16.42497pt too wide) has occurred while \output is active
-\T1/lmr/m/n/10.95 114 []
- []
-
-[114]
-
-Package xcolor Warning: Incompatible color definition on input line 368.
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 366--369
+Underfull \hbox (badness 10000) in paragraph at lines 356--359
 \T1/lmtt/m/n/10.95 web / 20150721052835 / http : / / www . dartmouth . edu / ~chance / teaching _ aids / books _
  []
 
 
-Package xcolor Warning: Incompatible color definition on input line 374.
+Package xcolor Warning: Incompatible color definition on input line 364.
 
 
-Package xcolor Warning: Incompatible color definition on input line 380.
+Overfull \hbox (16.42497pt too wide) has occurred while \output is active
+[] \T1/lmr/m/n/10.95 109
+ []
+
+[109]
+
+Package xcolor Warning: Incompatible color definition on input line 370.
 
 
-Package xcolor Warning: Incompatible color definition on input line 386.
+Package xcolor Warning: Incompatible color definition on input line 376.
 
 
-Package xcolor Warning: Incompatible color definition on input line 392.
+Package xcolor Warning: Incompatible color definition on input line 382.
 
 
-Package xcolor Warning: Incompatible color definition on input line 393.
+Package xcolor Warning: Incompatible color definition on input line 383.
 
 
-Package xcolor Warning: Incompatible color definition on input line 399.
+Package xcolor Warning: Incompatible color definition on input line 389.
 
 
-Package xcolor Warning: Incompatible color definition on input line 405.
+Package xcolor Warning: Incompatible color definition on input line 395.
 
 
-Package xcolor Warning: Incompatible color definition on input line 411.
+Package xcolor Warning: Incompatible color definition on input line 401.
 
 
-Package xcolor Warning: Incompatible color definition on input line 417.
+Package xcolor Warning: Incompatible color definition on input line 407.
 
 
-Package xcolor Warning: Incompatible color definition on input line 422.
+Package xcolor Warning: Incompatible color definition on input line 412.
 
 
-Package xcolor Warning: Incompatible color definition on input line 437.
+Package xcolor Warning: Incompatible color definition on input line 427.
 
 
-Underfull \hbox (badness 1852) in paragraph at lines 435--438
+Underfull \hbox (badness 1852) in paragraph at lines 425--428
 []\T1/lmr/m/n/10.95 Wolfram Re-search I (2013b).  ``Struc-tural Prop-er-ties of Fi-nite Markov Pro-cesses.''
  []
 
 
-Package xcolor Warning: Incompatible color definition on input line 443.
+Package xcolor Warning: Incompatible color definition on input line 433.
 
 )
 
-Package xcolor Warning: Incompatible color definition on input line 6065.
+Package xcolor Warning: Incompatible color definition on input line 5805.
 
 
-Package xcolor Warning: Incompatible color definition on input line 6065.
+Package xcolor Warning: Incompatible color definition on input line 5805.
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 6065--6065
-
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 6065--6065
+Underfull \hbox (badness 10000) in paragraph at lines 5805--5805
 
  []
 
 
-Overfull \hbox (16.42497pt too wide) has occurred while \output is active
-[] \T1/lmr/m/n/10.95 115
- []
-
-[115]
-
-Package xcolor Warning: Incompatible color definition on input line 6065.
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 6065--6065
-
- []
-
-
-Package xcolor Warning: Incompatible color definition on input line 6065.
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 6065--6065
-
- []
-
-
-Package xcolor Warning: Incompatible color definition on input line 6065.
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 6065--6065
+Underfull \hbox (badness 10000) in paragraph at lines 5805--5805
 
  []
 
 
 Overfull \hbox (16.42497pt too wide) has occurred while \output is active
-\T1/lmr/m/n/10.95 116 []
+\T1/lmr/m/n/10.95 110 []
  []
 
-[116] (./an_introduction_to_markovchain_package.aux)
+[110]
+
+Package xcolor Warning: Incompatible color definition on input line 5805.
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 5805--5805
+
+ []
+
+
+Package xcolor Warning: Incompatible color definition on input line 5805.
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 5805--5805
+
+ []
+
+
+Package xcolor Warning: Incompatible color definition on input line 5805.
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 5805--5805
+
+ []
+
+
+Overfull \hbox (16.42497pt too wide) has occurred while \output is active
+[] \T1/lmr/m/n/10.95 111
+ []
+
+[111] (./an_introduction_to_markovchain_package.aux)
  ***********
 LaTeX2e <2026-11-01>
 L3 programming layer <2026-12-02>
@@ -2608,21 +2552,21 @@ L3 programming layer <2026-12-02>
 LaTeX Warning: There were undefined references.
 
 Package rerunfilecheck Info: File `an_introduction_to_markovchain_package.out' has not changed.
-(rerunfilecheck)             Checksum: 20EAEA8B9971421CF872107E4895C632;21761.
+(rerunfilecheck)             Checksum: E1CF191CCCFE8BBACE345014236E3E73;20252.
  ) 
 Here is how much of TeX's memory you used:
- 25262 strings out of 468869
- 490494 string characters out of 5452076
- 844847 words of memory out of 5000000
- 51492 multiletter control sequences out of 15000+600000
+ 25112 strings out of 468869
+ 487298 string characters out of 5452076
+ 843536 words of memory out of 5000000
+ 51469 multiletter control sequences out of 15000+600000
  730065 words of font info for 101 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
  107i,11n,118p,1323b,688s stack positions out of 10000i,1000n,20000p,200000b,200000s
-</home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmb10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmbo10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmex10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi6.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr6.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr9.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmri10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmri12.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmro10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmss10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmssbx10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsso10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy6.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt9.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtto10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
-Output written on an_introduction_to_markovchain_package.pdf (116 pages, 973748 bytes).
+</home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmb10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmbo10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmex10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi6.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr6.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr9.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmri10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmri12.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmro10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmss10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmssbx10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsso10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt8.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt9.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtto10.pfb></home/runner/.TinyTeX/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
+Output written on an_introduction_to_markovchain_package.pdf (111 pages, 952312 bytes).
 PDF statistics:
- 4373 PDF objects out of 5155 (max. 8388607)
- 4136 compressed objects within 42 object streams
- 2627 named destinations out of 2984 (max. 500000)
- 746 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 4173 PDF objects out of 4296 (max. 8388607)
+ 3945 compressed objects within 40 object streams
+ 2500 named destinations out of 2984 (max. 500000)
+ 698 words of extra memory for PDF output out of 10000 (max. 10000000)
 

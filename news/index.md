@@ -2,6 +2,28 @@
 
 ## markovchain (development version)
 
+- New vignette “Continuous time Markov chains with the markovchain
+  package”: a guided tour of the functions for continuous time chains
+  (generators, [`ctmcFromEvents()`](../reference/ctmcFromEvents.md) and
+  [`birthDeathCTMC()`](../reference/birthDeathCTMC.md),
+  [`rctmc()`](../reference/rctmc.md),
+  [`probabilityatT()`](../reference/probabilityatT.md),
+  [`occupationTime()`](../reference/occupationTime.md), ergodicity and
+  stationarity, absorption, reward moments and discounted rewards,
+  phase-type laws,
+  [`quasiStationary()`](../reference/quasiStationary.md), sensitivity,
+  [`ctmcFit()`](../reference/ctmcFit.md) with `endTime`,
+  [`deltaMethodProperties()`](../reference/deltaMethodProperties.md) and
+  [`bootstrapProperties()`](../reference/bootstrapProperties.md) with
+  `model = "ctmc"`, the embedding problem), each example checked with
+  [`stopifnot()`](https://rdrr.io/r/base/stopifnot.html) against a
+  closed-form result. The section on continuous time chains of the
+  introductory vignette is shortened to a summary that points to it; its
+  example of the matrix logarithm of the weather chain is dropped,
+  because that transition matrix is singular and has no generator. The
+  examples of reward moments of an Erlang lifetime and of a censored
+  [`ctmcFit()`](../reference/ctmcFit.md) path move from the vignette of
+  worked examples to the new one.
 - Added raw and discounted state reward moments, variance, standard
   deviation and covariance up to absorption for discrete and continuous
   time chains.

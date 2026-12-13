@@ -11,7 +11,9 @@ numbers the source reports. Every comparison is also checked with
 [`stopifnot()`](https://rdrr.io/r/base/stopifnot.html), so the vignette
 fails to build if a result changes. The last section lists the
 comparisons and the few small differences found, all of them due to
-rounding in the sources.
+rounding in the sources. The functions for continuous time chains are
+introduced one at a time, on small examples, in the vignette “Continuous
+time Markov chains with the markovchain package”.
 
 ## A discrete time inventory model: `dtmcFromEvents()`
 
@@ -977,28 +979,67 @@ ozLogit$ci["steadyStates.nice", ]
 stopifnot(max(abs(ozLogit$ci["steadyStates.nice", ] - limits)) < 1e-8)
 ```
 
+### Kemeny’s constant of a two-state chain: `markovSensitivity()`
+
+For $P = \begin{pmatrix}
+{1 - a} & a \\
+b & {1 - b}
+\end{pmatrix}$ the second eigenvalue is $1 - a - b$, so Kemeny’s
+constant is $1/(a + b)$([Kemeny and Snell 1960](#ref-kemeny1960finite))
+and its derivative with respect to $a$ is $-1/(a + b)^{2}$. The
+stationary probability of the second state is $a/(a + b)$; its
+elasticity with respect to $a$, the relative change for a relative
+change of $a$([Caswell 2019](#ref-caswell2019sensitivity)), is
+$b/(a + b)$, the stationary probability of the first state.
+
+``` r
+a <- 0.2; b <- 0.3
+two <- new("markovchain", states = c("A", "B"),
+           transitionMatrix = matrix(c(1 - a, a, b, 1 - b), 2, byrow = TRUE))
+K <- markovSensitivity(two, "kemenyConstant")
+K$jacobian
+```
+
+                   B->A A->B
+    kemenyConstant   -4   -4
+
+``` r
+markovElasticity(two)
+```
+
+      B->A A->B
+    A  0.4 -0.4
+    B -0.6  0.6
+
+``` r
+stopifnot(abs(K$value - 1 / (a + b)) < 1e-12,
+          abs(K$jacobian[1, "A->B"] + 1 / (a + b)^2) < 1e-12,
+          abs(markovElasticity(two)["B", "A->B"] - b / (a + b)) < 1e-12)
+```
+
 ## Summary of the comparisons
 
-| Example                                      | Source                                                          | Reported                                                                                       | `markovchain`                                                       |
-|----------------------------------------------|-----------------------------------------------------------------|------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
-| Camera store, steady state                   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.5  | 0.286, 0.285, 0.263, 0.166                                                                     | same (3 decimals)                                                   |
-| Camera store, storage cost                   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.5  | 5.662                                                                                          | 5.669 (the source uses rounded probabilities)                       |
-| Camera store, $\mu_{10},\mu_{20},\mu_{30}$   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.6  | 1.58, 2.51, 3.50                                                                               | 1.582, 2.503, 3.499 (rounding in the source)                        |
-| Machine shop, steady state                   | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.8  | 2/5, 2/5, 1/5                                                                                  | same                                                                |
-| M/M/3, Erlang C                              | Gross et al. ([2008](#ref-gross2008queueing))                   | formula                                                                                        | same (to $10^{-10}$)                                                |
-| M/D/1 and M/E$_{2}$/1, mean number in system | Gross et al. ([2008](#ref-gross2008queueing))                   | Pollaczek-Khinchine                                                                            | same                                                                |
-| D/M/1, arrival-point distribution            | Gross et al. ([2008](#ref-gross2008queueing))                   | geometric, root $\sigma$                                                                       | same                                                                |
-| INAR(1), stationary law                      | Al-Osh and Alzaid ([1987](#ref-alosh1987inar))                  | Poisson($\lambda/(1 - \alpha)$)                                                                | same (to $10^{-12}$)                                                |
-| Machine maintenance, average cost            | Hillier and Lieberman ([2005](#ref-hillier2005ior))             | \$1,667 per week                                                                               | 1,666.67                                                            |
-| Machine maintenance, discounted              | Hillier and Lieberman ([2005](#ref-hillier2005ior))             | 14,949; 16,262; 18,636; 19,454                                                                 | 14,948.56; 16,261.64; 18,635.47; 19,453.70                          |
-| Successive approximations                    | Hillier and Lieberman ([2005](#ref-hillier2005ior))             | $V_{1}^{3} = 4041$, $V_{3}^{3} = 7165$, other values                                           | 4040.31, 7164.38 (the source uses the rounded $V^{2}$); others same |
-| Two-state MDP, discounted                    | Puterman ([1994](#ref-puterman1994mdp))                         | $-8.571$, $-20$                                                                                | same                                                                |
-| Waiting time for two heads                   | Feller ([1968](#ref-feller1968))                                | $F_{n - 1}/2^{n}$, mean 6, variance 22                                                         | same                                                                |
-| Parallel system with repair, MTTF            | Trivedi ([2002](#ref-trivedi2002))                              | $(3\lambda + \mu)/(2\lambda^{2})$                                                              | same                                                                |
-| Discrete system, MTTF and availability       | Gavrilopoulos et al. ([2026](#ref-gavrilopoulos2026)), Sec. 6.2 | 6.9048, 0.7921                                                                                 | 6.9048, 0.7921                                                      |
-| Exponential fit with censoring               | closed form (failures / time at risk)                           |                                                                                                | same                                                                |
-| Gambler’s ruin, quasi-stationary law         | Darroch and Seneta ([1965](#ref-darroch1965)); closed form      | $(p/q)^{k/2}{\sin}(k\pi/N)$, $2\sqrt{pq}{\cos}(\pi/N)$                                         | same (to $10^{-10}$)                                                |
-| Availability, delta method intervals         | Gavrilopoulos et al. ([2026](#ref-gavrilopoulos2026)), Table 1  | $\lbrack 0.7429,0.8412\rbrack$, $\lbrack 0.7675,0.8166\rbrack$, $\lbrack 0.7811,0.8031\rbrack$ | same (4 decimals)                                                   |
+| Example                                           | Source                                                          | Reported                                                                                       | `markovchain`                                                       |
+|---------------------------------------------------|-----------------------------------------------------------------|------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| Camera store, steady state                        | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.5  | 0.286, 0.285, 0.263, 0.166                                                                     | same (3 decimals)                                                   |
+| Camera store, storage cost                        | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.5  | 5.662                                                                                          | 5.669 (the source uses rounded probabilities)                       |
+| Camera store, $\mu_{10},\mu_{20},\mu_{30}$        | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.6  | 1.58, 2.51, 3.50                                                                               | 1.582, 2.503, 3.499 (rounding in the source)                        |
+| Machine shop, steady state                        | Hillier and Lieberman ([2021](#ref-hillier2021ior)), Sec. 28.8  | 2/5, 2/5, 1/5                                                                                  | same                                                                |
+| M/M/3, Erlang C                                   | Gross et al. ([2008](#ref-gross2008queueing))                   | formula                                                                                        | same (to $10^{-10}$)                                                |
+| M/D/1 and M/E$_{2}$/1, mean number in system      | Gross et al. ([2008](#ref-gross2008queueing))                   | Pollaczek-Khinchine                                                                            | same                                                                |
+| D/M/1, arrival-point distribution                 | Gross et al. ([2008](#ref-gross2008queueing))                   | geometric, root $\sigma$                                                                       | same                                                                |
+| INAR(1), stationary law                           | Al-Osh and Alzaid ([1987](#ref-alosh1987inar))                  | Poisson($\lambda/(1 - \alpha)$)                                                                | same (to $10^{-12}$)                                                |
+| Machine maintenance, average cost                 | Hillier and Lieberman ([2005](#ref-hillier2005ior))             | \$1,667 per week                                                                               | 1,666.67                                                            |
+| Two-state chain, Kemeny’s constant and derivative | Kemeny and Snell ([1960](#ref-kemeny1960finite))                | $1/(a + b)$, $-1/(a + b)^{2}$                                                                  | same (to $10^{-12}$)                                                |
+| Machine maintenance, discounted                   | Hillier and Lieberman ([2005](#ref-hillier2005ior))             | 14,949; 16,262; 18,636; 19,454                                                                 | 14,948.56; 16,261.64; 18,635.47; 19,453.70                          |
+| Successive approximations                         | Hillier and Lieberman ([2005](#ref-hillier2005ior))             | $V_{1}^{3} = 4041$, $V_{3}^{3} = 7165$, other values                                           | 4040.31, 7164.38 (the source uses the rounded $V^{2}$); others same |
+| Two-state MDP, discounted                         | Puterman ([1994](#ref-puterman1994mdp))                         | $-8.571$, $-20$                                                                                | same                                                                |
+| Waiting time for two heads                        | Feller ([1968](#ref-feller1968))                                | $F_{n - 1}/2^{n}$, mean 6, variance 22                                                         | same                                                                |
+| Parallel system with repair, MTTF                 | Trivedi ([2002](#ref-trivedi2002))                              | $(3\lambda + \mu)/(2\lambda^{2})$                                                              | same                                                                |
+| Discrete system, MTTF and availability            | Gavrilopoulos et al. ([2026](#ref-gavrilopoulos2026)), Sec. 6.2 | 6.9048, 0.7921                                                                                 | 6.9048, 0.7921                                                      |
+| Exponential fit with censoring                    | closed form (failures / time at risk)                           |                                                                                                | same                                                                |
+| Gambler’s ruin, quasi-stationary law              | Darroch and Seneta ([1965](#ref-darroch1965)); closed form      | $(p/q)^{k/2}{\sin}(k\pi/N)$, $2\sqrt{pq}{\cos}(\pi/N)$                                         | same (to $10^{-10}$)                                                |
+| Availability, delta method intervals              | Gavrilopoulos et al. ([2026](#ref-gavrilopoulos2026)), Table 1  | $\lbrack 0.7429,0.8412\rbrack$, $\lbrack 0.7675,0.8166\rbrack$, $\lbrack 0.7811,0.8031\rbrack$ | same (4 decimals)                                                   |
 
 ## References
 
@@ -1012,6 +1053,9 @@ about Markov Chains.” *The Annals of Mathematical Statistics*, 89–110.
 Asmussen, Søren, Olle Nerman, and Marita Olsson. 1996. “Fitting
 Phase-Type Distributions via the EM Algorithm.” *Scandinavian Journal of
 Statistics* 23 (4): 419–41.
+
+Caswell, Hal. 2019. *Sensitivity Analysis: Matrix Methods in Demography
+and Ecology*. Springer.
 
 Darroch, J. N., and E. Seneta. 1965. “On Quasi-Stationary Distributions
 in Absorbing Discrete-Time Finite Markov Chains.” *Journal of Applied
@@ -1037,6 +1081,9 @@ Operations Research*. 8th ed. McGraw-Hill.
 
 Hillier, Frederick S., and Gerald J. Lieberman. 2021. *Introduction to
 Operations Research*. 11th ed. McGraw-Hill Education.
+
+Kemeny, John G., and James Laurie Snell. 1960. *Finite Markov Chains*.
+D. Van Nostrand.
 
 Norris, J. R. 1998. *Markovchains*. Cambridge University Press.
 

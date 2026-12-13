@@ -36,6 +36,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/an_introduction_to_markovchain_package.pdf">The markovchain Package: A Package for Easily Handling Discrete Markov Chains in R (PDF)</a></li>
     <li><a class="dropdown-item" href="../articles/applied_models.html">Inventories, queues, absorbing chains and decision processes: worked examples checked against the literature</a></li>
+    <li><a class="dropdown-item" href="../articles/continuous_time_markov_chains.html">Continuous time Markov chains with the markovchain package</a></li>
     <li><a class="dropdown-item" href="../articles/gsoc_2017_additions.html">Google Summer of Code 2017 Additions</a></li>
     <li><a class="dropdown-item" href="../articles/higher_order_markov_chains.html">Higher order Markov chains</a></li>
   </ul>
@@ -74,7 +75,7 @@
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/spedygiorgio/markovchain/" class="external-link">markovchain</a></span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>This vignette shows how to build and analyse models with some of the newer functions of the package. Each example comes from a textbook or a published source, and the output of the package is compared with the numbers the source reports. Every comparison is also checked with <code><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot()</a></code>, so the vignette fails to build if a result changes. The last section lists the comparisons and the few small differences found, all of them due to rounding in the sources.</p>
+<p>This vignette shows how to build and analyse models with some of the newer functions of the package. Each example comes from a textbook or a published source, and the output of the package is compared with the numbers the source reports. Every comparison is also checked with <code><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot()</a></code>, so the vignette fails to build if a result changes. The last section lists the comparisons and the few small differences found, all of them due to rounding in the sources. The functions for continuous time chains are introduced one at a time, on small examples, in the vignette “Continuous time Markov chains with the markovchain package”.</p>
 <section class="section level2"><h2 id="a-discrete-time-inventory-model-dtmcfromevents">A discrete time inventory model: <code>dtmcFromEvents()</code>
 <a class="anchor" aria-label="anchor" href="#a-discrete-time-inventory-model-dtmcfromevents"></a>
 </h2>
@@ -768,6 +769,33 @@ delta     7.276799 6.341391 8.212207</code></pre>
 <div class="sourceCode cell-code" id="cb129"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">ozLogit</span><span class="op">$</span><span class="va">ci</span><span class="op">[</span><span class="st">"steadyStates.nice"</span>, <span class="op">]</span> <span class="op">-</span> <span class="va">limits</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-8</span><span class="op">)</span></span></code></pre></div>
 </div>
+</section><section class="level2"><h3 id="kemenys-constant-of-a-two-state-chain-markovsensitivity">Kemeny’s constant of a two-state chain: <code>markovSensitivity()</code>
+<a class="anchor" aria-label="anchor" href="#kemenys-constant-of-a-two-state-chain-markovsensitivity"></a>
+</h3>
+<p>For <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn><mo>−</mo><mi>a</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>a</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>b</mi></mtd><mtd columnalign="center" style="text-align: center"><mn>1</mn><mo>−</mo><mi>b</mi></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P = \begin{pmatrix} 1-a &amp; a \\ b &amp; 1-b \end{pmatrix}</annotation></semantics></math> the second eigenvalue is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>a</mi><mo>−</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">1-a-b</annotation></semantics></math>, so Kemeny’s constant is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(a+b)</annotation></semantics></math><span class="citation" data-cites="kemeny1960finite">(<a href="#ref-kemeny1960finite" role="doc-biblioref">Kemeny and Snell 1960</a>)</span> and its derivative with respect to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math> is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">-1/(a+b)^2</annotation></semantics></math>. The stationary probability of the second state is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">a/(a+b)</annotation></semantics></math>; its elasticity with respect to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>, the relative change for a relative change of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math><span class="citation" data-cites="caswell2019sensitivity">(<a href="#ref-caswell2019sensitivity" role="doc-biblioref">Caswell 2019</a>)</span>, is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">b/(a+b)</annotation></semantics></math>, the stationary probability of the first state.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb130"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fl">0.2</span>; <span class="va">b</span> <span class="op">&lt;-</span> <span class="fl">0.3</span></span>
+<span><span class="va">two</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/methods/new.html" class="external-link">new</a></span><span class="op">(</span><span class="st">"markovchain"</span>, states <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span>,</span>
+<span>           transitionMatrix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">a</span>, <span class="va">a</span>, <span class="va">b</span>, <span class="fl">1</span> <span class="op">-</span> <span class="va">b</span><span class="op">)</span>, <span class="fl">2</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">K</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/markovSensitivity.html">markovSensitivity</a></span><span class="op">(</span><span class="va">two</span>, <span class="st">"kemenyConstant"</span><span class="op">)</span></span>
+<span><span class="va">K</span><span class="op">$</span><span class="va">jacobian</span></span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>               B-&gt;A A-&gt;B
+kemenyConstant   -4   -4</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb132"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/markovSensitivity.html">markovElasticity</a></span><span class="op">(</span><span class="va">two</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  B-&gt;A A-&gt;B
+A  0.4 -0.4
+B -0.6  0.6</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb134"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">K</span><span class="op">$</span><span class="va">value</span> <span class="op">-</span> <span class="fl">1</span> <span class="op">/</span> <span class="op">(</span><span class="va">a</span> <span class="op">+</span> <span class="va">b</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-12</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">K</span><span class="op">$</span><span class="va">jacobian</span><span class="op">[</span><span class="fl">1</span>, <span class="st">"A-&gt;B"</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1</span> <span class="op">/</span> <span class="op">(</span><span class="va">a</span> <span class="op">+</span> <span class="va">b</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-12</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="../reference/markovSensitivity.html">markovElasticity</a></span><span class="op">(</span><span class="va">two</span><span class="op">)</span><span class="op">[</span><span class="st">"B"</span>, <span class="st">"A-&gt;B"</span><span class="op">]</span> <span class="op">-</span> <span class="va">b</span> <span class="op">/</span> <span class="op">(</span><span class="va">a</span> <span class="op">+</span> <span class="va">b</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-12</span><span class="op">)</span></span></code></pre></div>
+</div>
 </section></section><section class="section level2"><h2 id="summary-of-the-comparisons">Summary of the comparisons<a class="anchor" aria-label="anchor" href="#summary-of-the-comparisons"></a>
 </h2>
 <table class="table caption-top">
@@ -845,19 +873,27 @@ delta     7.276799 6.341391 8.212207</code></pre>
 <td>1,666.67</td>
 </tr>
 <tr class="even">
+<td>Two-state chain, Kemeny’s constant and derivative</td>
+<td><span class="citation" data-cites="kemeny1960finite">Kemeny and Snell (<a href="#ref-kemeny1960finite" role="doc-biblioref">1960</a>)</span></td>
+<td>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(a+b)</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">-1/(a+b)^2</annotation></semantics></math>
+</td>
+<td>same (to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>12</mn></mrow></msup><annotation encoding="application/x-tex">10^{-12}</annotation></semantics></math>)</td>
+</tr>
+<tr class="odd">
 <td>Machine maintenance, discounted</td>
 <td><span class="citation" data-cites="hillier2005ior">Hillier and Lieberman (<a href="#ref-hillier2005ior" role="doc-biblioref">2005</a>)</span></td>
 <td>14,949; 16,262; 18,636; 19,454</td>
 <td>14,948.56; 16,261.64; 18,635.47; 19,453.70</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Successive approximations</td>
 <td><span class="citation" data-cites="hillier2005ior">Hillier and Lieberman (<a href="#ref-hillier2005ior" role="doc-biblioref">2005</a>)</span></td>
 <td>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>V</mi><mn>1</mn><mn>3</mn></msubsup><mo>=</mo><mn>4041</mn></mrow><annotation encoding="application/x-tex">V^3_1 = 4041</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>V</mi><mn>3</mn><mn>3</mn></msubsup><mo>=</mo><mn>7165</mn></mrow><annotation encoding="application/x-tex">V^3_3 = 7165</annotation></semantics></math>, other values</td>
 <td>4040.31, 7164.38 (the source uses the rounded <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>V</mi><mn>2</mn></msup><annotation encoding="application/x-tex">V^2</annotation></semantics></math>); others same</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Two-state MDP, discounted</td>
 <td><span class="citation" data-cites="puterman1994mdp">Puterman (<a href="#ref-puterman1994mdp" role="doc-biblioref">1994</a>)</span></td>
 <td>
@@ -865,33 +901,33 @@ delta     7.276799 6.341391 8.212207</code></pre>
 </td>
 <td>same</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Waiting time for two heads</td>
 <td><span class="citation" data-cites="feller1968">Feller (<a href="#ref-feller1968" role="doc-biblioref">1968</a>)</span></td>
 <td>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mi>/</mi><msup><mn>2</mn><mi>n</mi></msup></mrow><annotation encoding="application/x-tex">F_{n-1}/2^n</annotation></semantics></math>, mean 6, variance 22</td>
 <td>same</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Parallel system with repair, MTTF</td>
 <td><span class="citation" data-cites="trivedi2002">Trivedi (<a href="#ref-trivedi2002" role="doc-biblioref">2002</a>)</span></td>
 <td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mi>λ</mi><mo>+</mo><mi>μ</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><msup><mi>λ</mi><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(3\lambda+\mu)/(2\lambda^2)</annotation></semantics></math></td>
 <td>same</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Discrete system, MTTF and availability</td>
 <td>
 <span class="citation" data-cites="gavrilopoulos2026">Gavrilopoulos et al. (<a href="#ref-gavrilopoulos2026" role="doc-biblioref">2026</a>)</span>, Sec. 6.2</td>
 <td>6.9048, 0.7921</td>
 <td>6.9048, 0.7921</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Exponential fit with censoring</td>
 <td>closed form (failures / time at risk)</td>
 <td></td>
 <td>same</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Gambler’s ruin, quasi-stationary law</td>
 <td>
 <span class="citation" data-cites="darroch1965">Darroch and Seneta (<a href="#ref-darroch1965" role="doc-biblioref">1965</a>)</span>; closed form</td>
@@ -900,7 +936,7 @@ delta     7.276799 6.341391 8.212207</code></pre>
 </td>
 <td>same (to <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>10</mn></mrow></msup><annotation encoding="application/x-tex">10^{-10}</annotation></semantics></math>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Availability, delta method intervals</td>
 <td>
 <span class="citation" data-cites="gavrilopoulos2026">Gavrilopoulos et al. (<a href="#ref-gavrilopoulos2026" role="doc-biblioref">2026</a>)</span>, Table 1</td>
@@ -922,6 +958,9 @@ Anderson, Theodore W, and Leo A Goodman. 1957. <span>“Statistical Inference ab
 <div id="ref-asmussen1996" class="csl-entry" role="listitem">
 Asmussen, Søren, Olle Nerman, and Marita Olsson. 1996. <span>“Fitting Phase-Type Distributions via the <span>EM</span> Algorithm.”</span> <em>Scandinavian Journal of Statistics</em> 23 (4): 419–41.
 </div>
+<div id="ref-caswell2019sensitivity" class="csl-entry" role="listitem">
+Caswell, Hal. 2019. <em>Sensitivity Analysis: Matrix Methods in Demography and Ecology</em>. Springer.
+</div>
 <div id="ref-darroch1965" class="csl-entry" role="listitem">
 Darroch, J. N., and E. Seneta. 1965. <span>“On Quasi-Stationary Distributions in Absorbing Discrete-Time Finite <span>M</span>arkov Chains.”</span> <em>Journal of Applied Probability</em> 2 (1): 88–100. <a href="https://doi.org/10.2307/3211876" class="external-link">https://doi.org/10.2307/3211876</a>.
 </div>
@@ -942,6 +981,9 @@ Hillier, Frederick S., and Gerald J. Lieberman. 2005. <em>Introduction to Operat
 </div>
 <div id="ref-hillier2021ior" class="csl-entry" role="listitem">
 Hillier, Frederick S., and Gerald J. Lieberman. 2021. <em>Introduction to Operations Research</em>. 11th ed. McGraw-Hill Education.
+</div>
+<div id="ref-kemeny1960finite" class="csl-entry" role="listitem">
+Kemeny, John G., and James Laurie Snell. 1960. <em>Finite Markov Chains</em>. D. Van Nostrand.
 </div>
 <div id="ref-NorrisBook" class="csl-entry" role="listitem">
 Norris, J. R. 1998. <em>Markovchains</em>. Cambridge University Press.

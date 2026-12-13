@@ -12,6 +12,7 @@ on:
       - 'DESCRIPTION'
       - 'NAMESPACE'
       - '.github/workflows/test-coverage.yaml'
+      - 'codecov.yml'
   pull_request:
     branches: [main, master]
     paths:
@@ -23,6 +24,7 @@ on:
       - 'DESCRIPTION'
       - 'NAMESPACE'
       - '.github/workflows/test-coverage.yaml'
+      - 'codecov.yml'
   workflow_dispatch:
 
 name: test-coverage

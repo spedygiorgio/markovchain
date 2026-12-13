@@ -1,0 +1,35 @@
+# Codecov configuration for markovchain.
+# Coverage is produced by .github/workflows/test-coverage.yaml (covr -> cobertura.xml).
+# Status checks are informational: they report coverage but never block a PR.
+comment:
+  layout: "reach, diff, flags, files"
+  behavior: default
+  require_changes: true
+
+coverage:
+  precision: 2
+  round: down
+  range: "60...90"
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 1%
+        informational: true
+    patch:
+      default:
+        target: auto
+        threshold: 1%
+        informational: true
+
+ignore:
+  # Rcpp-generated glue code
+  - "src/RcppExports.cpp"
+  - "R/RcppExports.R"
+  # Not part of the installed package
+  - "data-raw"
+  - "leftovers"
+  - "support"
+  - "demo"
+  - "vignettes"
+  - "tests"

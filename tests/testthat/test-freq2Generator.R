@@ -17,7 +17,7 @@ test_that("every method returns log(P) / t when it is already a generator", {
   expect_true(isGenerator(L, 1e-10))
   for (m in c("QO", "WA", "DA")) {
     Q <- freq2Generator(Pyear, 1, method = m)
-    expect_equal(Q, L, tolerance = 1e-10, ignore_attr = TRUE)
+    expect_equal(unname(Q), unname(L), tolerance = 1e-10)
     expect_equal(dimnames(Q), dimnames(Pyear))
     expect_true(all(Q[c("A", "B"), "D"] > 0))
     expect_equal(expm::expm(Q), Pyear, tolerance = 1e-10)

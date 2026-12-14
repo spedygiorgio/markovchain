@@ -27,6 +27,8 @@
 #include <cmath>
 #include <vector>
 #include <queue>
+#include <algorithm>
+#include <R_ext/Utils.h>   // revsort()
 
 using namespace Rcpp;
 
@@ -332,4 +334,115 @@ IntegerMatrix simulateCodesRcpp(NumericMatrix Pr, NumericVector mu, int nSequenc
     }
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Parametric bootstrap of exact CTMC paths (bootstrapProperties(model = "ctmc")).
+//
+// This replaces a loop written in R (.simulateCT in R/bootstrapProperties.R,
+// kept there as the reference implementation used by the tests) which made
+// one call to rexp() and one to sample.int() for every jump of every path of
+// every replicate. The simulation is the classical one for a CTMC with
+// generator Q: in state i the chain waits an exponential time of rate
+// q_i = -Q[i, i], then jumps to j != i with probability Q[i, j] / q_i.
+//
+// Reproducibility. For a given seed this code must give exactly the same
+// replicates as the R loop, so the random numbers are drawn in the same order
+// and with the same arithmetic as R does:
+//
+//  * the holding time is R::rexp(1 / q_i), the very function that
+//    stats::rexp(1, rate) calls with scale = 1 / rate;
+//  * the next state is drawn as sample.int(n, 1, prob = Q[i, ]) with
+//    Q[i, i] set to 0 draws it. With size 1 and replace = FALSE, R uses
+//    ProbSampleNoReplace() in src/main/random.c: normalize the
+//    probabilities by their sum, sort them in decreasing order with
+//    revsort() (part of R's public API, R_ext/Utils.h), then return the
+//    first state whose cumulative probability reaches one uniform draw.
+//    sampleLikeR() below repeats those steps literally (Walker's alias
+//    method is used by R only when sampling with replacement, so it is not
+//    needed here).
+//
+// The test file tests/testthat/test-bootstrap-ctmc.R checks the identity
+// with the R loop on several generators and seeds.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// One draw of sample.int(n, 1, prob = w), reproducing R's algorithm (see
+// above). `w` holds non-negative weights, not all zero; `p` and `perm` are
+// work buffers of length n. Returns a 0-based index.
+int sampleLikeR(const double* w, int n, std::vector<double>& p, std::vector<int>& perm) {
+  // FixupProb(): the sum runs over the positive weights in index order.
+  double sum = 0.0;
+  for (int k = 0; k < n; ++k) {
+    if (w[k] > 0.0) sum += w[k];
+  }
+  for (int k = 0; k < n; ++k) {
+    p[k] = w[k] / sum;
+    perm[k] = k + 1;   // revsort() permutes these labels along with p
+  }
+  // ProbSampleNoReplace() with nans = 1: total mass 1, n - 1 comparisons.
+  revsort(p.data(), perm.data(), n);
+  const double rT = 1.0 * R::unif_rand();   // R: totalmass * unif_rand(), totalmass = 1
+  double mass = 0.0;
+  int j;
+  for (j = 0; j < n - 1; ++j) {
+    mass += p[j];
+    if (rT <= mass) break;
+  }
+  return perm[j] - 1;
+}
+
+} // namespace
+
+// Simulate, with generator Q (byrow, plain matrix), one new path for each
+// observed one and return the sufficient statistics accumulated over all of
+// them: `counts` (number of jumps i -> j) and `times` (total time spent in
+// each state). Path p starts from state starts[p] (0-based) and is
+// simulated either up to the horizon horizons[p] (a finite value: the path
+// was observed up to endTime, so the last holding time is censored there)
+// or, when horizons[p] is infinite, for exactly jumps[p] jumps.
+// The two errors are those of the R loop; bootstrapProperties() catches
+// them and counts the replicate as a failure.
+// [[Rcpp::export(.simulateCTRcpp)]]
+List simulateCTRcpp(NumericMatrix Q, IntegerVector starts, NumericVector horizons,
+                    IntegerVector jumps) {
+  const int n = Q.nrow();
+  if (Q.ncol() != n) stop("Q must be a square matrix.");
+  if (starts.size() != horizons.size() || starts.size() != jumps.size()) {
+    stop("starts, horizons and jumps must have the same length.");
+  }
+  NumericMatrix counts(n, n);    // zero-initialised
+  NumericVector times(n);
+  std::vector<double> weights(n), p(n);
+  std::vector<int> perm(n);
+  long long done = 0;            // jumps simulated so far, to poll for interrupts
+  for (R_xlen_t path = 0; path < starts.size(); ++path) {
+    int i = starts[path];
+    if (i < 0 || i >= n) stop("invalid starting state.");
+    const bool fixed = R_FINITE(horizons[path]);
+    // time left before the censoring horizon (Inf when the jump count is fixed)
+    double remaining = fixed ? horizons[path] : R_PosInf;
+    int left = jumps[path];      // jumps still to simulate (used when !fixed)
+    while (fixed ? remaining > 0 : left > 0) {
+      if (++done % 100000 == 0) Rcpp::checkUserInterrupt();
+      const double rate = -Q(i, i);
+      if (rate == 0 && !fixed) stop("absorbed before target jump count");
+      // an absorbing state is held for ever: no random number is drawn
+      const double wait = (rate == 0) ? R_PosInf : R::rexp(1.0 / rate);
+      // only the part of the holding time before the horizon is observed
+      times[i] += std::min(wait, remaining);
+      if (wait >= remaining) break;
+      if (fixed && remaining - wait == remaining) stop("time step below precision");
+      remaining -= wait;
+      // jump probabilities: the off-diagonal entries of row i
+      for (int k = 0; k < n; ++k) weights[k] = Q(i, k);
+      weights[i] = 0.0;
+      const int j = sampleLikeR(weights.data(), n, p, perm);
+      counts(i, j) += 1.0;
+      i = j;
+      --left;
+    }
+  }
+  return List::create(_["counts"] = counts, _["times"] = times);
 }

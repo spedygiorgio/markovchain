@@ -148,3 +148,49 @@ test_that("two-state chain: Kemeny constant, its derivative and elasticity", {
   expect_equal(S$jacobian["B", "A->B"], b / (a + b)^2, tolerance = 1e-12)
   expect_equal(markovElasticity(x)["B", "A->B"], b / (a + b), tolerance = 1e-12)
 })
+
+test_that("rank-one Jacobians equal the column-by-column computation", {
+  # markovSensitivity() builds the Jacobian with closed rank-one formulas;
+  # the internal option markovchain.sensitivityLoop forces the former loop
+  # over the parameters (one dense direction E_k at a time). Both must agree
+  # up to rounding, for every statistic that has a closed form.
+  both <- function(...) {
+    fast <- markovSensitivity(...)
+    old <- options(markovchain.sensitivityLoop = TRUE)
+    on.exit(options(old))
+    slow <- markovSensitivity(...)
+    expect_identical(fast$value, slow$value)
+    expect_identical(fast$parameters, slow$parameters)
+    expect_identical(dimnames(fast$jacobian), dimnames(slow$jacobian))
+    expect_equal(fast$jacobian, slow$jacobian, tolerance = 1e-12)
+  }
+  set.seed(31)
+  n <- 6
+  st <- paste0("s", seq_len(n))
+  P <- matrix(stats::runif(n * n), n)
+  P[cbind(1:3, 4:6)] <- 0                     # a few structural zeros
+  P <- P / rowSums(P)
+  mc <- new("markovchain", transitionMatrix = P, states = st)
+  Q <- P
+  diag(Q) <- 0
+  diag(Q) <- -rowSums(Q)
+  ct <- new("ctmc", generator = Q, states = st)
+  for (obj in list(mc, ct)) {
+    for (s in c("steadyStates", "meanFirstPassageTime", "entropyRate", "kemenyConstant")) both(obj, s)
+  }
+  both(mc, reference = st[max.col(P)])
+  both(new("markovchain", transitionMatrix = t(P), states = st, byrow = FALSE))
+  both(mc, "discountedOccupationTime", discount = 0.8)
+  both(ct, "discountedOccupationTime", discount = 0.3)
+  A <- P
+  A[c(1, n), ] <- 0
+  A[1, 1] <- A[n, n] <- 1
+  QA <- A
+  diag(QA) <- 0
+  diag(QA) <- -rowSums(QA)
+  for (obj in list(new("markovchain", transitionMatrix = A, states = st),
+                   new("ctmc", generator = QA, states = st))) {
+    for (s in c("meanAbsorptionTime", "absorptionProbabilities", "occupationTime")) both(obj, s)
+    both(obj, "expectedAbsorptionReward", rewards = seq_len(n))
+  }
+})

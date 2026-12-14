@@ -17,6 +17,10 @@
     .Call(`_markovchain_simulateCodesRcpp`, Pr, mu, nSequences, steps)
 }
 
+.simulateCTRcpp <- function(Q, starts, horizons, jumps) {
+    .Call(`_markovchain_simulateCTRcpp`, Q, starts, horizons, jumps)
+}
+
 .isGenRcpp <- function(gen) {
     .Call(`_markovchain_isGen`, gen)
 }

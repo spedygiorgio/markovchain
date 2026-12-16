@@ -3,13 +3,11 @@
 the empirical transition matrix observed over a period of length t,
 with the regularization algorithms of Kreinin and Sidelnikova (2001),
 which return a valid generator (non-negative off-diagonal rates, rows
-summing to zero) even when the matrix logarithm of P is not one. The
-computation is done by the suggested package ctmcd."><meta property="og:description" content="Estimates the generator of a continuous time Markov chain from
+summing to zero) even when the matrix logarithm of P is not one."><meta property="og:description" content="Estimates the generator of a continuous time Markov chain from
 the empirical transition matrix observed over a period of length t,
 with the regularization algorithms of Kreinin and Sidelnikova (2001),
 which return a valid generator (non-negative off-diagonal rates, rows
-summing to zero) even when the matrix logarithm of P is not one. The
-computation is done by the suggested package ctmcd."></head><body>
+summing to zero) even when the matrix logarithm of P is not one."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -56,8 +54,7 @@ computation is done by the suggested package ctmcd."></head><body>
 the empirical transition matrix observed over a period of length <code>t</code>,
 with the regularization algorithms of Kreinin and Sidelnikova (2001),
 which return a valid generator (non-negative off-diagonal rates, rows
-summing to zero) even when the matrix logarithm of <code>P</code> is not one. The
-computation is done by the suggested package <span class="pkg">ctmcd</span>.</p>
+summing to zero) even when the matrix logarithm of <code>P</code> is not one.</p>
     </div>
 
     <div class="section level2">
@@ -84,19 +81,59 @@ default), <code>"WA"</code> (weighted adjustment) or <code>"DA"</code> (diagonal
 
 
 <dt id="arg-logmethod">logmethod<a class="anchor" aria-label="anchor" href="#arg-logmethod"></a></dt>
-<dd><p>Method of the matrix logarithm used by <span class="pkg">ctmcd</span>
-(default <code>"Eigen"</code>, see <code><a href="https://rdrr.io/pkg/ctmcd/man/gmQO.html" class="external-link">ctmcd::gmQO()</a></code>).</p></dd>
+<dd><p>Method of the matrix logarithm, passed to <code><a href="https://rdrr.io/pkg/expm/man/logm.html" class="external-link">expm::logm()</a></code>
+(default <code>"Eigen"</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The estimated generator, a matrix with the dimensions and dimnames
-of <code>P</code>; <code>NULL</code>, with a warning, if <span class="pkg">ctmcd</span> is not installed.</p>
+of <code>P</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Let \(L = \log(P) / t\), computed by
+<code><a href="https://rdrr.io/pkg/expm/man/logm.html" class="external-link">expm::logm()</a></code>. Each row of \(L\) is regularized separately:</p><dl><dt><code>"QO"</code></dt>
+<dd><p>the row is replaced by the closest valid generator row in
+Euclidean norm, that is the projection of the row onto the set of
+vectors with non-negative off-diagonal entries summing to zero
+(Kreinin and Sidelnikova 2001), computed exactly by sorting the
+off-diagonal entries.</p></dd>
+
+<dt><code>"WA"</code></dt>
+<dd><p>the negative off-diagonal entries are set to zero and
+their total is taken from the positive off-diagonal entries in
+proportion to their size (the definition of the <span class="pkg">ctmcd</span>
+package).</p></dd>
+
+<dt><code>"DA"</code></dt>
+<dd><p>the negative off-diagonal entries are set to zero and the
+diagonal entry is set so that the row sums to zero.</p></dd>
+
+
+</dl><p>When \(L\) is already a valid generator (the embedding problem has a
+solution, see <code><a href="transition2Generator.html">transition2Generator()</a></code>), the three methods return
+\(L\) itself, the generator with \(e^{Lt} = P\).</p>
+<p>The computation used to be delegated to the <span class="pkg">ctmcd</span> package. Up to
+version 1.4.4 its quasi-optimization always set the smallest
+off-diagonal rate of each row to zero, even when it was positive, so
+that the estimate of <code>"QO"</code> could differ from \(L\) when \(L\) was
+already a generator (for a rating matrix, every default rate could be
+set to zero), and its weighted adjustment left the last row
+unregularized. The implementation is now internal: the estimates of
+<code>"QO"</code> follow the definition above and can differ from those of
+earlier versions of <span class="pkg">markovchain</span>, while those of <code>"DA"</code>, and of
+<code>"WA"</code> when the last row of \(L\) has no negative off-diagonal entry
+(for instance when the last state is absorbing), do not change, and
+<span class="pkg">ctmcd</span> is no longer needed.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Kreinin, A. and Sidelnikova, M. (2001). Regularization
 algorithms for transition matrices. Algo Research Quarterly 4(1), 23-40.</p>
+<p>Pfeuffer, M. (2017). ctmcd: an R package for estimating the parameters
+of a continuous-time Markov chain from discrete-time data. The R
+Journal 9(2), 127-141.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -122,34 +159,53 @@ algorithms for transition matrices. Algo Research Quarterly 4(1), 23-40.</p>
 <span class="r-in"><span>                   <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">150</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">4</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># relative frequencies, with the last state made absorbing</span></span></span>
 <span class="r-in"><span><span class="va">rel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="op">(</span><span class="va">counts</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ctmcd"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="fu">freq2Generator</span><span class="op">(</span><span class="va">rel</span>, <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              [,1]        [,2]         [,3] [,4]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -0.024212164  0.01544797  0.008764198    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.006594821 -0.01822834  0.011633520    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  0.013302567  0.00749703 -0.020799597    0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  0.000000000  0.00000000  0.000000000    0</span>
+<span class="r-in"><span><span class="fu">freq2Generator</span><span class="op">(</span><span class="va">rel</span>, <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              [,1]         [,2]         [,3]        [,4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] -0.026388291  0.013271839  0.006588071 0.006528380</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,]  0.004959293 -0.019863869  0.009997992 0.004906584</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,]  0.011436250  0.005630713 -0.022665913 0.005598950</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4,]  0.000000000  0.000000000  0.000000000 0.000000000</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># rating transitions (quasi-optimization estimate)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">tm_abs</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">tmRel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="op">(</span><span class="va">tm_abs</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">tm_abs</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">7</span>, <span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">7</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ctmcd"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="fu">freq2Generator</span><span class="op">(</span><span class="va">tmRel</span>, <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              AAA           AA            A          BBB           BB</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> AAA -0.109688198  0.104742772  0.004945426  0.000000000  0.000000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> AA   0.006375885 -0.095416840  0.088027218  0.001013738  0.000000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> A    0.000000000  0.037605369 -0.139127796  0.092863518  0.002082790</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> BBB  0.000000000  0.003101629  0.043766820 -0.100963213  0.044471253</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> BB   0.000000000  0.004024583  0.000000000  0.043976931 -0.142486437</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B    0.000000000  0.005844572  0.003289642  0.005803757  0.058923108</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> C    0.000000000  0.000000000  0.000000000  0.000000000  0.006651241</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      0.000000000  0.000000000  0.000000000  0.000000000  0.000000000</span>
+<span class="r-in"><span><span class="fu">freq2Generator</span><span class="op">(</span><span class="va">tmRel</span>, <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               AAA           AA            A          BBB           BB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> AAA -0.1096881978  0.104742772  0.004945426  0.000000000  0.000000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> AA   0.0063758845 -0.095416840  0.088027218  0.001013738  0.000000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> A    0.0000000000  0.037605369 -0.139127796  0.092863518  0.002082790</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> BBB  0.0006567636  0.003007806  0.043672996 -0.101057037  0.044377430</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> BB   0.0000000000  0.004024583  0.000000000  0.043976931 -0.142486437</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B    0.0000000000  0.005844572  0.003289642  0.005803757  0.058923108</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> C    0.0000000000  0.000000000  0.000000000  0.000000000  0.006651241</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      0.0000000000  0.000000000  0.000000000  0.000000000  0.000000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 B            C           D</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> AAA  0.000000e+00  0.000000000 0.000000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> AA   0.000000e+00  0.000000000 0.000000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> A    1.064427e-05  0.004562575 0.002002900</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> BBB  4.257673e-03  0.001871779 0.003494059</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> BBB  4.163850e-03  0.001777956 0.003400236</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> BB   8.610403e-02  0.008380896 0.000000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> B   -1.932222e-01  0.064440303 0.054920850</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> C    1.547477e-01 -0.362361432 0.200962499</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      0.000000e+00  0.000000000 0.000000000</span>
+<span class="r-in"><span><span class="fu">freq2Generator</span><span class="op">(</span><span class="va">tmRel</span>, <span class="fl">1</span>, method <span class="op">=</span> <span class="st">"DA"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               AAA           AA            A          BBB            BB</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> AAA -1.099875e-01  0.104889849  0.005092503  0.000000000  4.584594e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> AA   6.494929e-03 -0.095773975  0.088146263  0.001132783  0.000000e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> A    0.000000e+00  0.037627413 -0.139260061  0.092885562  2.104834e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> BBB  6.567636e-04  0.003007806  0.043672996 -0.101057037  4.437743e-02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> BB   0.000000e+00  0.004095503  0.000000000  0.044047851 -1.427701e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B    0.000000e+00  0.005847566  0.003292635  0.005806750  5.892610e-02</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> C    2.428662e-06  0.000000000  0.000000000  0.000000000  7.001354e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      0.000000e+00  0.000000000  0.000000000  0.000000000  0.000000e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                 B            C           D</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> AAA  5.827862e-07  0.000000000 0.000000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> AA   0.000000e+00  0.000000000 0.000000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> A    3.268845e-05  0.004584619 0.002024944</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> BBB  4.163850e-03  0.001777956 0.003400236</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> BB   8.617495e-02  0.008451816 0.000000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B   -1.932402e-01  0.064443297 0.054923843</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> C    1.550978e-01 -0.363414202 0.201312613</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      0.000000e+00  0.000000000 0.000000000</span>
 </code></pre></div>
     </div>

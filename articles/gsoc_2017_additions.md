@@ -326,8 +326,8 @@ from a matrix of relative frequencies and the time $t$ over which they
 were observed. The frequency matrix is a square matrix, with one row and
 one column for each state, describing the transitions from a state $i$
 to a state $j$ in time $t$. The function offers three methods to
-calculate the generator matrix ([Alexander Kreinin
-2001](#ref-freqArticle)) and requires the package.
+calculate the generator matrix ([Kreinin and Sidelnikova
+2001](#ref-freqArticle)).
 
 The methods are:
 
@@ -340,20 +340,14 @@ See the reference for details about the methods.
 The following code applies `freq2Generator` to an example matrix:
 
 ``` r
-if(requireNamespace(package='ctmcd', quietly = TRUE)) {
-  sample <- matrix(c(150,2,1,1,1,200,2,1,2,1,175,1,1,1,150),nrow = 4,byrow = TRUE)
-  sample_rel = rbind((sample/rowSums(sample))[1:dim(sample)[1]-1,],c(rep(0,dim(sample)[1]-1),1))
-  freq2Generator(sample_rel,1)
-} else {
-  print('ctmcd unavailable')
-}
-#> Warning in matrix(c(150, 2, 1, 1, 1, 200, 2, 1, 2, 1, 175, 1, 1, 1, 150), :
-#> data length [15] is not a sub-multiple or multiple of the number of rows [4]
-#>              [,1]        [,2]         [,3] [,4]
-#> [1,] -0.024212164  0.01544797  0.008764198    0
-#> [2,]  0.006594821 -0.01822834  0.011633520    0
-#> [3,]  0.013302567  0.00749703 -0.020799597    0
-#> [4,]  0.000000000  0.00000000  0.000000000    0
+sample <- matrix(c(150,2,1,1,1,200,2,1,2,1,175,1,1,1,1,150),nrow = 4,byrow = TRUE)
+sample_rel = rbind((sample/rowSums(sample))[1:dim(sample)[1]-1,],c(rep(0,dim(sample)[1]-1),1))
+freq2Generator(sample_rel,1)
+#>              [,1]         [,2]         [,3]        [,4]
+#> [1,] -0.026388291  0.013271839  0.006588071 0.006528380
+#> [2,]  0.004959293 -0.019863869  0.009997992 0.004906584
+#> [3,]  0.011436250  0.005630713 -0.022665913 0.005598950
+#> [4,]  0.000000000  0.000000000  0.000000000 0.000000000
 ```
 
 ## Committor of a Markov chain
@@ -581,9 +575,6 @@ is.TimeReversible(molecularCTMC)
 
 ## References
 
-Alexander Kreinin, Marina Sidelnikova. 2001. “Regularization Algorithms
-for Transition Matrices.” *Algo Research Quarterly* 4 (1/2): 23–40.
-
 Ching, Wai-Ki, Michael K Ng, and Eric S Fung. 2008. “Higher-Order
 Multivariate Markov Chains and Their Applications.” *Linear Algebra and
 Its Applications* 428 (2): 492–507.
@@ -593,6 +584,10 @@ John Wiley & Sons.
 
 Gallager, Robert G. 2013. *Stochastic Processes: Theory for
 Applications*. Cambridge University Press.
+
+Kreinin, Alexander, and Marina Sidelnikova. 2001. “Regularization
+Algorithms for Transition Matrices.” *Algo Research Quarterly* 4 (1/2):
+23–40.
 
 Mathematics Stack Exchange. 2015. *Probability That a Chain Will Enter
 State 5 Before It Enters State 3*.

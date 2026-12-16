@@ -668,12 +668,39 @@ D 0.0000 0.0000 1.0000</code></pre>
 <span>                    <span class="fl">0.2</span>, <span class="fl">0.45</span>, <span class="fl">0.35</span><span class="op">)</span>, <span class="fl">3</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix-class.html" class="external-link">det</a></span><span class="op">(</span><span class="va">weather</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] -1.526557e-17</code></pre>
+<pre><code>[1] 0</code></pre>
 </div>
 <div class="sourceCode cell-code" id="cb101"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix-class.html" class="external-link">det</a></span><span class="op">(</span><span class="va">weather</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-12</span><span class="op">)</span></span></code></pre></div>
 </div>
-<p>When the logarithm exists but has negative off-diagonal entries, <code><a href="../reference/freq2Generator.html">freq2Generator()</a></code> gives regularised estimates through the <strong>ctmcd</strong> package, which also offers likelihood-based estimators.</p>
+<p>When the logarithm exists but has negative off-diagonal entries, <code><a href="../reference/freq2Generator.html">freq2Generator()</a></code> gives regularised estimates <span class="citation" data-cites="freqArticle">(<a href="#ref-freqArticle" role="doc-biblioref">Kreinin and Sidelnikova 2001</a>)</span>. The default, quasi-optimisation, replaces each row of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">\log P</annotation></semantics></math> by the closest row of a generator in Euclidean norm: negative rates become zero and the other entries are shifted by a common amount so that the row sums to zero. When <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">\log P</annotation></semantics></math> is already a generator, as for the rating matrix above, it is returned unchanged. The <strong>ctmcd</strong> package also offers likelihood-based estimators.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb102"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">P</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.70</span>, <span class="fl">0.29</span>, <span class="fl">0.01</span>,</span>
+<span>              <span class="fl">0.10</span>, <span class="fl">0.80</span>, <span class="fl">0.10</span>,</span>
+<span>              <span class="fl">0.01</span>, <span class="fl">0.30</span>, <span class="fl">0.69</span><span class="op">)</span>, <span class="fl">3</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>            dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span>, <span class="st">"z"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span>, <span class="st">"z"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="../reference/transition2Generator.html">transition2Generator</a></span><span class="op">(</span><span class="va">P</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        [,1]    [,2]    [,3]
+[1,] -0.3848  0.3987 -0.0139
+[2,]  0.1375 -0.2760  0.1385
+[3,] -0.0149  0.4157 -0.4008</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb104"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">Qreg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/freq2Generator.html">freq2Generator</a></span><span class="op">(</span><span class="va">P</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">Qreg</span>, <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        x       y       z
+x -0.3918  0.3918  0.0000
+y  0.1375 -0.2760  0.1385
+z  0.0000  0.4082 -0.4082</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb106"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">Qreg</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/row.html" class="external-link">row</a></span><span class="op">(</span><span class="va">Qreg</span><span class="op">)</span> <span class="op">!=</span> <span class="fu"><a href="https://rdrr.io/r/base/col.html" class="external-link">col</a></span><span class="op">(</span><span class="va">Qreg</span><span class="op">)</span><span class="op">]</span> <span class="op">&gt;=</span> <span class="fl">0</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">Qreg</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-12</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="../reference/freq2Generator.html">freq2Generator</a></span><span class="op">(</span><span class="va">Pyear</span><span class="op">)</span> <span class="op">-</span> <span class="va">G</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-10</span><span class="op">)</span></span></code></pre></div>
+</div>
 </section><section class="section level2"><h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
 <table class="table caption-top">
@@ -796,6 +823,9 @@ Gross, Donald, John F. Shortle, James M. Thompson, and Carl M. Harris. 2008. <em
 </div>
 <div id="ref-israel2001finding" class="csl-entry" role="listitem">
 Israel, Robert B, Jeffrey S Rosenthal, and Jason Z Wei. 2001. <span>“Finding Generators for Markov Chains via Empirical Transition Matrices, with Applications to Credit Ratings.”</span> <em>Mathematical Finance</em> 11 (2): 245–65.
+</div>
+<div id="ref-freqArticle" class="csl-entry" role="listitem">
+Kreinin, Alexander, and Marina Sidelnikova. 2001. <span>“Regularization Algorithms for Transition Matrices.”</span> <em>Algo Research Quarterly</em> 4 (1/2): 23–40.
 </div>
 <div id="ref-lando2002analyzing" class="csl-entry" role="listitem">
 Lando, David, and Torben M. Skødeberg. 2002. <span>“Analyzing Rating Transitions and Rating Drift with Continuous Observations.”</span> <em>Journal of Banking &amp; Finance</em> 26 (2–3): 423–44.

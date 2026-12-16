@@ -869,7 +869,7 @@ weather <- matrix(c(0.7, 0.2, 0.1,
 det(weather)
 ```
 
-    [1] -1.526557e-17
+    [1] 0
 
 ``` r
 stopifnot(abs(det(weather)) < 1e-12)
@@ -877,8 +877,42 @@ stopifnot(abs(det(weather)) < 1e-12)
 
 When the logarithm exists but has negative off-diagonal entries,
 [`freq2Generator()`](../reference/freq2Generator.md) gives regularised
-estimates through the **ctmcd** package, which also offers
-likelihood-based estimators.
+estimates ([Kreinin and Sidelnikova 2001](#ref-freqArticle)). The
+default, quasi-optimisation, replaces each row of ${\log}P$ by the
+closest row of a generator in Euclidean norm: negative rates become zero
+and the other entries are shifted by a common amount so that the row
+sums to zero. When ${\log}P$ is already a generator, as for the rating
+matrix above, it is returned unchanged. The **ctmcd** package also
+offers likelihood-based estimators.
+
+``` r
+P <- matrix(c(0.70, 0.29, 0.01,
+              0.10, 0.80, 0.10,
+              0.01, 0.30, 0.69), 3, byrow = TRUE,
+            dimnames = list(c("x", "y", "z"), c("x", "y", "z")))
+round(transition2Generator(P), 4)
+```
+
+            [,1]    [,2]    [,3]
+    [1,] -0.3848  0.3987 -0.0139
+    [2,]  0.1375 -0.2760  0.1385
+    [3,] -0.0149  0.4157 -0.4008
+
+``` r
+Qreg <- freq2Generator(P)
+round(Qreg, 4)
+```
+
+            x       y       z
+    x -0.3918  0.3918  0.0000
+    y  0.1375 -0.2760  0.1385
+    z  0.0000  0.4082 -0.4082
+
+``` r
+stopifnot(all(Qreg[row(Qreg) != col(Qreg)] >= 0),
+          all(abs(rowSums(Qreg)) < 1e-12),
+          max(abs(freq2Generator(Pyear) - G)) < 1e-10)
+```
 
 ## Summary
 
@@ -924,6 +958,10 @@ Gross, Donald, John F. Shortle, James M. Thompson, and Carl M. Harris.
 Israel, Robert B, Jeffrey S Rosenthal, and Jason Z Wei. 2001. “Finding
 Generators for Markov Chains via Empirical Transition Matrices, with
 Applications to Credit Ratings.” *Mathematical Finance* 11 (2): 245–65.
+
+Kreinin, Alexander, and Marina Sidelnikova. 2001. “Regularization
+Algorithms for Transition Matrices.” *Algo Research Quarterly* 4 (1/2):
+23–40.
 
 Lando, David, and Torben M. Skødeberg. 2002. “Analyzing Rating
 Transitions and Rating Drift with Continuous Observations.” *Journal of

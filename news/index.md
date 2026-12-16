@@ -2,6 +2,25 @@
 
 ## markovchain (development version)
 
+- [`freq2Generator()`](../reference/freq2Generator.md) no longer depends
+  on the ‘ctmcd’ package: the three regularization methods of Kreinin
+  and Sidelnikova (2001) are now computed internally, with the same
+  arguments, and the function no longer returns `NULL` when ‘ctmcd’ is
+  missing. The quasi-optimization estimate (`method = "QO"`, the
+  default) is now the closest generator to `log(P) / t` in Euclidean
+  norm, row by row. ‘ctmcd’ 1.4.4, which computed it before, always set
+  the smallest off-diagonal rate of each row to zero, even when it was
+  positive: when the matrix logarithm was already a valid generator it
+  was not returned (for a rating matrix with an absorbing default state,
+  the default rates of the best ratings became zero). Estimates with
+  `"QO"` can therefore differ from earlier versions; those with `"DA"`,
+  and with `"WA"` when the last row of the logarithm has no negative
+  off-diagonal entry, do not change. The weighted adjustment now also
+  regularizes the last row, and the diagonal adjustment always gives
+  rows summing to zero. The tests check the estimates against the
+  closed-form projection, a quadratic programme and ‘ctmcd’ where it is
+  correct. The example of the GSoC vignette, whose count matrix had 15
+  entries for 16 cells, is fixed.
 - New vignette “Continuous time Markov chains with the markovchain
   package”: a guided tour of the functions for continuous time chains
   (generators, [`ctmcFromEvents()`](../reference/ctmcFromEvents.md) and

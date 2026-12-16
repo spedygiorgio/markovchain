@@ -494,33 +494,43 @@ print.markovchainBootstrap <- function(x, digits = 4, ...) {
   invisible(x)
 }
 
-# Accumulate exact jump counts and exposure during simulation.
+# Simulate one parametric bootstrap replicate of exact CTMC paths and return
+# its sufficient statistics: list(counts = jumps i -> j, times = total time
+# in each state), with the state names of Q.
+#
+# Each observed path is simulated again from its first state, with the
+# estimated generator Q, under the same observation scheme:
+#  * a path with an endTime (list(states, times, endTime)) is simulated over
+#    the same length of time, endTime - times[1], and its last holding time is
+#    censored there;
+#  * a path without endTime is simulated for the same number of jumps.
+#
+# The simulation itself runs in C++ (.simulateCTRcpp in
+# src/bootstrapProperties.cpp). It draws the random numbers exactly as the
+# former R loop did (rexp() for the holding time, then sample.int() for the
+# next state), so a given seed gives the same replicates as before; the R loop
+# is kept in tests/testthat/helper-simulateCT.R and the tests check that the
+# two agree.
 .simulateCT <- function(Q, paths) {
-  N <- Q * 0
-  Tt <- -diag(Q) * 0
-  for (path in paths) {
-    states <- as.character(path[[1]])
-    i <- match(states[1], rownames(Q))
-    fixed <- length(path) == 3L
-    remaining <- if (fixed) path[[3]] - path[[2]][1] else Inf
-    jumps <- sum(states[-1] != states[-length(states)])
-    while (if (fixed) remaining > 0 else jumps > 0) {
-      rate <- -Q[i, i]
-      if (rate == 0 && !fixed) stop("absorbed before target jump count")
-      wait <- if (rate == 0) Inf else stats::rexp(1, rate)
-      Tt[i] <- Tt[i] + min(wait, remaining)
-      if (wait >= remaining) break
-      if (fixed && remaining - wait == remaining) stop("time step below precision")
-      remaining <- remaining - wait
-      prob <- Q[i, ]
-      prob[i] <- 0
-      j <- sample.int(length(prob), 1, prob = prob)
-      N[i, j] <- N[i, j] + 1
-      i <- j
-      jumps <- jumps - 1
-    }
-  }
-  list(counts = N, times = Tt)
+  states <- rownames(Q)
+  # 0-based index of the first state of each path
+  starts <- vapply(paths, function(path) match(as.character(path[[1]][1]), states) - 1L,
+                   integer(1))
+  # censoring horizon of each path (Inf when the number of jumps is fixed)
+  horizons <- vapply(paths, function(path) {
+    if (length(path) == 3L) as.double(path[[3]] - path[[2]][1]) else Inf
+  }, numeric(1))
+  # number of jumps of each path (used only when the horizon is infinite)
+  jumps <- vapply(paths, function(path) {
+    x <- as.character(path[[1]])
+    as.integer(sum(x[-1] != x[-length(x)]))
+  }, integer(1))
+  Qplain <- unname(Q)
+  storage.mode(Qplain) <- "double"
+  out <- .simulateCTRcpp(Qplain, starts, horizons, jumps)
+  dimnames(out$counts) <- dimnames(Q)
+  names(out$times) <- states
+  out
 }
 
 .bootstrapCT <- function(data, statistics, nboot, level, type, possibleStates, seed, absorbing) {

@@ -1,0 +1,64 @@
+# R CMD check on macOS, informational only.
+#
+# Hosted macOS runners are frequently unavailable ("The job was not acquired by
+# Runner of type hosted even after multiple attempts"): a job that never starts
+# is reported as cancelled/abandoned, and inside R-CMD-check.yaml it turned the
+# `CI gate` red although nothing was wrong with the package. macOS is therefore
+# checked here, in a workflow that is not part of the gate. A failure here is
+# still visible on the commit and must be looked at before a CRAN submission
+# (CRAN checks macOS too), but a missing runner no longer blocks merges.
+on:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - 'README.md'
+      - 'cran-comments.md'
+      - '_pkgdown.yml'
+      - 'data-raw/**'
+      - 'leftovers/**'
+      - 'support/**'
+      - 'demo/**'
+      - '.github/workflows/pkgdown.yaml'
+      - '.github/workflows/test-coverage.yaml'
+  workflow_dispatch:
+
+name: R-CMD-check-macos
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  R-CMD-check-macos:
+    name: macos-latest (release)
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+      NO_COLOR: "1"
+      R_CLI_NUM_COLORS: "1"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+          cache: true
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual", "--no-build-vignettes")'
+          args: 'c("--no-manual", "--as-cran", "--ignore-vignettes")'

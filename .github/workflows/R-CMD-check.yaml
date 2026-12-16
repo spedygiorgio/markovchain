@@ -14,6 +14,10 @@
 # * C++ (RcppArmadillo, RcppParallel) is compiled through ccache on Linux, so
 #   unchanged sources are not recompiled on every run.
 # * Superseded PR runs are cancelled.
+# * macOS is checked by a separate workflow (R-CMD-check-macos.yaml), outside
+#   the gate: hosted macOS runners are often not assigned at all ("job was not
+#   acquired by Runner"), which made the gate red without any problem in the
+#   package.
 #
 # Publishability gate
 # -------------------
@@ -129,8 +133,7 @@ jobs:
               {"os":"ubuntu-latest","r":"devel","http-user-agent":"release","vignettes":false},
               {"os":"ubuntu-latest","r":"4.4","vignettes":false},
               {"os":"windows-latest","r":"release","vignettes":true},
-              {"os":"windows-latest","r":"devel","http-user-agent":"release","vignettes":false},
-              {"os":"macos-latest","r":"release","vignettes":false}
+              {"os":"windows-latest","r":"devel","http-user-agent":"release","vignettes":false}
             ]'
           fi
           echo "config=$(echo "$config" | tr -d '\n ')" >> "$GITHUB_OUTPUT"

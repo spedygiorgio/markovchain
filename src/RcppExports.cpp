@@ -73,6 +73,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// simulateCTRcpp
+List simulateCTRcpp(NumericMatrix Q, IntegerVector starts, NumericVector horizons, IntegerVector jumps);
+RcppExport SEXP _markovchain_simulateCTRcpp(SEXP QSEXP, SEXP startsSEXP, SEXP horizonsSEXP, SEXP jumpsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type Q(QSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type starts(startsSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type horizons(horizonsSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type jumps(jumpsSEXP);
+    rcpp_result_gen = Rcpp::wrap(simulateCTRcpp(Q, starts, horizons, jumps));
+    return rcpp_result_gen;
+END_RCPP
+}
 // isGen
 bool isGen(NumericMatrix gen);
 RcppExport SEXP _markovchain_isGen(SEXP genSEXP) {
@@ -990,6 +1004,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_markovchain_bootstrapCountsRcpp", (DL_FUNC) &_markovchain_bootstrapCountsRcpp, 5},
     {"_markovchain_bootstrapSpectralRcpp", (DL_FUNC) &_markovchain_bootstrapSpectralRcpp, 9},
     {"_markovchain_simulateCodesRcpp", (DL_FUNC) &_markovchain_simulateCodesRcpp, 4},
+    {"_markovchain_simulateCTRcpp", (DL_FUNC) &_markovchain_simulateCTRcpp, 4},
     {"_markovchain_isGen", (DL_FUNC) &_markovchain_isGen, 1},
     {"_markovchain_generatorToTransitionMatrix", (DL_FUNC) &_markovchain_generatorToTransitionMatrix, 2},
     {"_markovchain_ctmcFit", (DL_FUNC) &_markovchain_ctmcFit, 4},

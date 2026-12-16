@@ -74,17 +74,38 @@
   counts <- matrix(0, length(stateNames), length(stateNames),
                    dimnames = list(stateNames, stateNames))
   times <- stats::setNames(numeric(length(stateNames)), stateNames)
-  for (tr in trajectories) {
-    s <- as.character(tr[[1]])
-    m <- length(s)
-    if (length(tr) == 3L)
-      times[s[m]] <- times[s[m]] + (tr[[3]] - tr[[2]][m])
-    hold <- diff(as.double(tr[[2]]))
-    for (k in seq_len(m - 1L)) {
-      times[s[k]] <- times[s[k]] + hold[k]
-      if (s[k] != s[k + 1L]) counts[s[k], s[k + 1L]] <- counts[s[k], s[k + 1L]] + 1
-    }
+  # Sufficient statistics of all the trajectories, without a loop over the
+  # jumps (formerly an R loop that updated counts[s[k], s[k + 1]] and
+  # times[s[k]] one jump at a time, by name).
+  #
+  # times: total time spent in each state. Every trajectory contributes,
+  # in this order, its censored last holding time endTime - t_m (when it has
+  # an endTime) and then its holding times t_{k+1} - t_k, each to the state
+  # occupied. The contributions are listed in exactly the order in which
+  # the former loop added them, and rowsum() adds them up sequentially in
+  # double precision starting from 0 (src/main/unique.c), so the totals are
+  # identical to the former ones bit for bit, not only up to rounding.
+  code <- lapply(trajectories, function(tr) match(as.character(tr[[1]]), stateNames))
+  value <- unlist(lapply(trajectories, function(tr) {
+    m <- length(tr[[1]])
+    c(if (length(tr) == 3L) as.double(tr[[3]] - tr[[2]][m]), diff(as.double(tr[[2]])))
+  }))
+  group <- unlist(Map(function(tr, x) {
+    m <- length(x)
+    c(if (length(tr) == 3L) x[m], x[-m])
+  }, trajectories, code))
+  if (length(value)) {
+    total <- rowsum(value, group, reorder = FALSE)
+    times[as.integer(rownames(total))] <- total[, 1L]
   }
+  # counts: number of jumps i -> j (a repeated state is not a jump). Each
+  # pair (from, to) gets the cell index from + n * (to - 1) of the n x n
+  # matrix, and tabulate() counts the cells.
+  from <- unlist(lapply(code, function(x) x[-length(x)]))
+  to <- unlist(lapply(code, function(x) x[-1L]))
+  jump <- from != to
+  nS <- length(stateNames)
+  counts[] <- tabulate(from[jump] + nS * (to[jump] - 1L), nbins = nS * nS)
   if (any(!is.finite(times))) stop("non-finite total holding time.")
   list(counts = counts, times = times, paths = trajectories)
 }

@@ -95,6 +95,14 @@ ctmcFit <- function(data, byrow = TRUE, name = "", confidencelevel = 0.95) {
     .Call(`_markovchain_ctmcFit`, data, byrow, name, confidencelevel)
 }
 
+.ctmcPanelEStepRcpp <- function(Q, lengths, counts) {
+    .Call(`_markovchain_ctmcPanelEStepRcpp`, Q, lengths, counts)
+}
+
+.ctmcPanelLogLikRcpp <- function(Q, lengths, counts) {
+    .Call(`_markovchain_ctmcPanelLogLikRcpp`, Q, lengths, counts)
+}
+
 .ExpectedTimeRCpp <- function(x, y) {
     .Call(`_markovchain_ExpectedTimeRcpp`, x, y)
 }

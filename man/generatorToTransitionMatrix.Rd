@@ -39,6 +39,7 @@ Madison.
 Other continuous time Markov chains:
 \code{\link[=ExpectedTime]{ExpectedTime()}},
 \code{\link[=ctmcFit]{ctmcFit()}},
+\code{\link[=ctmcFitPanel]{ctmcFitPanel()}},
 \code{\link[=freq2Generator]{freq2Generator()}},
 \code{\link[=impreciseProbabilityatT]{impreciseProbabilityatT()}},
 \code{\link[=is.CTMCergodic]{is.CTMCergodic()}},

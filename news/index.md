@@ -2,6 +2,35 @@
 
 ## markovchain (development version)
 
+- Faster parametric bootstrap of continuous time chains:
+  `bootstrapProperties(model = "ctmc")` now simulates the paths in C++
+  instead of an R loop over the jumps. It draws the random numbers
+  exactly as before (the holding time with
+  [`rexp()`](https://rdrr.io/r/stats/Exponential.html), the next state
+  with R’s algorithm of
+  [`sample.int()`](https://rdrr.io/r/base/sample.html)), so the
+  replicates for a given `seed` are identical to those of earlier
+  versions; the tests compare the two implementations bit for bit. With
+  2,000 observed jumps and 200 replicates it takes 0.2 s instead of 4.9
+  s.
+- The sufficient statistics of exact CTMC trajectories (jump counts and
+  holding times), used by `ctmcFit(endTime = )`,
+  `deltaMethodProperties(model = "ctmc")` and
+  `bootstrapProperties(model = "ctmc")`, are now computed without a loop
+  over the jumps, about 7 times faster on long paths; the totals are
+  added in the same order as before and are identical.
+- [`markovSensitivity()`](../reference/markovSensitivity.md) (and
+  through it
+  [`deltaMethodProperties()`](../reference/deltaMethodProperties.md),
+  [`markovElasticity()`](../reference/markovSensitivity.md) and
+  [`markovConditionNumber()`](../reference/markovSensitivity.md))
+  computes the Jacobians of the stationary distribution, mean first
+  passage times, entropy rate, Kemeny’s constant, discounted occupation
+  times and absorption statistics with closed rank-one formulas instead
+  of one dense matrix product per parameter: for a 100-state chain the
+  stationary distribution takes 0.05 s instead of 0.4 s. The results
+  agree with the former computation up to rounding (relative differences
+  below 1e-14 in the tests).
 - [`freq2Generator()`](../reference/freq2Generator.md) no longer depends
   on the ‘ctmcd’ package: the three regularization methods of Kreinin
   and Sidelnikova (2001) are now computed internally, with the same

@@ -869,7 +869,7 @@ weather <- matrix(c(0.7, 0.2, 0.1,
 det(weather)
 ```
 
-    [1] 0
+    [1] -1.526557e-17
 
 ``` r
 stopifnot(abs(det(weather)) < 1e-12)

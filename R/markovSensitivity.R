@@ -1,3 +1,29 @@
+# Jacobians of rank-one directions.
+#
+# Every free parameter k moves the chain along E_k = e_i (e_j - e_r)', with
+# i = from state, j = to state and r = reference state of the row (for a
+# DTMC the entry that absorbs the change so that the row still sums to 1;
+# for a CTMC the diagonal, r = i). E_k has rank one, so a product X E_k Y
+# is the outer product of the column X[, i] and the row Y[j, ] - Y[r, ].
+# The helpers below use this to build all the columns of a Jacobian at
+# once, instead of forming the n x n matrix E_k and multiplying dense
+# matrices for each of the n^2 parameters (O(n^5) operations in all for the
+# stationary distribution, against O(n^3) now). The values are the same up
+# to rounding: only the order of the floating point operations changes.
+#
+# .msRowDiff(Y, j, r): one row per parameter, Y[j_k, ] - Y[r_k, ].
+.msRowDiff <- function(Y, j, r) {
+  Y[j, , drop = FALSE] - Y[r, , drop = FALSE]
+}
+
+# .msRankOne(U, V): column k is as.vector(outer(U[, k], V[, k])), the
+# column-major vectorization of the outer product (the order in which a
+# matrix-valued derivative was stored in the Jacobian by J[, k] <- D).
+.msRankOne <- function(U, V) {
+  U[rep(seq_len(nrow(U)), nrow(V)), , drop = FALSE] *
+    V[rep(seq_len(nrow(V)), each = nrow(U)), , drop = FALSE]
+}
+
 # Binary powering with an optional directional derivative.
 .msPower <- function(A, k, E = NULL) {
   B <- diag(nrow(A))
@@ -182,6 +208,12 @@ markovSensitivity <- function(object, statistic = "steadyStates", horizon = NULL
     rewards[s]
   }
   rows <- cols <- s
+  # r: the reference state of the row of each free parameter (see .msRankOne)
+  r <- ref[i]
+  # jacobian: when the statistic allows it, a function that returns all the
+  # columns of the Jacobian at once by the rank-one formulas; otherwise NULL,
+  # and the columns are computed one at a time with derivative(E).
+  jacobian <- NULL
   discounted <- statistic == "discountedOccupationTime"
   if (discounted && (!scalar(discount) ||
       (if (ct) discount <= 0 else discount < 0 || discount >= 1)))
@@ -216,10 +248,23 @@ markovSensitivity <- function(object, statistic = "steadyStates", horizon = NULL
       dr <- if (prob) E[b, a, drop = FALSE] else 0
       N %*% (E[b, b, drop = FALSE] %*% value + dr)
     }
+    # E[b, b] %*% value + dr is zero except in the row of state i, where it
+    # is F[j, ] - F[r, ] with F the value on the transient states and, for
+    # absorption probabilities, the identity on the absorbing ones (the term
+    # dr). (Absorbing rows are fixed, so i is always transient.)
+    jacobian <- function() {
+      F <- matrix(0, n, NCOL(value))
+      F[b, ] <- value
+      if (prob) F[a, ] <- diag(length(a))
+      .msRankOne(N[, match(i, b), drop = FALSE], t(.msRowDiff(F, j, r)))
+    }
   } else if (discounted && (is.null(horizon) || identical(horizon, Inf))) {
     scale <- if (ct) 1 else discount
     value <- fundamental(if (ct) discount * I - A else I - discount * A)
     derivative <- function(E) scale * value %*% E %*% value
+    # scale * value[, i] (value[j, ] - value[r, ])'
+    jacobian <- function()
+      .msRankOne(scale * value[, i, drop = FALSE], t(.msRowDiff(value, j, r)))
   } else if (discounted || statistic %in% c("transitionProbabilities", "occupationTime", "expectedRewards")) {
     if (!scalar(horizon) || horizon < 0 || (!ct && (horizon %% 1 != 0 || horizon >= 2^53)))
       stop("Invalid horizon")
@@ -251,9 +296,14 @@ markovSensitivity <- function(object, statistic = "steadyStates", horizon = NULL
     H <- fundamental(L + 1 / n)
     p <- colMeans(H)
     dp <- function(E) as.vector(p %*% E %*% H)
+    # dH: one row per parameter, H[j, ] - H[r, ]; then the derivative of the
+    # stationary distribution along E_k is p E_k H = p[i_k] dH[k, ].
+    dH <- .msRowDiff(H, j, r)
+    dpAll <- dH * p[i]
     if (statistic == "steadyStates") {
       value <- p
       derivative <- dp
+      jacobian <- function() t(dpAll)
     } else if (statistic == "entropyRate") {
       if (any(pars$boundary)) stop("Entropy is not differentiable at a sampling zero")
       logA <- I * 0
@@ -262,14 +312,36 @@ markovSensitivity <- function(object, statistic = "steadyStates", horizon = NULL
       h <- rowSums(A * (ct * pos - logA)) / log(2)
       value <- sum(p * h)
       derivative <- function(E) sum(dp(E) * h) - sum(p * rowSums(E * logA)) / log(2)
+      # sum(p * rowSums(E_k * logA)) = p[i] (logA[i, j] - logA[i, r])
+      jacobian <- function()
+        matrix(as.vector(dpAll %*% h) -
+                 p[i] * (logA[cbind(i, j)] - logA[cbind(i, r)]) / log(2), nrow = 1L)
     } else if (statistic == "kemenyConstant") {
       value <- sum(diag(H)) - 1
       derivative <- function(E) sum(diag(H %*% E %*% H))
+      # trace(H E_k H) = (H H)[j, i] - (H H)[r, i]
+      jacobian <- function() {
+        H2 <- H %*% H
+        matrix(H2[cbind(j, i)] - H2[cbind(r, i)], nrow = 1L)
+      }
     } else {
       hitting <- function(X) sweep(-X, 2, diag(X), "+")
       value <- sweep(hitting(H), 2, p, "/")
       derivative <- function(E)
         sweep(hitting(H %*% E %*% H) - sweep(value, 2, dp(E), "*"), 2, p, "/")
+      # With X = H E_k H = H[, i] d' (d = dH[k, ]), hitting(X)[a, c] =
+      # X[c, c] - X[a, c] = d[c] (H[c, i] - H[a, i]), and dp(E_k) = p[i] d,
+      # so the derivative is d[c] / p[c] (H[c, i] - H[a, i] - p[i] value[a, c]).
+      # This costs O(n^2) per parameter instead of O(n^3).
+      jacobian <- function() {
+        out <- matrix(0, n * n, length(free))
+        for (k in seq_along(free)) {
+          h <- H[, i[k]]
+          G <- -outer(h, rep(1, n)) + rep(h, each = n) - p[i[k]] * value
+          out[, k] <- as.vector(sweep(G, 2, dH[k, ] / p, "*"))
+        }
+        out
+      }
     }
   }
   if (is.matrix(value)) {
@@ -282,10 +354,18 @@ markovSensitivity <- function(object, statistic = "steadyStates", horizon = NULL
   }
   J <- matrix(0, length(value), length(free),
               dimnames = list(labels, if (length(free)) paste(s[i], s[j], sep = "->")))
-  for (k in seq_along(free)) {
-    E <- I * 0
-    E[i[k], c(j[k], ref[i[k]])] <- c(1, -1)
-    J[, k] <- derivative(E)
+  # The option markovchain.sensitivityLoop (internal, used by the tests)
+  # forces the former column-by-column computation, to check that the
+  # rank-one formulas give the same Jacobian.
+  if (length(free) && !is.null(jacobian) &&
+      !isTRUE(getOption("markovchain.sensitivityLoop", FALSE))) {
+    J[] <- jacobian()
+  } else {
+    for (k in seq_along(free)) {
+      E <- I * 0
+      E[i[k], c(j[k], ref[i[k]])] <- c(1, -1)
+      J[, k] <- derivative(E)
+    }
   }
   if (any(!is.finite(J)) || any(!is.finite(value))) stop("Non-finite sensitivity result")
   list(value = value, jacobian = J, parameters = pars,

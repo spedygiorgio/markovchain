@@ -176,22 +176,57 @@ transition2Generator<-function(P, t = 1,method = "logarithm") {
 #'   the empirical transition matrix observed over a period of length `t`,
 #'   with the regularization algorithms of Kreinin and Sidelnikova (2001),
 #'   which return a valid generator (non-negative off-diagonal rates, rows
-#'   summing to zero) even when the matrix logarithm of `P` is not one. The
-#'   computation is done by the suggested package \pkg{ctmcd}.
+#'   summing to zero) even when the matrix logarithm of `P` is not one.
 #'
 #' @param P Matrix of relative transition frequencies over the period: a
 #'   square matrix whose rows sum to one.
 #' @param t Length of the observation period, a positive number (default 1).
 #' @param method Regularization algorithm: `"QO"` (quasi-optimization, the
 #'   default), `"WA"` (weighted adjustment) or `"DA"` (diagonal adjustment).
-#' @param logmethod Method of the matrix logarithm used by \pkg{ctmcd}
-#'   (default `"Eigen"`, see `ctmcd::gmQO()`).
+#' @param logmethod Method of the matrix logarithm, passed to [expm::logm()]
+#'   (default `"Eigen"`).
+#'
+#' @details Let \eqn{L = \log(P) / t}{L = log(P) / t}, computed by
+#'   [expm::logm()]. Each row of \eqn{L} is regularized separately:
+#'   \describe{
+#'     \item{`"QO"`}{the row is replaced by the closest valid generator row in
+#'       Euclidean norm, that is the projection of the row onto the set of
+#'       vectors with non-negative off-diagonal entries summing to zero
+#'       (Kreinin and Sidelnikova 2001), computed exactly by sorting the
+#'       off-diagonal entries.}
+#'     \item{`"WA"`}{the negative off-diagonal entries are set to zero and
+#'       their total is taken from the positive off-diagonal entries in
+#'       proportion to their size (the definition of the \pkg{ctmcd}
+#'       package).}
+#'     \item{`"DA"`}{the negative off-diagonal entries are set to zero and the
+#'       diagonal entry is set so that the row sums to zero.}
+#'   }
+#'   When \eqn{L} is already a valid generator (the embedding problem has a
+#'   solution, see [transition2Generator()]), the three methods return
+#'   \eqn{L} itself, the generator with \eqn{e^{Lt} = P}{expm(L t) = P}.
+#'
+#'   The computation used to be delegated to the \pkg{ctmcd} package. Up to
+#'   version 1.4.4 its quasi-optimization always set the smallest
+#'   off-diagonal rate of each row to zero, even when it was positive, so
+#'   that the estimate of `"QO"` could differ from \eqn{L} when \eqn{L} was
+#'   already a generator (for a rating matrix, every default rate could be
+#'   set to zero), and its weighted adjustment left the last row
+#'   unregularized. The implementation is now internal: the estimates of
+#'   `"QO"` follow the definition above and can differ from those of
+#'   earlier versions of \pkg{markovchain}, while those of `"DA"`, and of
+#'   `"WA"` when the last row of \eqn{L} has no negative off-diagonal entry
+#'   (for instance when the last state is absorbing), do not change, and
+#'   \pkg{ctmcd} is no longer needed.
 #'
 #' @return The estimated generator, a matrix with the dimensions and dimnames
-#'   of `P`; `NULL`, with a warning, if \pkg{ctmcd} is not installed.
+#'   of `P`.
 #'
 #' @references Kreinin, A. and Sidelnikova, M. (2001). Regularization
 #'   algorithms for transition matrices. Algo Research Quarterly 4(1), 23-40.
+#'
+#'   Pfeuffer, M. (2017). ctmcd: an R package for estimating the parameters
+#'   of a continuous-time Markov chain from discrete-time data. The R
+#'   Journal 9(2), 127-141.
 #'
 #' @family continuous time Markov chains
 #' @examples
@@ -201,30 +236,86 @@ transition2Generator<-function(P, t = 1,method = "logarithm") {
 #'                    1, 1, 1, 150), nrow = 4, byrow = TRUE)
 #' # relative frequencies, with the last state made absorbing
 #' rel <- rbind((counts / rowSums(counts))[1:3, ], c(0, 0, 0, 1))
-#' if (requireNamespace("ctmcd", quietly = TRUE)) freq2Generator(rel, 1)
+#' freq2Generator(rel, 1)
 #'
 #' # rating transitions (quasi-optimization estimate)
 #' data(tm_abs)
 #' tmRel <- rbind((tm_abs / rowSums(tm_abs))[1:7, ], c(rep(0, 7), 1))
-#' if (requireNamespace("ctmcd", quietly = TRUE)) freq2Generator(tmRel, 1)
+#' freq2Generator(tmRel, 1)
+#' freq2Generator(tmRel, 1, method = "DA")
 #' @export
 #' 
 # Estimates a generator from the frequencies P of a discrete time process over a period t,
-# using the methods of the optional package ctmcd (QO, WA, DA).
+# regularizing the rows of log(P) / t (Kreinin and Sidelnikova 2001).
 freq2Generator <- function(P,t = 1,method = "QO",logmethod = "Eigen"){
-  if(requireNamespace('ctmcd', quietly = TRUE)) {
-  if(method == "QO"){
-    out <- ctmcd::gmQO(P, t, logmethod)
-  } else if(method == "WA") {
-    out <- ctmcd::gmWA(P, t, logmethod)
-  } else if(method == "DA") {
-    out <- ctmcd::gmDA(P, t, logmethod)
+  method <- match.arg(method, c("QO", "WA", "DA"))
+  P <- as.matrix(P)
+  if (!is.numeric(P) || nrow(P) != ncol(P) || nrow(P) < 2 || anyNA(P))
+    stop("'P' must be a square numeric matrix with at least two rows and no missing values")
+  if (!is.numeric(t) || length(t) != 1L || !is.finite(t) || t <= 0)
+    stop("'t' must be a positive number")
+  L <- logm(P, method = logmethod) / t
+  if (!is.numeric(L) || any(!is.finite(L)))
+    stop("the matrix logarithm of 'P' could not be computed as a real matrix")
+  regularize <- switch(method,
+                       QO = .generatorRowQO,
+                       WA = .generatorRowWA,
+                       DA = .generatorRowDA)
+  out <- L
+  for (i in seq_len(nrow(L))) out[i, ] <- regularize(L[i, ], i)
+  dimnames(out) <- dimnames(P)
+  out
+}
+
+# Rows of a generator from the rows `a` of log(P) / t; `i` is the position of
+# the diagonal entry.
+
+# Quasi-optimization: Euclidean projection of `a` onto
+# {z : z[j] >= 0 for j != i, sum(z) = 0}. The solution is
+# z[j] = max(a[j] - c, 0) for j != i, z[i] = a[i] - c, with c the root of the
+# decreasing function c -> a[i] - c + sum(max(a[j] - c, 0)); with the
+# off-diagonal entries sorted increasingly, c is found as the first k (number
+# of entries set to zero) for which the smallest kept entry is at least c.
+.generatorRowQO <- function(a, i) {
+  d <- a[i]
+  s <- sort(a[-i])
+  n1 <- length(s)
+  shift <- d
+  for (k in 0:(n1 - 1L)) {
+    ck <- (d + sum(s[(k + 1L):n1])) / (n1 - k + 1)
+    if (s[k + 1L] >= ck) {
+      shift <- ck
+      break
+    }
   }
-  } else {
-    warning("package ctmcd is not installed")
-    out = NULL
-  }
-  return(out)
+  z <- a - shift
+  z[-i] <- pmax(z[-i], 0)
+  z[i] <- -sum(z[-i])
+  z
+}
+
+# Weighted adjustment as in ctmcd::gmWA: the total B of the negative
+# off-diagonal entries is taken from the positive ones in proportion to their
+# size, then negative entries are set to zero.
+.generatorRowWA <- function(a, i) {
+  off <- a[-i]
+  neg <- sum(pmax(-off, 0))
+  pos <- sum(pmax(off, 0))
+  if (neg > 0 && pos > 0) off <- off - neg / pos * abs(off)
+  off <- pmax(off, 0)
+  z <- a
+  z[-i] <- off
+  z[i] <- -sum(off)
+  z
+}
+
+# Diagonal adjustment: negative off-diagonal entries set to zero, diagonal
+# entry set so that the row sums to zero.
+.generatorRowDA <- function(a, i) {
+  z <- a
+  z[-i] <- pmax(a[-i], 0)
+  z[i] <- -sum(z[-i])
+  z
 }
 
 #' Expected hitting time of a state in a continuous time Markov chain

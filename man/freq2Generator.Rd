@@ -15,20 +15,52 @@ square matrix whose rows sum to one.}
 \item{method}{Regularization algorithm: \code{"QO"} (quasi-optimization, the
 default), \code{"WA"} (weighted adjustment) or \code{"DA"} (diagonal adjustment).}
 
-\item{logmethod}{Method of the matrix logarithm used by \pkg{ctmcd}
-(default \code{"Eigen"}, see \code{ctmcd::gmQO()}).}
+\item{logmethod}{Method of the matrix logarithm, passed to \code{\link[expm:logm]{expm::logm()}}
+(default \code{"Eigen"}).}
 }
 \value{
 The estimated generator, a matrix with the dimensions and dimnames
-of \code{P}; \code{NULL}, with a warning, if \pkg{ctmcd} is not installed.
+of \code{P}.
 }
 \description{
 Estimates the generator of a continuous time Markov chain from
 the empirical transition matrix observed over a period of length \code{t},
 with the regularization algorithms of Kreinin and Sidelnikova (2001),
 which return a valid generator (non-negative off-diagonal rates, rows
-summing to zero) even when the matrix logarithm of \code{P} is not one. The
-computation is done by the suggested package \pkg{ctmcd}.
+summing to zero) even when the matrix logarithm of \code{P} is not one.
+}
+\details{
+Let \eqn{L = \log(P) / t}{L = log(P) / t}, computed by
+\code{\link[expm:logm]{expm::logm()}}. Each row of \eqn{L} is regularized separately:
+\describe{
+\item{\code{"QO"}}{the row is replaced by the closest valid generator row in
+Euclidean norm, that is the projection of the row onto the set of
+vectors with non-negative off-diagonal entries summing to zero
+(Kreinin and Sidelnikova 2001), computed exactly by sorting the
+off-diagonal entries.}
+\item{\code{"WA"}}{the negative off-diagonal entries are set to zero and
+their total is taken from the positive off-diagonal entries in
+proportion to their size (the definition of the \pkg{ctmcd}
+package).}
+\item{\code{"DA"}}{the negative off-diagonal entries are set to zero and the
+diagonal entry is set so that the row sums to zero.}
+}
+When \eqn{L} is already a valid generator (the embedding problem has a
+solution, see \code{\link[=transition2Generator]{transition2Generator()}}), the three methods return
+\eqn{L} itself, the generator with \eqn{e^{Lt} = P}{expm(L t) = P}.
+
+The computation used to be delegated to the \pkg{ctmcd} package. Up to
+version 1.4.4 its quasi-optimization always set the smallest
+off-diagonal rate of each row to zero, even when it was positive, so
+that the estimate of \code{"QO"} could differ from \eqn{L} when \eqn{L} was
+already a generator (for a rating matrix, every default rate could be
+set to zero), and its weighted adjustment left the last row
+unregularized. The implementation is now internal: the estimates of
+\code{"QO"} follow the definition above and can differ from those of
+earlier versions of \pkg{markovchain}, while those of \code{"DA"}, and of
+\code{"WA"} when the last row of \eqn{L} has no negative off-diagonal entry
+(for instance when the last state is absorbing), do not change, and
+\pkg{ctmcd} is no longer needed.
 }
 \examples{
 counts <- matrix(c(150, 2, 1, 1,
@@ -37,29 +69,34 @@ counts <- matrix(c(150, 2, 1, 1,
                    1, 1, 1, 150), nrow = 4, byrow = TRUE)
 # relative frequencies, with the last state made absorbing
 rel <- rbind((counts / rowSums(counts))[1:3, ], c(0, 0, 0, 1))
-if (requireNamespace("ctmcd", quietly = TRUE)) freq2Generator(rel, 1)
+freq2Generator(rel, 1)
 
 # rating transitions (quasi-optimization estimate)
 data(tm_abs)
 tmRel <- rbind((tm_abs / rowSums(tm_abs))[1:7, ], c(rep(0, 7), 1))
-if (requireNamespace("ctmcd", quietly = TRUE)) freq2Generator(tmRel, 1)
+freq2Generator(tmRel, 1)
+freq2Generator(tmRel, 1, method = "DA")
 }
 \references{
 Kreinin, A. and Sidelnikova, M. (2001). Regularization
 algorithms for transition matrices. Algo Research Quarterly 4(1), 23-40.
+
+Pfeuffer, M. (2017). ctmcd: an R package for estimating the parameters
+of a continuous-time Markov chain from discrete-time data. The R
+Journal 9(2), 127-141.
 }
 \seealso{
-Other continuous time Markov chains:
-\code{\link[=ExpectedTime]{ExpectedTime()}},
-\code{\link[=ctmcFit]{ctmcFit()}},
-\code{\link[=generatorToTransitionMatrix]{generatorToTransitionMatrix()}},
-\code{\link[=impreciseProbabilityatT]{impreciseProbabilityatT()}},
-\code{\link[=is.CTMCergodic]{is.CTMCergodic()}},
-\code{\link[=is.CTMCirreducible]{is.CTMCirreducible()}},
-\code{\link[=is.TimeReversible]{is.TimeReversible()}},
-\code{\link[=occupationTime]{occupationTime()}},
-\code{\link[=probabilityatT]{probabilityatT()}},
-\code{\link[=rctmc]{rctmc()}},
-\code{\link[=transition2Generator]{transition2Generator()}}
+Other continuous time Markov chains: 
+\code{\link{ExpectedTime}()},
+\code{\link{ctmcFit}()},
+\code{\link{generatorToTransitionMatrix}()},
+\code{\link{impreciseProbabilityatT}()},
+\code{\link{is.CTMCergodic}()},
+\code{\link{is.CTMCirreducible}()},
+\code{\link{is.TimeReversible}()},
+\code{\link{occupationTime}()},
+\code{\link{probabilityatT}()},
+\code{\link{rctmc}()},
+\code{\link{transition2Generator}()}
 }
 \concept{continuous time Markov chains}

@@ -611,8 +611,27 @@ stopifnot(abs(det(weather)) < 1e-12)
 ```
 
 When the logarithm exists but has negative off-diagonal entries,
-`freq2Generator()` gives regularised estimates through the **ctmcd**
-package, which also offers likelihood-based estimators.
+`freq2Generator()` gives regularised estimates
+[@freqArticle]. The default, quasi-optimisation, replaces
+each row of $\log P$ by the closest row of a generator in Euclidean norm:
+negative rates become zero and the other entries are shifted by a common
+amount so that the row sums to zero. When $\log P$ is already a generator,
+as for the rating matrix above, it is returned unchanged. The **ctmcd**
+package also offers likelihood-based estimators.
+
+```{r}
+#| label: regularisation
+P <- matrix(c(0.70, 0.29, 0.01,
+              0.10, 0.80, 0.10,
+              0.01, 0.30, 0.69), 3, byrow = TRUE,
+            dimnames = list(c("x", "y", "z"), c("x", "y", "z")))
+round(transition2Generator(P), 4)
+Qreg <- freq2Generator(P)
+round(Qreg, 4)
+stopifnot(all(Qreg[row(Qreg) != col(Qreg)] >= 0),
+          all(abs(rowSums(Qreg)) < 1e-12),
+          max(abs(freq2Generator(Pyear) - G)) < 1e-10)
+```
 
 # Summary
 

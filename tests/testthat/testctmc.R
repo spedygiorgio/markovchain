@@ -73,17 +73,16 @@ test_that("Check impreciseProbabilityatT function using an ictmc object:",{
 sample <- matrix(c(150,2,1,1,1,200,2,1,2,1,175,1,1,1,1,150),nrow = 4,byrow = TRUE)
 sample_rel = rbind((sample/rowSums(sample))[1:dim(sample)[1]-1,],c(rep(0,dim(sample)[1]-1),1)) 
 
+# log(sample_rel) is already a valid generator, so every method returns it,
+# default rates included (ctmcd 1.4.4 used to set the last column to zero)
 answer <- matrix(c(
-  -0.024,  0.015,  0.009,    0,
-  0.007, -0.018,  0.012,    0,
-  0.013 , 0.007, -0.021,    0,
-  0.000,  0.000,  0.000,    0
+  -0.026,  0.013,  0.007, 0.007,
+   0.005, -0.020,  0.010, 0.005,
+   0.011,  0.006, -0.023, 0.006,
+   0.000,  0.000,  0.000, 0.000
 ),nrow = 4,byrow = TRUE)
 
-test_that("Check if ",{
-  if (!requireNamespace("ctmcd", quietly = TRUE)) {
-    skip("The ctmcd package is not available")
-  }
+test_that("freq2Generator returns log(P) when it is already a generator", {
   expect_equal(round(freq2Generator(sample_rel,1),3),answer)
 })
 

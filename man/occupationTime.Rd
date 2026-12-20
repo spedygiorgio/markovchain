@@ -91,6 +91,7 @@ Stochastic Systems, 2nd ed. Springer. Section 6.5.
 
 Other continuous time Markov chains:
 \code{\link[=ExpectedTime]{ExpectedTime()}},
+\code{\link{ctmcAnalysis}},
 \code{\link[=ctmcFit]{ctmcFit()}},
 \code{\link[=freq2Generator]{freq2Generator()}},
 \code{\link[=generatorToTransitionMatrix]{generatorToTransitionMatrix()}},

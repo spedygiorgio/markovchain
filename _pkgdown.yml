@@ -120,6 +120,7 @@ reference:
   - birthDeathCTMC
   - ctmcFromEvents
   - ctmcFit
+  - ctmcAnalysis
   - freq2Generator
   - transition2Generator
   - generatorToTransitionMatrix

@@ -41,6 +41,7 @@ expm::expm(Q) # gives back P
 \seealso{
 Other continuous time Markov chains:
 \code{\link[=ExpectedTime]{ExpectedTime()}},
+\code{\link{ctmcAnalysis}},
 \code{\link[=ctmcFit]{ctmcFit()}},
 \code{\link[=freq2Generator]{freq2Generator()}},
 \code{\link[=generatorToTransitionMatrix]{generatorToTransitionMatrix()}},

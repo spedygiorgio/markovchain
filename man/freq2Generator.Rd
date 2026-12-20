@@ -86,17 +86,18 @@ of a continuous-time Markov chain from discrete-time data. The R
 Journal 9(2), 127-141.
 }
 \seealso{
-Other continuous time Markov chains: 
-\code{\link{ExpectedTime}()},
-\code{\link{ctmcFit}()},
-\code{\link{generatorToTransitionMatrix}()},
-\code{\link{impreciseProbabilityatT}()},
-\code{\link{is.CTMCergodic}()},
-\code{\link{is.CTMCirreducible}()},
-\code{\link{is.TimeReversible}()},
-\code{\link{occupationTime}()},
-\code{\link{probabilityatT}()},
-\code{\link{rctmc}()},
-\code{\link{transition2Generator}()}
+Other continuous time Markov chains:
+\code{\link[=ExpectedTime]{ExpectedTime()}},
+\code{\link{ctmcAnalysis}},
+\code{\link[=ctmcFit]{ctmcFit()}},
+\code{\link[=generatorToTransitionMatrix]{generatorToTransitionMatrix()}},
+\code{\link[=impreciseProbabilityatT]{impreciseProbabilityatT()}},
+\code{\link[=is.CTMCergodic]{is.CTMCergodic()}},
+\code{\link[=is.CTMCirreducible]{is.CTMCirreducible()}},
+\code{\link[=is.TimeReversible]{is.TimeReversible()}},
+\code{\link[=occupationTime]{occupationTime()}},
+\code{\link[=probabilityatT]{probabilityatT()}},
+\code{\link[=rctmc]{rctmc()}},
+\code{\link[=transition2Generator]{transition2Generator()}}
 }
 \concept{continuous time Markov chains}

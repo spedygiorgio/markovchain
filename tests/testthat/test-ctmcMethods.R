@@ -1,0 +1,113 @@
+# M/M/1/3 queue: arrival rate 1, service rate 2 (a birth-death chain)
+mm13 <- function(byrow = TRUE) {
+  Q <- matrix(c(-1, 1, 0, 0,
+                 2, -3, 1, 0,
+                 0, 2, -3, 1,
+                 0, 0, 2, -2), 4, byrow = TRUE, dimnames = list(0:3, 0:3))
+  if (byrow) new("ctmc", generator = Q, states = as.character(0:3), byrow = TRUE)
+  else new("ctmc", generator = t(Q), states = as.character(0:3), byrow = FALSE)
+}
+
+test_that("two states: closed forms", {
+  lambda <- 0.7
+  mu <- 1.9
+  Q <- matrix(c(-lambda, lambda, mu, -mu), 2, byrow = TRUE, dimnames = list(c("a", "b"), c("a", "b")))
+  ch <- new("ctmc", generator = Q, states = c("a", "b"), byrow = TRUE)
+  m <- meanFirstPassageTime(ch)
+  expect_equal(m["a", "b"], 1 / lambda)
+  expect_equal(m["b", "a"], 1 / mu)
+  expect_equal(unname(diag(m)), c(0, 0))
+  expect_equal(meanFirstPassageTime(ch, "b"), c(a = 1 / lambda))
+  pi <- c(mu, lambda) / (lambda + mu)
+  # time away from a and back: 1 / lambda + 1 / mu = 1 / (pi_a * lambda)
+  expect_equal(meanRecurrenceTime(ch), c(a = 1 / lambda + 1 / mu, b = 1 / lambda + 1 / mu))
+  expect_equal(kemenyConstant(ch), 1 / (lambda + mu))       # sum_j pi_j m_ij, i != j
+  expect_equal(spectralGap(ch), lambda + mu)
+  expect_equal(relaxationTime(ch), 1 / (lambda + mu))
+})
+
+test_that("times of an irreducible chain agree with the definitions", {
+  ch <- mm13()
+  Q <- ch@generator
+  pi <- steadyStates(ch)[1, ]
+  m <- meanFirstPassageTime(ch)
+  # one linear system per target: -Q_{-j,-j} m = 1
+  for (j in 1:4) {
+    direct <- solve(-Q[-j, -j], rep(1, 3))
+    expect_equal(unname(m[-j, j]), unname(direct))
+    expect_equal(unname(meanFirstPassageTime(ch, as.character(j - 1))), unname(direct))
+  }
+  # a set of destinations
+  set <- c("0", "3")
+  expect_equal(unname(meanFirstPassageTime(ch, set)), unname(solve(-Q[2:3, 2:3], c(1, 1))))
+  expect_equal(names(meanFirstPassageTime(ch, set)), c("1", "2"))
+  # Kemeny's constant: sum_j pi_j m_ij does not depend on i, and is the sum of 1 / (-lambda_k)
+  K <- kemenyConstant(ch)
+  expect_equal(unname(drop(m %*% pi)), rep(K, 4))
+  lam <- eigen(Q, only.values = TRUE)$values
+  lam <- lam[Mod(lam) > 1e-9]
+  expect_equal(K, sum(1 / -Re(lam)))
+  # recurrence times: 1 / (pi_i q_i)
+  expect_equal(meanRecurrenceTime(ch), setNames(1 / (pi * -diag(Q)), 0:3))
+  # spectral gap and relaxation time
+  ev <- sort(Re(eigen(Q, only.values = TRUE)$values), decreasing = TRUE)
+  expect_equal(spectralGap(ch), -ev[2])
+  expect_equal(relaxationTime(ch), -1 / ev[2])
+  # a column-oriented generator gives the same results
+  chc <- mm13(byrow = FALSE)
+  expect_equal(meanFirstPassageTime(chc), m)
+  expect_equal(kemenyConstant(chc), K)
+  expect_equal(spectralGap(chc), spectralGap(ch))
+  expect_equal(meanRecurrenceTime(chc), meanRecurrenceTime(ch))
+})
+
+test_that("times agree with the uniformized discrete time chain", {
+  # P = I + Q / q is a (lazy) chain whose steps are the points of a Poisson
+  # process of rate q: the expected time to hit j is the expected number of
+  # steps divided by q (Wald), and the Kemeny constants differ by q.
+  set.seed(3)
+  k <- 5
+  Q <- matrix(stats::runif(k * k), k)
+  diag(Q) <- 0
+  diag(Q) <- -rowSums(Q)
+  nm <- letters[1:k]
+  dimnames(Q) <- list(nm, nm)
+  ch <- new("ctmc", generator = Q, states = nm, byrow = TRUE)
+  q <- max(-diag(Q)) * 1.3
+  P <- diag(k) + Q / q
+  mc <- new("markovchain", transitionMatrix = P, states = nm)
+  expect_equal(meanFirstPassageTime(ch), meanFirstPassageTime(mc) / q, tolerance = 1e-8)
+  expect_equal(kemenyConstant(ch), kemenyConstant(mc) / q, tolerance = 1e-8)
+})
+
+test_that("structure is that of the jump chain", {
+  # {a, b} closed class, c transient (leads to the class), d absorbing, e transient to d
+  nm <- letters[1:5]
+  Q <- matrix(0, 5, 5, dimnames = list(nm, nm))
+  Q["a", "b"] <- 1; Q["b", "a"] <- 2
+  Q["c", c("a", "b")] <- c(1, 1)
+  Q["e", c("d", "c")] <- c(3, 1)
+  diag(Q) <- -rowSums(Q)
+  ch <- new("ctmc", generator = Q, states = nm, byrow = TRUE)
+  jump <- new("markovchain", states = nm,
+              transitionMatrix = generatorToTransitionMatrix(Q))
+  expect_equal(communicatingClasses(ch), communicatingClasses(jump))
+  expect_equal(recurrentClasses(ch), recurrentClasses(jump))
+  expect_equal(transientClasses(ch), transientClasses(jump))
+  expect_equal(transientStates(ch), c("c", "e"))
+  expect_equal(absorbingStates(ch), "d")
+  expect_false(is.irreducible(ch))
+  expect_true(is.accessible(ch, "e", "a"))
+  expect_false(is.accessible(ch, "a", "c"))
+  expect_equal(hittingProbabilities(ch), hittingProbabilities(jump))
+  expect_equal(hittingProbabilities(ch, targets = "d"), hittingProbabilities(jump, targets = "d"))
+  # the hitting probabilities are not those of the generator's off-diagonal rates as probabilities
+  expect_equal(unname(hittingProbabilities(ch, targets = "d")["e", ]), 0.75)
+  # recurrence times: the closed class {a, b} (stationary (2, 1) / 3) and the absorbing state
+  expect_equal(meanRecurrenceTime(ch), c(a = 1 / (2 / 3 * 1), b = 1 / (1 / 3 * 2), d = Inf))
+  # times need irreducibility
+  expect_error(meanFirstPassageTime(ch), "irreducible")
+  expect_error(kemenyConstant(ch), "irreducible")
+  expect_error(spectralGap(ch), "irreducible")
+  expect_error(meanFirstPassageTime(mm13(), "zz"), "do not match")
+})

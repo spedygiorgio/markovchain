@@ -839,6 +839,22 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rctmcRcpp
+Rcpp::List rctmcRcpp(const Rcpp::NumericMatrix& Q, const Rcpp::NumericMatrix& trans, int start, double n, double horizon, bool includeStart);
+RcppExport SEXP _markovchain_rctmcRcpp(SEXP QSEXP, SEXP transSEXP, SEXP startSEXP, SEXP nSEXP, SEXP horizonSEXP, SEXP includeStartSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type Q(QSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type trans(transSEXP);
+    Rcpp::traits::input_parameter< int >::type start(startSEXP);
+    Rcpp::traits::input_parameter< double >::type n(nSEXP);
+    Rcpp::traits::input_parameter< double >::type horizon(horizonSEXP);
+    Rcpp::traits::input_parameter< bool >::type includeStart(includeStartSEXP);
+    rcpp_result_gen = Rcpp::wrap(rctmcRcpp(Q, trans, start, n, horizon, includeStart));
+    return rcpp_result_gen;
+END_RCPP
+}
 // isProb
 bool isProb(double prob);
 RcppExport SEXP _markovchain_isProb(SEXP probSEXP) {
@@ -1038,6 +1054,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_markovchain_is_stochastically_monotone_cpp", (DL_FUNC) &_markovchain_is_stochastically_monotone_cpp, 1},
     {"_markovchain_is_lumpable_cpp", (DL_FUNC) &_markovchain_is_lumpable_cpp, 3},
     {"_markovchain_lump_cpp", (DL_FUNC) &_markovchain_lump_cpp, 3},
+    {"_markovchain_rctmcRcpp", (DL_FUNC) &_markovchain_rctmcRcpp, 6},
     {"_markovchain_isProb", (DL_FUNC) &_markovchain_isProb, 1},
     {"_markovchain_isStochasticMatrix", (DL_FUNC) &_markovchain_isStochasticMatrix, 2},
     {"_markovchain_isProbVector", (DL_FUNC) &_markovchain_isProbVector, 1},

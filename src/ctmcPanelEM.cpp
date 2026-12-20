@@ -27,22 +27,35 @@
 // One exponential per distinct interval length, instead of one per pair
 // (i, j), as in the E-step of fitPhaseType() (src/phaseTypeEM.cpp).
 //
+// Exactly observed entry into an absorbing state b (msm's `deathexact`). The
+// state just before the jump is unknown, but it is not b: the interval
+// a -> b of length d contributes the density
+//   sum over k != b of P(d)[a, k] q_kb = (P(d) Q)[a, b],
+// the equality because q_bb = 0 for an absorbing b. Writing (P Q)[a, b] as
+// e_a' P(d) c with c = Q e_b, the expectations over [0, d) have the same
+// form as above with e_b replaced by c, so that these intervals add
+//   V Q'      (V[a, b] = m_ab / (P Q)[a, b], m_ab = number of such intervals)
+// to W, and the final jump k -> b adds q_kb (P' V)[k, b] to E[N_kb].
+//
 // [[Rcpp::depends(RcppArmadillo)]]
 #include <RcppArmadillo.h>
 #include <cmath>
 
 // Q: current generator (by rows). lengths: the K distinct interval lengths.
 // counts: n x n x K array, counts(a, b, k) = number of intervals of length
-// lengths[k] from state a to state b. Returns the expected jump counts
+// lengths[k] from state a to state b. exact: n x n x K array of the
+// intervals that end with an exactly observed entry into the absorbing state
+// b (all zero when there are none). Returns the expected jump counts
 // `jumps` (n x n, zero diagonal), the expected times `times` (length n) and
 // the log likelihood `logLik` at Q (-Inf if some observed transition has
 // probability zero under Q).
 // [[Rcpp::export(.ctmcPanelEStepRcpp)]]
 Rcpp::List ctmcPanelEStepRcpp(const arma::mat& Q, const arma::vec& lengths,
-                              const arma::cube& counts) {
+                              const arma::cube& counts, const arma::cube& exact) {
   const arma::uword n = Q.n_rows;
   if (Q.n_cols != n || counts.n_rows != n || counts.n_cols != n ||
-      counts.n_slices != lengths.n_elem) {
+      counts.n_slices != lengths.n_elem || exact.n_rows != n || exact.n_cols != n ||
+      exact.n_slices != lengths.n_elem) {
     Rcpp::stop("inconsistent dimensions");
   }
   arma::mat jumps(n, n, arma::fill::zeros);
@@ -69,11 +82,31 @@ Rcpp::List ctmcPanelEStepRcpp(const arma::mat& Q, const arma::vec& lengths,
         loglik += N(a, b) * std::log(P(a, b));
       }
     }
+    // intervals ending with an exactly observed entry into an absorbing state
+    const arma::mat& X = exact.slice(k);
+    bool anyExact = false;
+    arma::mat V(n, n, arma::fill::zeros);
+    if (X.max() > 0) {
+      anyExact = true;
+      const arma::mat PQ = P * Q;
+      for (arma::uword a = 0; a < n; ++a) {
+        for (arma::uword b = 0; b < n; ++b) {
+          if (X(a, b) == 0) continue;
+          if (!(PQ(a, b) > 0) || !std::isfinite(PQ(a, b))) {
+            return Rcpp::List::create(Rcpp::Named("logLik") = R_NegInf);
+          }
+          V(a, b) = X(a, b) / PQ(a, b);
+          loglik += X(a, b) * std::log(PQ(a, b));
+        }
+      }
+      W += V * Q.t();
+    }
     block.submat(0, n, n - 1, 2 * n - 1) = W.t();
     const arma::mat E = arma::expmat(block * lengths[k]);
     const arma::mat M = E.submat(0, n, n - 1, 2 * n - 1);
     times += M.diag();                       // E[T_i] = M[i, i]
     jumps += Q % M.t();                      // E[N_ij] = q_ij M[j, i]
+    if (anyExact) jumps += Q % (P.t() * V);  // the final jumps k -> b
   }
   jumps.diag().zeros();
   return Rcpp::List::create(Rcpp::Named("jumps") = jumps, Rcpp::Named("times") = times,
@@ -81,20 +114,28 @@ Rcpp::List ctmcPanelEStepRcpp(const arma::mat& Q, const arma::vec& lengths,
 }
 
 // Log likelihood only (for the standard errors, computed by numerical
-// differentiation in R): sum over k, a, b of counts(a, b, k) log P(d_k)[a, b].
+// differentiation in R): sum over k, a, b of counts(a, b, k) log P(d_k)[a, b]
+// plus exact(a, b, k) log (P(d_k) Q)[a, b].
 // [[Rcpp::export(.ctmcPanelLogLikRcpp)]]
 double ctmcPanelLogLikRcpp(const arma::mat& Q, const arma::vec& lengths,
-                           const arma::cube& counts) {
+                           const arma::cube& counts, const arma::cube& exact) {
   const arma::uword n = Q.n_rows;
   double loglik = 0.0;
   for (arma::uword k = 0; k < lengths.n_elem; ++k) {
     const arma::mat P = arma::expmat(Q * lengths[k]);
+    const bool anyExact = exact.slice(k).max() > 0;
+    const arma::mat PQ = anyExact ? arma::mat(P * Q) : arma::mat();
     for (arma::uword a = 0; a < n; ++a) {
       for (arma::uword b = 0; b < n; ++b) {
         const double c = counts(a, b, k);
-        if (c == 0) continue;
-        if (!(P(a, b) > 0)) return R_NegInf;
-        loglik += c * std::log(P(a, b));
+        if (c != 0) {
+          if (!(P(a, b) > 0)) return R_NegInf;
+          loglik += c * std::log(P(a, b));
+        }
+        if (anyExact && exact(a, b, k) != 0) {
+          if (!(PQ(a, b) > 0)) return R_NegInf;
+          loglik += exact(a, b, k) * std::log(PQ(a, b));
+        }
       }
     }
   }

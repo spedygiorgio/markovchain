@@ -20,7 +20,10 @@ mkdir -p "$out"
 if ! command -v makeindex > /dev/null 2>&1; then
   echo "makeindex not found: installing it with tlmgr"
   find "$HOME/.TinyTeX" -name 'makeindex*' 2>/dev/null | head -n 5
-  tlmgr install makeindex || echo "::warning::tlmgr could not install makeindex"
+  # a cached TinyTeX can be older than the TeX Live repository, and tlmgr
+  # then refuses to install anything until it has updated itself
+  tlmgr install makeindex || { tlmgr update --self && tlmgr install makeindex; } ||
+    echo "::warning::tlmgr could not install makeindex"
   command -v makeindex || echo "::warning::makeindex is still not on the PATH"
 fi
 

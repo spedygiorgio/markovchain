@@ -63,6 +63,7 @@ Collate:
     'ctmcAbsorption.R'
     'ctmcFit-doc.R'
     'ctmcFitPanel.R'
+    'ctmcPanelProperties.R'
     'ctmcProbabilistic.R'
     'data.R'
     'deltaMethodProperties.R'

@@ -67,7 +67,9 @@
 #'       the distinct `lengths`, the array `counts` (from, to, length) of the
 #'       panel intervals and the array `exact` of the same layout for the
 #'       intervals that end with an exactly observed entry into a state of
-#'       `deathExact` (all zero by default).}
+#'       `deathExact` (all zero by default);}
+#'     \item{`args`}{the names of the columns and the tolerances used, which
+#'       [ctmcPanelProperties()] needs to refit the model.}
 #'   }
 #'   `logLik()`, `vcov()`, `coef()` (the free rates) and `print()` methods are
 #'   available, so `AIC()` and `BIC()` work too.
@@ -328,7 +330,9 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
   structure(list(estimate = chain, logLik = logLik, iterations = iter, converged = converged,
                  se = seMatrix, vcov = V, allowed = allowed, deathExact = deathExact,
                  df = length(free), nobs = length(len),
-                 intervals = list(lengths = lengths, counts = counts, exact = exact)),
+                 intervals = list(lengths = lengths, counts = counts, exact = exact),
+                 args = list(subject = subject, time = time, state = state,
+                             maxIter = maxIter, tol = tol)),
             class = "ctmcPanelFit")
 }
 

@@ -89,7 +89,9 @@ exact (a character vector, empty by default);}
 the distinct \code{lengths}, the array \code{counts} (from, to, length) of the
 panel intervals and the array \code{exact} of the same layout for the
 intervals that end with an exactly observed entry into a state of
-\code{deathExact} (all zero by default).}
+\code{deathExact} (all zero by default);}
+\item{\code{args}}{the names of the columns and the tolerances used, which
+\code{\link[=ctmcPanelProperties]{ctmcPanelProperties()}} needs to refit the model.}
 }
 \code{logLik()}, \code{vcov()}, \code{coef()} (the free rates) and \code{print()} methods are
 available, so \code{AIC()} and \code{BIC()} work too.

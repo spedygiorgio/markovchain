@@ -40,6 +40,13 @@
 #' @param se Logical: compute standard errors of the rates (from a numerical
 #'   Hessian of the log likelihood)?
 #' @param name Optional name of the fitted chain.
+#' @param deathExact Absorbing states whose time of entry is known exactly,
+#'   typically death (the `deathexact` argument of \pkg{msm}): `NULL` or
+#'   `FALSE` (the default: every observation is a panel snapshot), `TRUE`
+#'   (all the absorbing states declared by `allowed`), or a character vector
+#'   of states, each of which must be absorbing (a row of `allowed` with no
+#'   `TRUE`). An observation in one of these states, following one in
+#'   another state, is the time of the jump into it; see Details.
 #'
 #' @return An object of class `ctmcPanelFit`, a list with
 #'   \describe{
@@ -53,9 +60,14 @@
 #'     \item{`vcov`}{the covariance matrix of the free rates (named
 #'       `"from->to"`), or `NULL` when `se = FALSE`;}
 #'     \item{`allowed`}{the logical matrix of the transitions whose rates were estimated;}
+#'     \item{`deathExact`}{the states whose entry times were treated as
+#'       exact (a character vector, empty by default);}
 #'     \item{`df`, `nobs`}{the number of free rates and of observed intervals;}
 #'     \item{`intervals`}{the transition counts by interval length: a list with
-#'       the distinct `lengths` and the array `counts` (from, to, length).}
+#'       the distinct `lengths`, the array `counts` (from, to, length) of the
+#'       panel intervals and the array `exact` of the same layout for the
+#'       intervals that end with an exactly observed entry into a state of
+#'       `deathExact` (all zero by default).}
 #'   }
 #'   `logLik()`, `vcov()`, `coef()` (the free rates) and `print()` methods are
 #'   available, so `AIC()` and `BIC()` work too.
@@ -82,8 +94,25 @@
 #'   are not computed for rates on the boundary (below `1e-8` times the
 #'   largest rate), where the normal approximation fails.
 #'
-#'   Exactly observed death times, censored states and covariates, which
-#'   \pkg{msm} handles, are not supported.
+#'   With `deathExact`, an interval of length \eqn{d} from state \eqn{a}
+#'   that ends with the entry into an absorbing state \eqn{b} of
+#'   `deathExact` contributes instead the density of the time of the jump:
+#'   the chain is in some unknown state \eqn{k \neq b}{k != b} just before
+#'   \eqn{d} and then jumps to \eqn{b}, so the contribution is
+#'   \deqn{\sum_{k \neq b} P(d)_{ak} q_{kb} = (P(d) Q)_{ab},}{sum_{k != b}
+#'   P(d)[a, k] q[k, b] = (P(d) Q)[a, b],} as for the observations of type 3
+#'   (`deathexact`) of \pkg{msm}. In the EM algorithm the expectations over
+#'   \eqn{[0, d)} keep the same form, with the column of \eqn{Q} into \eqn{b}
+#'   in place of the indicator of the final state, and the final jump adds
+#'   its expected origin to the jump counts. Intervals between two
+#'   observations in the same absorbing state carry no information and are
+#'   treated as usual. The likelihood, its maximum and `logLik` change with
+#'   `deathExact`, so fits with and without it are not comparable by
+#'   likelihood.
+#'
+#'   Censored states (an observation known only to be in one of several
+#'   states), exact times of entry into non-absorbing states and covariates,
+#'   which \pkg{msm} handles, are not supported.
 #'
 #' @references
 #' Bladt, M. and Sorensen, M. (2005). Statistical inference for discretely
@@ -124,10 +153,20 @@
 #' fit <- ctmcFitPanel(visits, states = colnames(Q), allowed = allowed)
 #' fit
 #' fit$se
+#'
+#' # when the time of death is recorded exactly, the visit in "dead" is at
+#' # that time (here, for illustration, moved back by a random amount)
+#' deaths <- visits
+#' set.seed(2)
+#' firstDead <- deaths$state == "dead" & !duplicated(deaths[c("subject", "state")])
+#' deaths$time[firstDead] <- deaths$time[firstDead] - runif(sum(firstDead), 0, 0.4)
+#' fitExact <- ctmcFitPanel(deaths, states = colnames(Q), allowed = allowed,
+#'                          deathExact = "dead")
+#' fitExact
 #' @export
 ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "state",
                          states = NULL, allowed = NULL, init = NULL, maxIter = 10000L,
-                         tol = 1e-12, se = TRUE, name = "") {
+                         tol = 1e-12, se = TRUE, name = "", deathExact = NULL) {
   # Step 1: the observations of each subject, as a list of list(states, times)
   # sorted by time.
   panels <- .panelSubjects(data, subject, time, state)
@@ -164,6 +203,7 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
   }
   diag(allowed) <- FALSE
   dimnames(allowed) <- list(states, states)
+  deathExact <- .deathExactStates(deathExact, states, allowed)
 
   # Step 3: the observed intervals, grouped by length. counts[a, b, k] is the
   # number of intervals of length lengths[k] from state a to state b.
@@ -173,12 +213,18 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
   if (!length(len)) stop("every subject has a single observation: no interval to fit.")
   lengths <- sort(unique(len))
   slot <- match(len, lengths)
-  counts <- array(0, c(n, n, length(lengths)), dimnames = list(states, states, NULL))
+  # intervals that end with the exactly observed entry into a state of
+  # deathExact (from another state) go to `exact`, the others to `counts`
+  isExact <- to %in% match(deathExact, states) & from != to
+  cells <- from + n * (to - 1L) + n * n * (slot - 1L)
+  nbins <- n * n * length(lengths)
+  counts <- exact <- array(0, c(n, n, length(lengths)), dimnames = list(states, states, NULL))
   # cell index of (from, to, slot) in the array, counted by tabulate()
-  counts[] <- tabulate(from + n * (to - 1L) + n * n * (slot - 1L), nbins = n * n * length(lengths))
+  counts[] <- tabulate(cells[!isExact], nbins = nbins)
+  exact[] <- tabulate(cells[isExact], nbins = nbins)
   # an observed transition must be reachable through allowed jumps
   reach <- .reachable(allowed)
-  impossible <- apply(counts, c(1, 2), sum) > 0 & !reach
+  impossible <- apply(counts + exact, c(1, 2), sum) > 0 & !reach
   if (any(impossible)) {
     k <- which(impossible, arr.ind = TRUE)[1, ]
     stop("the observed transition ", states[k[1]], " -> ", states[k[2]],
@@ -192,7 +238,7 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
   if (is.null(init)) {
     exposure <- as.vector(tapply(len, factor(from, levels = seq_len(n)), sum))
     exposure[is.na(exposure) | exposure == 0] <- mean(len)
-    changes <- apply(counts, c(1, 2), sum)
+    changes <- apply(counts + exact, c(1, 2), sum)
     diag(changes) <- 0
     Q <- (changes + 0.5) / exposure
     Q[!allowed] <- 0
@@ -212,7 +258,7 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
   iter <- 0L
   step <- Inf      # largest change of a rate in the last iteration
   repeat {
-    e <- .ctmcPanelEStepRcpp(Q, lengths, counts)
+    e <- .ctmcPanelEStepRcpp(Q, lengths, counts, exact)
     if (!is.finite(e$logLik)) {
       stop("an observed transition has probability zero under the current rates; ",
            "check 'allowed' or supply 'init'.")
@@ -264,7 +310,7 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
         G[idx] <- exp(logRate)
         diag(G) <- 0
         diag(G) <- -rowSums(G)
-        .ctmcPanelLogLikRcpp(unname(G), lengths, counts)
+        .ctmcPanelLogLikRcpp(unname(G), lengths, counts, exact)
       }
       H <- stats::optimHess(log(Q[idx]), ll, control = list(ndeps = rep(1e-4, length(idx))))
       Vlog <- tryCatch(solve(-H), error = function(err) NULL)
@@ -280,9 +326,36 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
 
   chain <- new("ctmc", generator = Q, states = states, byrow = TRUE, name = name)
   structure(list(estimate = chain, logLik = logLik, iterations = iter, converged = converged,
-                 se = seMatrix, vcov = V, allowed = allowed, df = length(free), nobs = length(len),
-                 intervals = list(lengths = lengths, counts = counts)),
+                 se = seMatrix, vcov = V, allowed = allowed, deathExact = deathExact,
+                 df = length(free), nobs = length(len),
+                 intervals = list(lengths = lengths, counts = counts, exact = exact)),
             class = "ctmcPanelFit")
+}
+
+# The states of `deathExact` (see ctmcFitPanel()) as a character vector,
+# checked to be absorbing under `allowed`.
+.deathExactStates <- function(deathExact, states, allowed) {
+  absorbing <- states[rowSums(allowed) == 0]
+  if (is.null(deathExact) || identical(deathExact, FALSE)) return(character(0))
+  if (identical(deathExact, TRUE)) {
+    if (!length(absorbing)) {
+      stop("'deathExact = TRUE' but no state is absorbing: declare the absorbing ",
+           "states with 'allowed'.")
+    }
+    return(absorbing)
+  }
+  if (!is.character(deathExact) || anyNA(deathExact) || !length(deathExact)) {
+    stop("'deathExact' must be NULL, TRUE, FALSE or a character vector of states.")
+  }
+  deathExact <- unique(deathExact)
+  unknown <- setdiff(deathExact, states)
+  if (length(unknown)) stop("'deathExact' names unknown state(s): ", paste(unknown, collapse = ", "), ".")
+  transient <- setdiff(deathExact, absorbing)
+  if (length(transient)) {
+    stop("the states of 'deathExact' must be absorbing (a row of 'allowed' with no TRUE): ",
+         paste(transient, collapse = ", "), ".")
+  }
+  states[states %in% deathExact]
 }
 
 # The observations of each subject as list(states, times), sorted by time,
@@ -355,8 +428,12 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
 print.ctmcPanelFit <- function(x, digits = 4, ...) {
   cat(sprintf("Continuous time Markov chain fitted to panel data (%d intervals, %d free rates)\n",
               x$nobs, x$df))
-  cat(sprintf("Log likelihood: %.*f (%s after %d EM iterations)\n\n", digits, x$logLik,
+  cat(sprintf("Log likelihood: %.*f (%s after %d EM iterations)\n", digits, x$logLik,
               if (x$converged) "converged" else "not converged", x$iterations))
+  if (length(x$deathExact)) {
+    cat("Exact times of entry into:", paste(x$deathExact, collapse = ", "), "\n")
+  }
+  cat("\n")
   cat("Generator:\n")
   print(round(x$estimate@generator, digits))
   invisible(x)

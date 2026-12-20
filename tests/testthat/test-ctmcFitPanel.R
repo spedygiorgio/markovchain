@@ -48,7 +48,7 @@ test_that("the estimate is a maximum of the panel likelihood", {
   fit <- ctmcFitPanel(panel)
   G <- fit$estimate@generator
   ll <- function(G) markovchain:::.ctmcPanelLogLikRcpp(unname(G), fit$intervals$lengths,
-                                                        fit$intervals$counts)
+                                                        fit$intervals$counts, fit$intervals$exact)
   expect_equal(ll(G), fit$logLik)
   # the numerical gradient vanishes at the estimate (relative to its scale)
   for (k in which(row(G) != col(G))) {
@@ -116,4 +116,89 @@ test_that("input layouts, ordering and errors", {
                "impossible")
   expect_error(ctmcFitPanel(data.frame(a = 1)), "no column")
   expect_error(ctmcFitPanel(lst, states = "x"), "every observed state")
+})
+
+test_that("exact death times agree with msm's deathexact on the cav data", {
+  skip_if_not_installed("msm")
+  cav <- msm::cav
+  Q0 <- rbind(c(0, 0.25, 0, 0.25), c(0.166, 0, 0.166, 0.166),
+              c(0, 0.25, 0, 0.25), c(0, 0, 0, 0))
+  states <- c("1", "2", "3", "4")
+  allowed <- Q0 > 0
+  dimnames(allowed) <- list(states, states)
+  fit <- ctmcFitPanel(cav, subject = "PTNUM", time = "years", state = "state",
+                      states = states, allowed = allowed, deathExact = "4")
+  m <- msm::msm(state ~ years, subject = PTNUM, data = cav, qmatrix = Q0, deathexact = 4,
+                control = list(fnscale = 4000, reltol = 1e-12, maxit = 10000))
+  qm <- msm::qmatrix.msm(m, ci = "delta")
+  free <- which(allowed)
+  expect_true(fit$converged)
+  expect_identical(fit$deathExact, "4")
+  expect_equal(fit$logLik, -m$minus2loglik / 2, tolerance = 1e-8)
+  expect_equal(unname(fit$estimate@generator[free]), unname(qm$estimates[free]), tolerance = 1e-3)
+  expect_equal(unname(fit$se[free]), unname(qm$SE[free]), tolerance = 1e-3)
+  # TRUE selects the absorbing states, here the same state 4
+  fitTrue <- ctmcFitPanel(cav, subject = "PTNUM", time = "years", state = "state",
+                          states = states, allowed = allowed, deathExact = TRUE, se = FALSE)
+  expect_equal(fitTrue$logLik, fit$logLik)
+  # without the option the fit is the ordinary panel fit, as msm without deathexact
+  fit0 <- ctmcFitPanel(cav, subject = "PTNUM", time = "years", state = "state",
+                       states = states, allowed = allowed, se = FALSE)
+  m0 <- msm::msm(state ~ years, subject = PTNUM, data = cav, qmatrix = Q0,
+                 control = list(fnscale = 4000, reltol = 1e-12, maxit = 10000))
+  expect_equal(fit0$logLik, -m0$minus2loglik / 2, tolerance = 1e-8)
+  expect_true(all(fit0$intervals$exact == 0))
+  expect_length(fit0$deathExact, 0)
+})
+
+test_that("exact death times: likelihood and EM fixed point", {
+  set.seed(14)
+  Q <- matrix(c(-0.5, 0.3, 0.2,
+                0.2, -0.6, 0.4,
+                0, 0, 0), 3, byrow = TRUE,
+              dimnames = list(c("H", "I", "D"), c("H", "I", "D")))
+  panel <- simulatePanel(Q, 150, function() cumsum(c(0, stats::runif(5, 0.3, 2))))
+  # move the first visit in D back by a random amount, as if the time of
+  # death were recorded
+  first <- panel$state == "D" & !duplicated(panel[c("subject", "state")])
+  panel$time[first] <- panel$time[first] - stats::runif(sum(first), 0, 0.25)
+  fit <- ctmcFitPanel(panel, states = rownames(Q), allowed = Q > 0, deathExact = "D")
+  G <- fit$estimate@generator
+  # the log likelihood, computed directly: P(d)[a, b] for the panel
+  # intervals, sum over k != D of P(d)[a, k] q[k, D] for the deaths
+  direct <- function(G) {
+    sum(unlist(lapply(split(panel, panel$subject), function(p) {
+      vapply(seq_len(nrow(p) - 1L), function(r) {
+        a <- p$state[r]
+        b <- p$state[r + 1L]
+        P <- expm::expm(G * (p$time[r + 1L] - p$time[r]))
+        if (b == "D" && a != "D") log(sum(P[a, c("H", "I")] * G[c("H", "I"), "D"]))
+        else log(P[a, b])
+      }, numeric(1))
+    })))
+  }
+  expect_equal(fit$logLik, direct(G), tolerance = 1e-8)
+  expect_equal(sum(fit$intervals$exact), sum(first))
+  # the numerical gradient vanishes at the estimate
+  ll <- function(G) markovchain:::.ctmcPanelLogLikRcpp(unname(G), fit$intervals$lengths,
+                                                        fit$intervals$counts, fit$intervals$exact)
+  for (k in which(Q > 0)) {
+    h <- 1e-5 * G[k]
+    up <- dn <- G
+    up[k] <- G[k] + h
+    dn[k] <- G[k] - h
+    diag(up) <- diag(dn) <- 0
+    diag(up) <- -rowSums(up)
+    diag(dn) <- -rowSums(dn)
+    expect_lt(abs(ll(up) - ll(dn)) / (2 * h) * G[k], 1e-3)
+  }
+  expect_output(print(fit), "Exact times of entry into: D")
+  # errors
+  expect_error(ctmcFitPanel(panel, deathExact = TRUE), "no state is absorbing")
+  expect_error(ctmcFitPanel(panel, states = rownames(Q), allowed = Q > 0, deathExact = "I"),
+               "must be absorbing")
+  expect_error(ctmcFitPanel(panel, states = rownames(Q), allowed = Q > 0, deathExact = "Z"),
+               "unknown state")
+  expect_error(ctmcFitPanel(panel, states = rownames(Q), allowed = Q > 0, deathExact = 3),
+               "character vector")
 })

@@ -15,7 +15,8 @@ ctmcFitPanel(
   maxIter = 10000L,
   tol = 1e-12,
   se = TRUE,
-  name = ""
+  name = "",
+  deathExact = NULL
 )
 }
 \arguments{
@@ -59,6 +60,14 @@ their fourth significant digit.}
 Hessian of the log likelihood)?}
 
 \item{name}{Optional name of the fitted chain.}
+
+\item{deathExact}{Absorbing states whose time of entry is known exactly,
+typically death (the \code{deathexact} argument of \pkg{msm}): \code{NULL} or
+\code{FALSE} (the default: every observation is a panel snapshot), \code{TRUE}
+(all the absorbing states declared by \code{allowed}), or a character vector
+of states, each of which must be absorbing (a row of \code{allowed} with no
+\code{TRUE}). An observation in one of these states, following one in
+another state, is the time of the jump into it; see Details.}
 }
 \value{
 An object of class \code{ctmcPanelFit}, a list with
@@ -73,9 +82,14 @@ and when \code{se = FALSE});}
 \item{\code{vcov}}{the covariance matrix of the free rates (named
 \code{"from->to"}), or \code{NULL} when \code{se = FALSE};}
 \item{\code{allowed}}{the logical matrix of the transitions whose rates were estimated;}
+\item{\code{deathExact}}{the states whose entry times were treated as
+exact (a character vector, empty by default);}
 \item{\code{df}, \code{nobs}}{the number of free rates and of observed intervals;}
 \item{\code{intervals}}{the transition counts by interval length: a list with
-the distinct \code{lengths} and the array \code{counts} (from, to, length).}
+the distinct \code{lengths}, the array \code{counts} (from, to, length) of the
+panel intervals and the array \code{exact} of the same layout for the
+intervals that end with an exactly observed entry into a state of
+\code{deathExact} (all zero by default).}
 }
 \code{logLik()}, \code{vcov()}, \code{coef()} (the free rates) and \code{print()} methods are
 available, so \code{AIC()} and \code{BIC()} work too.
@@ -112,8 +126,25 @@ likelihood with respect to the logarithms of the free rates (with
 are not computed for rates on the boundary (below \code{1e-8} times the
 largest rate), where the normal approximation fails.
 
-Exactly observed death times, censored states and covariates, which
-\pkg{msm} handles, are not supported.
+With \code{deathExact}, an interval of length \eqn{d} from state \eqn{a}
+that ends with the entry into an absorbing state \eqn{b} of
+\code{deathExact} contributes instead the density of the time of the jump:
+the chain is in some unknown state \eqn{k \neq b}{k != b} just before
+\eqn{d} and then jumps to \eqn{b}, so the contribution is
+\deqn{\sum_{k \neq b} P(d)_{ak} q_{kb} = (P(d) Q)_{ab},}{sum_{k != b}
+  P(d)[a, k] q[k, b] = (P(d) Q)[a, b],} as for the observations of type 3
+(\code{deathexact}) of \pkg{msm}. In the EM algorithm the expectations over
+\eqn{[0, d)} keep the same form, with the column of \eqn{Q} into \eqn{b}
+in place of the indicator of the final state, and the final jump adds
+its expected origin to the jump counts. Intervals between two
+observations in the same absorbing state carry no information and are
+treated as usual. The likelihood, its maximum and \code{logLik} change with
+\code{deathExact}, so fits with and without it are not comparable by
+likelihood.
+
+Censored states (an observation known only to be in one of several
+states), exact times of entry into non-absorbing states and covariates,
+which \pkg{msm} handles, are not supported.
 }
 \examples{
 # an illness-death model observed at irregular visits
@@ -136,6 +167,16 @@ allowed <- Q > 0
 fit <- ctmcFitPanel(visits, states = colnames(Q), allowed = allowed)
 fit
 fit$se
+
+# when the time of death is recorded exactly, the visit in "dead" is at
+# that time (here, for illustration, moved back by a random amount)
+deaths <- visits
+set.seed(2)
+firstDead <- deaths$state == "dead" & !duplicated(deaths[c("subject", "state")])
+deaths$time[firstDead] <- deaths$time[firstDead] - runif(sum(firstDead), 0, 0.4)
+fitExact <- ctmcFitPanel(deaths, states = colnames(Q), allowed = allowed,
+                         deathExact = "dead")
+fitExact
 }
 \references{
 Bladt, M. and Sorensen, M. (2005). Statistical inference for discretely

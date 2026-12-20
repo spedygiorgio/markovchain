@@ -41,11 +41,12 @@ for attempt in 1 2 3; do
   if [ -z "$missing" ]; then
     echo "::warning::the PDF manual has LaTeX errors not due to missing packages: see $out/Rd2-$attempt.log"
     echo "::group::LaTeX errors of the PDF manual"
-    grep -n -B2 -A8 -E '^!|Error' "$log" | head -n 120
-    echo "--- end of Rd2.log"
-    tail -n 40 "$log"
-    echo "--- R CMD Rd2pdf output"
-    tail -n 40 "$out/rd2pdf-$attempt.out"
+    echo "--- lines starting with ! in Rd2.log"
+    grep -n -B2 -A8 -E '^!|LaTeX Error|Fatal|Emergency' "$log" | head -n 80
+    echo "--- R CMD Rd2pdf output without box/font noise"
+    grep -v -E '^(Overfull|Underfull)|^\[\]|^\\T1|^ \[\]|^$|pdfTeX warning|^\[[0-9]' "$out/rd2pdf-$attempt.out" | tail -n 60
+    echo "--- makeindex/other logs"
+    find "$(dirname "$log")" -name '*.ilg' -exec tail -n 20 {} \;
     echo "::endgroup::"
     exit 0
   fi

@@ -45,8 +45,15 @@ for attempt in 1 2 3; do
     grep -n -B2 -A8 -E '^!|LaTeX Error|Fatal|Emergency' "$log" | head -n 80
     echo "--- R CMD Rd2pdf output without box/font noise"
     grep -v -E '^(Overfull|Underfull)|^\[\]|^\\T1|^ \[\]|^$|pdfTeX warning|^\[[0-9]' "$out/rd2pdf-$attempt.out" | tail -n 60
-    echo "--- makeindex/other logs"
-    find "$(dirname "$log")" -name '*.ilg' -exec tail -n 20 {} \;
+    echo "--- makeindex by hand on $(dirname "$log")"
+    command -v makeindex
+    idx=$(dirname "$log")/Rd2.idx
+    if [ -f "$idx" ]; then
+      wc -l "$idx"
+      (cd "$(dirname "$idx")" && makeindex -o "$work/Rd2.ind" -t "$work/Rd2.ilg" Rd2.idx; echo "makeindex exit status $?"; cat "$work/Rd2.ilg")
+    else
+      echo "no Rd2.idx in $(dirname "$log"): $(find "$(dirname "$log")" -maxdepth 1 | tr '\n' ' ')"
+    fi
     echo "::endgroup::"
     exit 0
   fi

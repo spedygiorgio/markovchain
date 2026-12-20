@@ -1,0 +1,506 @@
+# Builds the source package to submit to CRAN, on demand.
+#
+# Run it from Actions > cran-release > Run workflow, on master. It
+# 1. checks that the CI of the commit being packaged is green
+#    (.github/scripts/cran_gate.py);
+# 2. decides the version: by default (bump = auto) it keeps DESCRIPTION's
+#    version if it is newer than CRAN's and otherwise bumps the patch
+#    (.github/scripts/cran_version.py); DESCRIPTION and NEWS.md are changed
+#    in the runner's copy only;
+# 3. runs R CMD build with --compact-vignettes=both (qpdf + ghostscript) and
+#    checks that the vignette PDFs cannot be reduced further
+#    (.github/scripts/cran_pdf_check.R);
+# 4. runs R CMD check --as-cran on that tarball, with the CRAN incoming
+#    checks, on R release and R-devel; it fails on ERROR or WARNING, and on
+#    unexpected NOTEs when strict_notes is set
+#    (.github/scripts/cran_check_log.py);
+# 5. uploads the artifact cran-<package>-<version>: the tarball, its
+#    MD5, the check logs and a draft cran-comments.md;
+# 6. when the version was changed, opens a PR with DESCRIPTION and NEWS.md so
+#    that master matches what goes to CRAN. This needs "Allow GitHub Actions
+#    to create and approve pull requests" (Settings > Actions > General); a
+#    PR opened with GITHUB_TOKEN does not start the CI by itself.
+# Nothing is sent to CRAN: the submission stays manual.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version: auto (bump the patch only if CRAN already has it), none, patch, minor, major'
+        type: choice
+        options: [auto, none, patch, minor, major]
+        default: auto
+      strict_notes:
+        description: 'Fail on any NOTE that is not expected (e.g. other than "Days since last update")'
+        type: boolean
+        default: false
+      open_bump_pr:
+        description: 'If the version changes, open a PR with DESCRIPTION and NEWS.md'
+        type: boolean
+        default: true
+
+name: cran-release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cran-release
+  cancel-in-progress: false
+
+env:
+  NO_COLOR: "1"
+  R_CLI_NUM_COLORS: "1"
+
+jobs:
+  gate:
+    name: CI green on master
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Only from master
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::run this workflow on master (it was started on ${GITHUB_REF})"
+          exit 1
+
+      - uses: actions/checkout@v7
+
+      # R-CMD-check-macos.yaml is left out on purpose: it is informational
+      # (hosted macOS runners are often not assigned at all) and a run that
+      # never started would block the release. Look at its last run on master
+      # before submitting.
+      - name: Check the CI runs of ${{ github.sha }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 .github/scripts/cran_gate.py "$GITHUB_REPOSITORY" "$GITHUB_SHA" \
+            .github/workflows/R-CMD-check.yaml \
+            .github/workflows/test-coverage.yaml \
+            .github/workflows/pkgdown.yaml
+
+  build:
+    name: Build and check (R release)
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      package: ${{ steps.version.outputs.package }}
+      version: ${{ steps.version.outputs.version }}
+      bumped: ${{ steps.version.outputs.bumped }}
+      cran_version: ${{ steps.version.outputs.cran_version }}
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_GSCMD: gs
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Decide the version
+        id: version
+        run: python3 .github/scripts/cran_version.py "${{ inputs.bump || 'auto' }}" .
+
+      - name: Keep DESCRIPTION and NEWS.md for the bump PR
+        uses: actions/upload-artifact@v7
+        with:
+          name: bump-files
+          path: |
+            DESCRIPTION
+            NEWS.md
+          retention-days: 7
+
+      # Same toolchain as the vignette configs of R-CMD-check.yaml (setup is
+      # retried once: downloads occasionally fail transiently).
+      - id: pandoc
+        uses: r-lib/actions/setup-pandoc@v2
+        continue-on-error: true
+        with:
+          pandoc-version: '3.1.11'
+
+      - if: steps.pandoc.outcome == 'failure'
+        uses: r-lib/actions/setup-pandoc@v2
+        with:
+          pandoc-version: '3.1.11'
+
+      - id: quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+        continue-on-error: true
+        with:
+          version: '1.10.18'
+
+      - if: steps.quarto.outcome == 'failure'
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: '1.10.18'
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      # tidy and V8: the HTML manual checks of --as-cran (otherwise skipped
+      # with a NOTE)
+      - name: Install PDF and HTML tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qpdf ghostscript tidy
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            any::knitr
+            any::rmarkdown
+            any::tinytex
+            any::V8
+          needs: check
+          cache: true
+
+      # TinyTeX (the PDF introductory vignette and the PDF manual): same cache
+      # key and paths as R-CMD-check.yaml, so its cache is reused
+      - name: TinyTeX cache key
+        id: texkey
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore TinyTeX
+        id: texcache
+        uses: actions/cache@v6
+        with:
+          # same paths as R-CMD-check.yaml: the cache version depends on them
+          path: |
+            ~/.TinyTeX
+            ~/AppData/Roaming/TinyTeX
+          key: tinytex-${{ runner.os }}-${{ hashFiles('.github/tinytex-packages.txt') }}-${{ steps.texkey.outputs.month }}
+
+      - id: tinytex
+        if: steps.texcache.outputs.cache-hit != 'true'
+        uses: r-lib/actions/setup-tinytex@v2
+        continue-on-error: true
+
+      - if: steps.texcache.outputs.cache-hit != 'true' && steps.tinytex.outcome == 'failure'
+        uses: r-lib/actions/setup-tinytex@v2
+
+      - name: Install LaTeX packages
+        if: steps.texcache.outputs.cache-hit != 'true'
+        shell: Rscript {0}
+        run: |
+          pkgs <- trimws(readLines('.github/tinytex-packages.txt'))
+          pkgs <- pkgs[nzchar(pkgs) & !startsWith(pkgs, '#')]
+          tinytex::tlmgr_install(pkgs, .quiet = TRUE)
+
+      - name: Put cached TinyTeX on PATH
+        if: steps.texcache.outputs.cache-hit == 'true'
+        run: find "$HOME/.TinyTeX/bin" -mindepth 1 -maxdepth 1 -type d | head -n 1 >> "$GITHUB_PATH"
+
+      # ---- build: data are resaved (no --no-resave-data) and the vignette
+      # ---- PDFs compacted with qpdf and ghostscript, as CRAN asks
+      # built outside the checkout, so that nothing created by this job ends
+      # up in the tarball
+      - name: R CMD build
+        run: |
+          mkdir -p "$RUNNER_TEMP/dist"
+          cd "$RUNNER_TEMP/dist"
+          R CMD build --compact-vignettes=both "$GITHUB_WORKSPACE"
+          ls -l
+
+      - name: Check tarball size and PDF compaction
+        run: Rscript .github/scripts/cran_pdf_check.R "$RUNNER_TEMP/dist/${{ steps.version.outputs.package }}_${{ steps.version.outputs.version }}.tar.gz"
+
+      - name: Upload the tarball
+        uses: actions/upload-artifact@v7
+        with:
+          name: tarball
+          path: ${{ runner.temp }}/dist/${{ steps.version.outputs.package }}_${{ steps.version.outputs.version }}.tar.gz
+          retention-days: 7
+
+      # ---- R CMD check --as-cran on the tarball, with the incoming checks
+      - name: R CMD check --as-cran
+        env:
+          NOT_CRAN: "false"
+          _R_CHECK_CRAN_INCOMING_: "true"
+          _R_CHECK_CRAN_INCOMING_REMOTE_: "true"
+          _R_CHECK_FORCE_SUGGESTS_: "true"
+        run: |
+          mkdir -p "$RUNNER_TEMP/check"
+          cd "$RUNNER_TEMP/check"
+          R CMD check --as-cran "$RUNNER_TEMP/dist/${{ steps.version.outputs.package }}_${{ steps.version.outputs.version }}.tar.gz" || true
+
+      - name: Check results
+        run: |
+          label="ubuntu-latest, $(Rscript -e 'cat(R.version.string)')"
+          mkdir -p results
+          rcheck="$RUNNER_TEMP/check/${{ steps.version.outputs.package }}.Rcheck"
+          cp "$rcheck/00check.log" results/00check-release.log
+          cp "$rcheck/00install.out" results/00install-release.out 2>/dev/null || true
+          mkdir -p results/tests-release
+          cp "$rcheck"/tests/*.Rout* results/tests-release/ 2>/dev/null || true
+          python3 .github/scripts/cran_check_log.py results/00check-release.log "$label" \
+            ${{ inputs.strict_notes && '--strict' || '' }} --result results/result-release.txt
+
+      - name: Upload check results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-release
+          path: results/
+          retention-days: 7
+
+  check-devel:
+    name: Check (R-devel)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_GSCMD: gs
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: tarball
+          path: ${{ runner.temp }}/dist
+
+      - id: pandoc
+        uses: r-lib/actions/setup-pandoc@v2
+        continue-on-error: true
+        with:
+          pandoc-version: '3.1.11'
+
+      - if: steps.pandoc.outcome == 'failure'
+        uses: r-lib/actions/setup-pandoc@v2
+        with:
+          pandoc-version: '3.1.11'
+
+      - id: quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+        continue-on-error: true
+        with:
+          version: '1.10.18'
+
+      - if: steps.quarto.outcome == 'failure'
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: '1.10.18'
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: devel
+          http-user-agent: release
+          use-public-rspm: true
+
+      # tidy and V8: the HTML manual checks of --as-cran (otherwise skipped
+      # with a NOTE)
+      - name: Install PDF and HTML tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qpdf ghostscript tidy
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            any::knitr
+            any::rmarkdown
+            any::tinytex
+            any::V8
+          needs: check
+          cache: true
+
+      - name: TinyTeX cache key
+        id: texkey
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore TinyTeX
+        id: texcache
+        uses: actions/cache@v6
+        with:
+          # same paths as R-CMD-check.yaml: the cache version depends on them
+          path: |
+            ~/.TinyTeX
+            ~/AppData/Roaming/TinyTeX
+          key: tinytex-${{ runner.os }}-${{ hashFiles('.github/tinytex-packages.txt') }}-${{ steps.texkey.outputs.month }}
+
+      - id: tinytex
+        if: steps.texcache.outputs.cache-hit != 'true'
+        uses: r-lib/actions/setup-tinytex@v2
+        continue-on-error: true
+
+      - if: steps.texcache.outputs.cache-hit != 'true' && steps.tinytex.outcome == 'failure'
+        uses: r-lib/actions/setup-tinytex@v2
+
+      - name: Install LaTeX packages
+        if: steps.texcache.outputs.cache-hit != 'true'
+        shell: Rscript {0}
+        run: |
+          pkgs <- trimws(readLines('.github/tinytex-packages.txt'))
+          pkgs <- pkgs[nzchar(pkgs) & !startsWith(pkgs, '#')]
+          tinytex::tlmgr_install(pkgs, .quiet = TRUE)
+
+      - name: Put cached TinyTeX on PATH
+        if: steps.texcache.outputs.cache-hit == 'true'
+        run: find "$HOME/.TinyTeX/bin" -mindepth 1 -maxdepth 1 -type d | head -n 1 >> "$GITHUB_PATH"
+
+      # Suggests are not forced on R-devel: a Suggests package without a
+      # build for R-devel yet should not block the release.
+      - name: R CMD check --as-cran
+        env:
+          NOT_CRAN: "false"
+          _R_CHECK_CRAN_INCOMING_: "true"
+          _R_CHECK_CRAN_INCOMING_REMOTE_: "true"
+          _R_CHECK_FORCE_SUGGESTS_: "false"
+        run: |
+          mkdir -p "$RUNNER_TEMP/check"
+          cd "$RUNNER_TEMP/check"
+          R CMD check --as-cran "$RUNNER_TEMP/dist/${{ needs.build.outputs.package }}_${{ needs.build.outputs.version }}.tar.gz" || true
+
+      - name: Check results
+        run: |
+          label="ubuntu-latest, $(Rscript -e 'cat(R.version.string)')"
+          mkdir -p results
+          rcheck="$RUNNER_TEMP/check/${{ needs.build.outputs.package }}.Rcheck"
+          cp "$rcheck/00check.log" results/00check-devel.log
+          cp "$rcheck/00install.out" results/00install-devel.out 2>/dev/null || true
+          mkdir -p results/tests-devel
+          cp "$rcheck"/tests/*.Rout* results/tests-devel/ 2>/dev/null || true
+          python3 .github/scripts/cran_check_log.py results/00check-devel.log "$label" \
+            ${{ inputs.strict_notes && '--strict' || '' }} --result results/result-devel.txt
+
+      - name: Upload check results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-devel
+          path: results/
+          retention-days: 7
+
+  package:
+    name: Artifact for CRAN
+    needs: [build, check-devel]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PKG: ${{ needs.build.outputs.package }}
+      VERSION: ${{ needs.build.outputs.version }}
+      CRAN_VERSION: ${{ needs.build.outputs.cran_version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: tarball
+          path: out
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: check-*
+          path: checks
+          merge-multiple: true
+
+      - name: Assemble the artifact
+        run: |
+          tarball="${PKG}_${VERSION}.tar.gz"
+          cp checks/00check-*.log checks/00install-*.out out/ 2>/dev/null || true
+          cp -R checks/tests-* out/ 2>/dev/null || true
+          (cd out && md5sum "$tarball" > "$tarball.md5")
+          {
+            echo "## Submission"
+            echo
+            echo "${PKG} ${VERSION} (on CRAN: ${CRAN_VERSION})."
+            echo
+            echo "## Test environments"
+            echo
+            for f in checks/result-release.txt checks/result-devel.txt; do
+              echo "* GitHub Actions $(head -n 1 "$f" | cut -d: -f1)"
+            done
+            echo
+            echo "## R CMD check results"
+            echo
+            for f in checks/result-release.txt checks/result-devel.txt; do
+              head -n 1 "$f"
+              echo
+            done
+            if grep -q '^NOTE:' checks/result-*.txt; then
+              echo "## Notes"
+              echo
+              echo '```'
+              for f in checks/result-release.txt checks/result-devel.txt; do
+                tail -n +2 "$f"
+              done
+              echo '```'
+              echo
+            fi
+            echo "## Reverse dependencies"
+            echo
+            echo "TODO: check them (e.g. revdepcheck) or state that there are none."
+          } > out/cran-comments.md
+          ls -l out
+          {
+            echo "### Artifact"
+            echo
+            echo "\`cran-${PKG}-${VERSION}\`: tarball, MD5, check logs and a draft \`cran-comments.md\`."
+            echo "Upload the tarball at https://cran.r-project.org/submit.html"
+            echo
+            echo '```'
+            cat "out/${PKG}_${VERSION}.tar.gz.md5"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload cran-${{ needs.build.outputs.package }}-${{ needs.build.outputs.version }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: cran-${{ needs.build.outputs.package }}-${{ needs.build.outputs.version }}
+          path: out/
+          retention-days: 90
+
+  bump-pr:
+    name: PR with the new version
+    needs: [build, package]
+    if: needs.build.outputs.bumped == 'true' && inputs.open_bump_pr
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      PKG: ${{ needs.build.outputs.package }}
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: bump-files
+          path: .
+
+      - name: Push the branch and open the PR
+        run: |
+          branch="cran-release/v${VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add DESCRIPTION NEWS.md
+          if git diff --cached --quiet; then
+            echo "DESCRIPTION and NEWS.md unchanged: no PR needed."
+            exit 0
+          fi
+          git commit -m "Bump version to ${VERSION} for the CRAN release" \
+            -m "Same DESCRIPTION and NEWS.md as the tarball built by run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
+          git push --force origin "HEAD:refs/heads/${branch}"
+
+          owner="${GITHUB_REPOSITORY%%/*}"
+          existing=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?head=${owner}:${branch}&state=open" --jq '.[0].html_url // empty')
+          if [ -n "$existing" ]; then
+            echo "PR already open, branch updated: $existing"
+            echo "Bump PR (updated): $existing" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          body="Version ${VERSION} as in the tarball built by [this run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) (artifact \`cran-${PKG}-${VERSION}\`). Merge it so that master matches the CRAN submission; if NEWS.md got a placeholder entry, replace it first. PRs opened by GitHub Actions do not start the CI: run R-CMD-check on this branch if needed."
+          if url=$(gh api "repos/${GITHUB_REPOSITORY}/pulls" \
+                -f title="Bump version to ${VERSION} for the CRAN release" \
+                -f head="$branch" -f base=master -f body="$body" --jq .html_url); then
+            echo "Bump PR: $url"
+            echo "Bump PR: $url" >> "$GITHUB_STEP_SUMMARY"
+          else
+            compare="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/master...${branch}?expand=1"
+            echo "::warning::could not open the PR (is 'Allow GitHub Actions to create and approve pull requests' enabled?). Branch pushed: open it from $compare"
+            echo "Branch \`${branch}\` pushed, PR not opened: [open it]($compare)" >> "$GITHUB_STEP_SUMMARY"
+          fi

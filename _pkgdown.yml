@@ -122,6 +122,7 @@ reference:
   - ctmcFit
   - ctmcAnalysis
   - ctmcFitPanel
+  - ctmcPanelProperties
   - freq2Generator
   - transition2Generator
   - generatorToTransitionMatrix

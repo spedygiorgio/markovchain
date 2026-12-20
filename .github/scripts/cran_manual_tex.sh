@@ -15,6 +15,15 @@ set -u
 tarball=$1
 out=$2
 mkdir -p "$out"
+# The cached TinyTeX may lack makeindex, which texi2dvi needs for the index
+# of the manual ("makeindex failed", seen on R-devel).
+if ! command -v makeindex > /dev/null 2>&1; then
+  echo "makeindex not found: installing it with tlmgr"
+  find "$HOME/.TinyTeX" -name 'makeindex*' 2>/dev/null | head -n 5
+  tlmgr install makeindex || echo "::warning::tlmgr could not install makeindex"
+  command -v makeindex || echo "::warning::makeindex is still not on the PATH"
+fi
+
 work=$(mktemp -d)
 tar -xzf "$tarball" -C "$work"
 pkg=$(basename "$tarball" | sed 's/_.*$//')

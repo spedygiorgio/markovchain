@@ -289,6 +289,8 @@
 - [`ctmcFromEvents()`](ctmcFromEvents.md) : Build a continuous time
   Markov chain from events
 - [`ctmcFit()`](ctmcFit.md) : Fit a continuous time Markov chain
+- [`ctmcFitPanel()`](ctmcFitPanel.md) : Fit a continuous time Markov
+  chain to panel data
 - [`freq2Generator()`](freq2Generator.md) : Generator matrix estimated
   from a matrix of transition frequencies
 - [`transition2Generator()`](transition2Generator.md) : Generator matrix

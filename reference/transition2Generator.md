@@ -43,6 +43,7 @@ estimates that are always valid generators.
 
 Other continuous time Markov chains:
 [`ExpectedTime()`](ExpectedTime.md), [`ctmcFit()`](ctmcFit.md),
+[`ctmcFitPanel()`](ctmcFitPanel.md),
 [`freq2Generator()`](freq2Generator.md),
 [`generatorToTransitionMatrix()`](generatorToTransitionMatrix.md),
 [`impreciseProbabilityatT()`](impreciseProbabilityatT.md),

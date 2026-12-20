@@ -37,6 +37,7 @@ Applications in the Biosciences. University of Wisconsin at Madison.
 
 Other continuous time Markov chains:
 [`ExpectedTime()`](ExpectedTime.md), [`ctmcFit()`](ctmcFit.md),
+[`ctmcFitPanel()`](ctmcFitPanel.md),
 [`freq2Generator()`](freq2Generator.md),
 [`impreciseProbabilityatT()`](impreciseProbabilityatT.md),
 [`is.CTMCergodic()`](is.CTMCergodic.md),

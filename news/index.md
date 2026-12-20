@@ -2,6 +2,27 @@
 
 ## markovchain (development version)
 
+- Added [`ctmcFitPanel()`](../reference/ctmcFitPanel.md), maximum
+  likelihood estimation of the generator of a continuous time Markov
+  chain observed only at discrete, possibly irregular, times (panel
+  data: visits, rating reviews, inspections), where
+  [`ctmcFit()`](../reference/ctmcFit.md) needs the exact time of every
+  jump. It maximizes the likelihood conditional on the first observation
+  of each subject, as the msm package does, with the EM algorithm of
+  Bladt and Sorensen (2005); the expected numbers of jumps and holding
+  times of all the intervals of one length come from a single matrix
+  exponential of order `2n` (Van Loan 1978), computed in C++.
+  Transitions can be restricted with `allowed` (absorbing states,
+  progressive models); standard errors come from the Hessian of the log
+  likelihood, and [`logLik()`](https://rdrr.io/r/stats/logLik.html),
+  [`AIC()`](https://rdrr.io/r/stats/AIC.html),
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html),
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
+  [`coef()`](https://rdrr.io/r/stats/coef.html) work on the result. The
+  tests check it against the closed form for equally spaced observations
+  (the matrix logarithm of the empirical transition matrix), against a
+  vanishing gradient of the likelihood and against the estimates,
+  standard errors and log likelihood of msm.
 - Faster parametric bootstrap of continuous time chains:
   `bootstrapProperties(model = "ctmc")` now simulates the paths in C++
   instead of an R loop over the jumps. It draws the random numbers

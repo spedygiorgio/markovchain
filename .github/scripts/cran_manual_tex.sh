@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# LaTeX step of cran-release.yaml: makes sure TinyTeX can typeset the PDF
+# manual before R CMD check --as-cran does.
+#
+# TinyTeX only has the LaTeX packages listed in .github/tinytex-packages.txt
+# plus those installed so far, and R CMD check cannot install missing ones
+# (it does not go through tinytex::latexmk()). The manual is therefore built
+# once with R CMD Rd2pdf from the tarball; any LaTeX file reported missing is
+# installed with tinytex::parse_install() and the build is retried. The logs
+# are copied to <out dir> so that a remaining LaTeX error can be read from
+# the artifact (R CMD check itself only says "LaTeX errors found").
+#
+# Usage: cran_manual_tex.sh <tarball> <out dir>
+set -u
+tarball=$1
+out=$2
+mkdir -p "$out"
+work=$(mktemp -d)
+tar -xzf "$tarball" -C "$work"
+pkg=$(basename "$tarball" | sed 's/_.*$//')
+
+build() {
+  (cd "$work" && rm -rf .Rd2pdf* "$pkg-manual.pdf" &&
+     R CMD Rd2pdf --no-preview --no-clean --batch \
+       --output="$pkg-manual.pdf" "$pkg") > "$out/rd2pdf-$1.out" 2>&1
+}
+
+for attempt in 1 2 3; do
+  if build "$attempt"; then
+    echo "PDF manual built (attempt $attempt)"
+    exit 0
+  fi
+  log=$(find "$work" -path '*.Rd2pdf*' -name 'Rd2.log' | head -n 1)
+  if [ -z "$log" ]; then
+    echo "::warning::R CMD Rd2pdf failed without a LaTeX log: see $out/rd2pdf-$attempt.out"
+    cat "$out/rd2pdf-$attempt.out"
+    exit 0
+  fi
+  cp "$log" "$out/Rd2-$attempt.log"
+  missing=$(Rscript -e "cat(tinytex::parse_packages('$log'), sep = ' ')")
+  if [ -z "$missing" ]; then
+    echo "::warning::the PDF manual has LaTeX errors not due to missing packages: see $out/Rd2-$attempt.log"
+    grep -n -A3 '^!' "$log" | head -n 40
+    exit 0
+  fi
+  echo "Installing missing LaTeX packages: $missing"
+  Rscript -e "tinytex::tlmgr_install(strsplit('$missing', ' ')[[1]])"
+done
+echo "::warning::the PDF manual still fails after installing missing LaTeX packages"
+exit 0

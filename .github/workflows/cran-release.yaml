@@ -11,8 +11,9 @@
 #    checks that the vignette PDFs cannot be reduced further
 #    (.github/scripts/cran_pdf_check.R);
 # 4. runs R CMD check --as-cran on that tarball, with the CRAN incoming
-#    checks, on R release and R-devel; it fails on ERROR or WARNING, and on
-#    unexpected NOTEs when strict_notes is set
+#    checks, on R release and R-devel (TinyTeX first gets any LaTeX package
+#    the PDF manual needs, .github/scripts/cran_manual_tex.sh); it fails on
+#    ERROR or WARNING, and on unexpected NOTEs when strict_notes is set
 #    (.github/scripts/cran_check_log.py);
 # 5. uploads the artifact cran-<package>-<version>: the tarball, its
 #    MD5, the check logs and a draft cran-comments.md;
@@ -217,6 +218,9 @@ jobs:
           retention-days: 7
 
       # ---- R CMD check --as-cran on the tarball, with the incoming checks
+      - name: LaTeX packages for the PDF manual
+        run: .github/scripts/cran_manual_tex.sh "$RUNNER_TEMP/dist/${{ steps.version.outputs.package }}_${{ steps.version.outputs.version }}.tar.gz" results/manual-release
+
       - name: R CMD check --as-cran
         env:
           NOT_CRAN: "false"
@@ -342,6 +346,9 @@ jobs:
       - name: Put cached TinyTeX on PATH
         if: steps.texcache.outputs.cache-hit == 'true'
         run: find "$HOME/.TinyTeX/bin" -mindepth 1 -maxdepth 1 -type d | head -n 1 >> "$GITHUB_PATH"
+
+      - name: LaTeX packages for the PDF manual
+        run: .github/scripts/cran_manual_tex.sh "$RUNNER_TEMP/dist/${{ needs.build.outputs.package }}_${{ needs.build.outputs.version }}.tar.gz" results/manual-devel
 
       # Suggests are not forced on R-devel: a Suggests package without a
       # build for R-devel yet should not block the release.

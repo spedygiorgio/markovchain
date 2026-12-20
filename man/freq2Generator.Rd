@@ -90,6 +90,7 @@ Other continuous time Markov chains:
 \code{\link[=ExpectedTime]{ExpectedTime()}},
 \code{\link{ctmcAnalysis}},
 \code{\link[=ctmcFit]{ctmcFit()}},
+\code{\link[=ctmcFitPanel]{ctmcFitPanel()}},
 \code{\link[=generatorToTransitionMatrix]{generatorToTransitionMatrix()}},
 \code{\link[=impreciseProbabilityatT]{impreciseProbabilityatT()}},
 \code{\link[=is.CTMCergodic]{is.CTMCergodic()}},

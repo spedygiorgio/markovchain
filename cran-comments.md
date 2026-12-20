@@ -1,43 +1,57 @@
 ## Submission
 
-This is an update of markovchain 1.2.1 (published on 2026-11-22), version
-1.2.3. Version 1.2.2 was never submitted; its changes are included here.
-Sorry for the short interval since the last release. This update:
+DRAFT for the next release (planned as 1.3.0; `DESCRIPTION` still says 1.2.3
+and is to be bumped when the release is prepared).
 
-* fixes the check failure on R builds without long double (the "noLD" check)
-  reported by Prof. Ripley: the test of `verifyMarkovProperty(method =
-  "simulation")` compared with `expect_identical()` a sum computed in R in
-  `double` precision with the same sum accumulated in `long double` in the C++
-  code; it now uses `expect_equal()` with tolerance `1e-12` when
-  `capabilities("long.double")` is `FALSE`. Normal builds are unaffected;
-* fixes `verifyMarkovProperty()`, whose counts of the triples of consecutive
-  states had the first and third dimensions exchanged. The statistic, the
-  degrees of freedom and the p-values of `method = "G"` and `"Pearson"` are not
-  affected; the returned `observed`, `expected` and `transitionMatrix`, and the
-  p-values of `method = "simulation"` for chains that are not reversible, are;
-* collates the R sources explicitly, so that the S4 methods on the class
-  `markovchain` are defined after the class and no message is printed while the
-  package is loaded;
-* exports the method `sort()` for `markovchain` objects, which was documented
-  but could only be called as `markovchain:::sort()`.
+This is an update of markovchain 1.2.3 (published on 2026-11-29), whose CRAN
+checks are all OK, including the noLD issue fixed in that version. This update
+mostly adds functionality, much of it for continuous time Markov chains, and
+was in large part contributed by Mauricio Ricardo Delgado Quintero (added as
+`ctb`). In summary:
 
-No existing exported function, signature or default has changed. The changes
+* new functions for continuous time chains: occupation times (also discounted
+  and over an infinite horizon), absorption times, probabilities and rewards,
+  birth-death processes with closed-form steady states, chains built from
+  events (`ctmcFromEvents()`, `dtmcFromEvents()`), uniformization in
+  `probabilityatT()`, `is.CTMCergodic()`;
+* phase-type distributions (`phaseType()`, `fitPhaseType()`), quasi-stationary
+  distributions, delta method and bootstrap standard errors and confidence
+  intervals for properties of estimated chains, sensitivity and elasticity of
+  the stationary distribution;
+* textbook models: bounded random walks, binomial thinning chains, chains
+  embedded in M/G/1/K and GI/M/1/K queues, finite and infinite horizon Markov
+  decision processes (the last two marked experimental);
+* `freq2Generator()` computes the Kreinin-Sidelnikova regularizations
+  internally and no longer needs the suggested package 'ctmcd' (kept in
+  Suggests for the tests that compare the two);
+* parts of the code rewritten in C++ or vectorized, with unchanged results;
+* two new vignettes: a guided tour of the functions for continuous time chains
+  and a set of worked examples checked against the literature.
+
+Bug fixes: `steadyStates()` on a `ctmc` returns a real matrix (it returned a
+complex one with zero imaginary parts); `is.CTMCirreducible()` works for
+generators given by columns; the default estimate of `freq2Generator()`
+(`method = "QO"`) no longer sets the smallest off-diagonal rate of each row to
+zero, a bug of 'ctmcd' 1.4.4, so its results can differ from earlier versions.
+
+No existing exported function signature or default has changed. The changes
 are listed in NEWS.md.
 
 ## Test environments
 
 TO DO before submitting, to be filled in with the results of the final check of
-1.2.3 (the results of 1.2.1 do not apply to this version):
+the new version (the results of 1.2.3 do not apply to it):
 
 * local check (`devtools::check(args = "--as-cran")`)
-* GitHub Actions: ubuntu-latest, windows-latest, macos-latest
+* GitHub Actions: ubuntu-latest (release, devel, 4.4), windows-latest
+  (release, devel), macos-latest
 * win-builder (R-devel)
-* a build with `--disable-long-double`, for the noLD fix
+* a build with `--disable-long-double`, to confirm the noLD fix of 1.2.3
 
 ## R CMD check results
 
-TO DO: results of the check of 1.2.3. For 1.2.1 they were 0 errors | 0 warnings
-| 2 notes, which are expected to be the same:
+TO DO: results of the check of the new version. For 1.2.1 they were 0 errors |
+0 warnings | 2 notes, which are expected to be the same:
 
 * checking installed package size ... NOTE
   the size of libs is due to the compiled C++ code (Rcpp, RcppArmadillo,
@@ -49,4 +63,5 @@ TO DO: results of the check of 1.2.3. For 1.2.1 they were 0 errors | 0 warnings
 
 ## Reverse dependencies
 
-TO DO: run revdepcheck before submitting.
+TO DO: run revdepcheck before submitting. Reverse imports on CRAN: dtms, HVT,
+modesto; reverse suggests: aqp, CADF, lifecontingencies.

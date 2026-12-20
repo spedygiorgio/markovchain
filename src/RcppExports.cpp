@@ -124,6 +124,32 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// ctmcPanelEStepRcpp
+Rcpp::List ctmcPanelEStepRcpp(const arma::mat& Q, const arma::vec& lengths, const arma::cube& counts);
+RcppExport SEXP _markovchain_ctmcPanelEStepRcpp(SEXP QSEXP, SEXP lengthsSEXP, SEXP countsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type Q(QSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type lengths(lengthsSEXP);
+    Rcpp::traits::input_parameter< const arma::cube& >::type counts(countsSEXP);
+    rcpp_result_gen = Rcpp::wrap(ctmcPanelEStepRcpp(Q, lengths, counts));
+    return rcpp_result_gen;
+END_RCPP
+}
+// ctmcPanelLogLikRcpp
+double ctmcPanelLogLikRcpp(const arma::mat& Q, const arma::vec& lengths, const arma::cube& counts);
+RcppExport SEXP _markovchain_ctmcPanelLogLikRcpp(SEXP QSEXP, SEXP lengthsSEXP, SEXP countsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type Q(QSEXP);
+    Rcpp::traits::input_parameter< const arma::vec& >::type lengths(lengthsSEXP);
+    Rcpp::traits::input_parameter< const arma::cube& >::type counts(countsSEXP);
+    rcpp_result_gen = Rcpp::wrap(ctmcPanelLogLikRcpp(Q, lengths, counts));
+    return rcpp_result_gen;
+END_RCPP
+}
 // ExpectedTimeRcpp
 NumericVector ExpectedTimeRcpp(NumericMatrix x, NumericVector y);
 RcppExport SEXP _markovchain_ExpectedTimeRcpp(SEXP xSEXP, SEXP ySEXP) {
@@ -998,6 +1024,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_markovchain_isGen", (DL_FUNC) &_markovchain_isGen, 1},
     {"_markovchain_generatorToTransitionMatrix", (DL_FUNC) &_markovchain_generatorToTransitionMatrix, 2},
     {"_markovchain_ctmcFit", (DL_FUNC) &_markovchain_ctmcFit, 4},
+    {"_markovchain_ctmcPanelEStepRcpp", (DL_FUNC) &_markovchain_ctmcPanelEStepRcpp, 3},
+    {"_markovchain_ctmcPanelLogLikRcpp", (DL_FUNC) &_markovchain_ctmcPanelLogLikRcpp, 3},
     {"_markovchain_ExpectedTimeRcpp", (DL_FUNC) &_markovchain_ExpectedTimeRcpp, 2},
     {"_markovchain_probabilityatTRCpp", (DL_FUNC) &_markovchain_probabilityatTRCpp, 1},
     {"_markovchain_impreciseProbabilityatTRCpp", (DL_FUNC) &_markovchain_impreciseProbabilityatTRCpp, 5},

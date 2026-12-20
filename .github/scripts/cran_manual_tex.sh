@@ -40,7 +40,13 @@ for attempt in 1 2 3; do
   missing=$(Rscript -e "cat(tinytex::parse_packages('$log'), sep = ' ')")
   if [ -z "$missing" ]; then
     echo "::warning::the PDF manual has LaTeX errors not due to missing packages: see $out/Rd2-$attempt.log"
-    grep -n -A3 '^!' "$log" | head -n 40
+    echo "::group::LaTeX errors of the PDF manual"
+    grep -n -B2 -A8 -E '^!|Error' "$log" | head -n 120
+    echo "--- end of Rd2.log"
+    tail -n 40 "$log"
+    echo "--- R CMD Rd2pdf output"
+    tail -n 40 "$out/rd2pdf-$attempt.out"
+    echo "::endgroup::"
     exit 0
   fi
   echo "Installing missing LaTeX packages: $missing"

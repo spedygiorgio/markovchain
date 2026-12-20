@@ -2,6 +2,27 @@
 
 ## markovchain (development version)
 
+- Added [`ctmcPanelProperties()`](../reference/ctmcPanelProperties.md),
+  standard errors and confidence intervals for functions of the
+  generator estimated by
+  [`ctmcFitPanel()`](../reference/ctmcFitPanel.md) (the mean time to
+  absorption, the absorption probabilities, the stationary distribution,
+  or any function of a `ctmc` object). `method = "delta"` (the default)
+  takes the covariance matrix of the rates of the fit to the statistics
+  through the closed Jacobians of
+  [`markovSensitivity()`](../reference/markovSensitivity.md) (central
+  differences for functions you supply); rates on the boundary of the
+  parameter space, which have no variance, are held fixed with a
+  warning. `method = "bootstrap"` resamples the subjects, refits the
+  model (same states, allowed transitions and `deathExact`) and returns
+  percentile intervals; `seed` leaves the caller’s random stream
+  untouched. [`ctmcFitPanel()`](../reference/ctmcFitPanel.md) now also
+  returns `args`, the column names and tolerances used, which the
+  bootstrap needs. The tests check the delta method against the closed
+  form for a two-state chain, against a direct computation with
+  `fit$vcov`, the mean absorption times of the `cav` data against
+  [`msm::efpt.msm()`](https://chjackson.github.io/msm/reference/efpt.msm.html),
+  and the reproducibility of the bootstrap.
 - [`ctmcFitPanel()`](../reference/ctmcFitPanel.md) gains `deathExact`,
   for absorbing states (usually death) whose time of entry is known
   exactly, as the `deathexact` argument of msm: the interval that ends

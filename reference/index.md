@@ -307,6 +307,9 @@
   passage times and spectrum of continuous time chains
 - [`ctmcFitPanel()`](ctmcFitPanel.md) : Fit a continuous time Markov
   chain to panel data
+- [`ctmcPanelProperties()`](ctmcPanelProperties.md) : Confidence
+  intervals for properties of a continuous time chain fitted to panel
+  data
 - [`freq2Generator()`](freq2Generator.md) : Generator matrix estimated
   from a matrix of transition frequencies
 - [`transition2Generator()`](transition2Generator.md) : Generator matrix

@@ -190,7 +190,11 @@ exact (a character vector, empty by default);</p></dd>
 the distinct <code>lengths</code>, the array <code>counts</code> (from, to, length) of the
 panel intervals and the array <code>exact</code> of the same layout for the
 intervals that end with an exactly observed entry into a state of
-<code>deathExact</code> (all zero by default).</p></dd>
+<code>deathExact</code> (all zero by default);</p></dd>
+
+<dt><code>args</code></dt>
+<dd><p>the names of the columns and the tolerances used, which
+<code><a href="ctmcPanelProperties.html">ctmcPanelProperties()</a></code> needs to refit the model.</p></dd>
 
 
 </dl><p><code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> (the free rates) and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> methods are

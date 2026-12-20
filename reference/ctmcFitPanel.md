@@ -141,7 +141,13 @@ An object of class `ctmcPanelFit`, a list with
   `lengths`, the array `counts` (from, to, length) of the panel
   intervals and the array `exact` of the same layout for the intervals
   that end with an exactly observed entry into a state of `deathExact`
-  (all zero by default).
+  (all zero by default);
+
+- `args`:
+
+  the names of the columns and the tolerances used, which
+  [`ctmcPanelProperties()`](ctmcPanelProperties.md) needs to refit the
+  model.
 
 [`logLik()`](https://rdrr.io/r/stats/logLik.html),
 [`vcov()`](https://rdrr.io/r/stats/vcov.html),

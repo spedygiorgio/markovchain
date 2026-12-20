@@ -101,3 +101,4 @@ Collate:
     'utils.R'
     'zzz.R'
     'zzz_reachability.R'
+    'ctmcMethods.R'

@@ -72,6 +72,7 @@ Simulation. Princeton University Press.
 \seealso{
 Other continuous time Markov chains:
 \code{\link[=ExpectedTime]{ExpectedTime()}},
+\code{\link{ctmcAnalysis}},
 \code{\link[=ctmcFit]{ctmcFit()}},
 \code{\link[=ctmcFitPanel]{ctmcFitPanel()}},
 \code{\link[=freq2Generator]{freq2Generator()}},

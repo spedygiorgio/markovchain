@@ -86,36 +86,17 @@ rctmc <- function(n, ctmc, initDist = numeric(), T = 0, include.T0 = TRUE,
   trans <- generatorToTransitionMatrix(generator)
   
   
-  states <- c()
-  time <- c()
-  if (include.T0) {
-    states <- c(states, state)
-    time <- c(time, 0)
-  }
-  
-  # Step 4: simulation loop. `t` = current time; a state with zero exit rate is absorbing.
-  t <- 0
-  i <- 1
-  while (i <= n){
-    idx <- which(ctmc@states == state)
-    if (generator[idx, idx] == 0) {
-      # absorbing state; stay here forever
-      t <- Inf
-    } else {
-      # Holding time in the current state: exponential with rate -Q[idx, idx].
-      t <- t + rexp(1, -generator[idx, idx])
-    }
-    
-    # Stop if the time limit T has been exceeded (or the chain is stuck in an absorbing state).
-    if((T > 0 & t > T) | (is.infinite(t)))
-      break
-    
-    # Next state: drawn with the jump probabilities of the current state.
-    state <- ctmc@states[sample(1:dim(ctmc), 1, prob = trans[idx, ])]
-    states <- c(states, state)
-    time <- c(time, t)
-    i <- i + 1
-  }
+  # Step 4: simulation loop, in C++ (.rctmcRcpp in src/rctmc.cpp). In the
+  # current state i the chain waits an exponential time with rate -Q[i, i], then
+  # jumps with the probabilities of the embedded chain; a state with zero exit
+  # rate is absorbing. The loop used to be written here in R and grew its
+  # vectors with c(), which made it quadratic in the number of jumps; the C++
+  # version draws the same random numbers in the same order, so a given seed
+  # gives the same path (the R loop is kept in the tests as a reference).
+  path <- .rctmcRcpp(unname(generator), unname(trans), match(state, ctmc@states) - 1L,
+                     as.double(n), as.double(T), include.T0)
+  states <- if (length(path$states)) ctmc@states[path$states]   # NULL when empty, as before
+  time <- if (length(path$time)) path$time
   
   # Step 5: return the visited states and the jump times, as a list or a data frame.
   out <- list(states, time)

@@ -88,6 +88,7 @@ Journal 9(2), 127-141.
 \seealso{
 Other continuous time Markov chains:
 \code{\link[=ExpectedTime]{ExpectedTime()}},
+\code{\link{ctmcAnalysis}},
 \code{\link[=ctmcFit]{ctmcFit()}},
 \code{\link[=ctmcFitPanel]{ctmcFitPanel()}},
 \code{\link[=generatorToTransitionMatrix]{generatorToTransitionMatrix()}},

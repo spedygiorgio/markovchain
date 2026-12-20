@@ -158,6 +158,7 @@ single matrix of transition frequencies over a fixed period.
 
 Other continuous time Markov chains:
 \code{\link[=ExpectedTime]{ExpectedTime()}},
+\code{\link{ctmcAnalysis}},
 \code{\link[=ctmcFit]{ctmcFit()}},
 \code{\link[=freq2Generator]{freq2Generator()}},
 \code{\link[=generatorToTransitionMatrix]{generatorToTransitionMatrix()}},

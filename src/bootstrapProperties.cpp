@@ -28,7 +28,7 @@
 #include <vector>
 #include <queue>
 #include <algorithm>
-#include <R_ext/Utils.h>   // revsort()
+#include "sampleLikeR.h"   // sampleLikeR(): sample.int(n, 1, prob = w) as R draws it
 
 using namespace Rcpp;
 
@@ -358,7 +358,7 @@ IntegerMatrix simulateCodesRcpp(NumericMatrix Pr, NumericVector mu, int nSequenc
 //    probabilities by their sum, sort them in decreasing order with
 //    revsort() (part of R's public API, R_ext/Utils.h), then return the
 //    first state whose cumulative probability reaches one uniform draw.
-//    sampleLikeR() below repeats those steps literally (Walker's alias
+//    sampleLikeR() (src/sampleLikeR.h) repeats those steps literally (Walker's alias
 //    method is used by R only when sampling with replacement, so it is not
 //    needed here).
 //
@@ -366,34 +366,6 @@ IntegerMatrix simulateCodesRcpp(NumericMatrix Pr, NumericVector mu, int nSequenc
 // with the R loop on several generators and seeds.
 // ---------------------------------------------------------------------------
 
-namespace {
-
-// One draw of sample.int(n, 1, prob = w), reproducing R's algorithm (see
-// above). `w` holds non-negative weights, not all zero; `p` and `perm` are
-// work buffers of length n. Returns a 0-based index.
-int sampleLikeR(const double* w, int n, std::vector<double>& p, std::vector<int>& perm) {
-  // FixupProb(): the sum runs over the positive weights in index order.
-  double sum = 0.0;
-  for (int k = 0; k < n; ++k) {
-    if (w[k] > 0.0) sum += w[k];
-  }
-  for (int k = 0; k < n; ++k) {
-    p[k] = w[k] / sum;
-    perm[k] = k + 1;   // revsort() permutes these labels along with p
-  }
-  // ProbSampleNoReplace() with nans = 1: total mass 1, n - 1 comparisons.
-  revsort(p.data(), perm.data(), n);
-  const double rT = 1.0 * R::unif_rand();   // R: totalmass * unif_rand(), totalmass = 1
-  double mass = 0.0;
-  int j;
-  for (j = 0; j < n - 1; ++j) {
-    mass += p[j];
-    if (rT <= mass) break;
-  }
-  return perm[j] - 1;
-}
-
-} // namespace
 
 // Simulate, with generator Q (byrow, plain matrix), one new path for each
 // observed one and return the sufficient statistics accumulated over all of

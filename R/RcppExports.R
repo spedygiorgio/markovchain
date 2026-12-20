@@ -575,6 +575,10 @@ priorDistribution <- function(transMatr, hyperparam = matrix()) {
     .Call(`_markovchain_lump_cpp`, P, partition, weights)
 }
 
+.rctmcRcpp <- function(Q, trans, start, n, horizon, includeStart) {
+    .Call(`_markovchain_rctmcRcpp`, Q, trans, start, n, horizon, includeStart)
+}
+
 .isProbability <- function(prob) {
     .Call(`_markovchain_isProb`, prob)
 }

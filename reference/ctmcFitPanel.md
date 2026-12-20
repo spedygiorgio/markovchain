@@ -22,7 +22,8 @@ ctmcFitPanel(
   maxIter = 10000L,
   tol = 1e-12,
   se = TRUE,
-  name = ""
+  name = "",
+  deathExact = NULL
 )
 ```
 
@@ -84,6 +85,16 @@ ctmcFitPanel(
 
   Optional name of the fitted chain.
 
+- deathExact:
+
+  Absorbing states whose time of entry is known exactly, typically death
+  (the `deathexact` argument of msm): `NULL` or `FALSE` (the default:
+  every observation is a panel snapshot), `TRUE` (all the absorbing
+  states declared by `allowed`), or a character vector of states, each
+  of which must be absorbing (a row of `allowed` with no `TRUE`). An
+  observation in one of these states, following one in another state, is
+  the time of the jump into it; see Details.
+
 ## Value
 
 An object of class `ctmcPanelFit`, a list with
@@ -115,6 +126,11 @@ An object of class `ctmcPanelFit`, a list with
 
   the logical matrix of the transitions whose rates were estimated;
 
+- `deathExact`:
+
+  the states whose entry times were treated as exact (a character
+  vector, empty by default);
+
 - `df`, `nobs`:
 
   the number of free rates and of observed intervals;
@@ -122,7 +138,10 @@ An object of class `ctmcPanelFit`, a list with
 - `intervals`:
 
   the transition counts by interval length: a list with the distinct
-  `lengths` and the array `counts` (from, to, length).
+  `lengths`, the array `counts` (from, to, length) of the panel
+  intervals and the array `exact` of the same layout for the intervals
+  that end with an exactly observed entry into a state of `deathExact`
+  (all zero by default).
 
 [`logLik()`](https://rdrr.io/r/stats/logLik.html),
 [`vcov()`](https://rdrr.io/r/stats/vcov.html),
@@ -156,8 +175,23 @@ to the rates by the delta method; they are not computed for rates on the
 boundary (below `1e-8` times the largest rate), where the normal
 approximation fails.
 
-Exactly observed death times, censored states and covariates, which msm
-handles, are not supported.
+With `deathExact`, an interval of length \\d\\ from state \\a\\ that
+ends with the entry into an absorbing state \\b\\ of `deathExact`
+contributes instead the density of the time of the jump: the chain is in
+some unknown state \\k \neq b\\ just before \\d\\ and then jumps to
+\\b\\, so the contribution is \$\$\sum\_{k \neq b} P(d)\_{ak} q\_{kb} =
+(P(d) Q)\_{ab},\$\$ as for the observations of type 3 (`deathexact`) of
+msm. In the EM algorithm the expectations over \\\[0, d)\\ keep the same
+form, with the column of \\Q\\ into \\b\\ in place of the indicator of
+the final state, and the final jump adds its expected origin to the jump
+counts. Intervals between two observations in the same absorbing state
+carry no information and are treated as usual. The likelihood, its
+maximum and `logLik` change with `deathExact`, so fits with and without
+it are not comparable by likelihood.
+
+Censored states (an observation known only to be in one of several
+states), exact times of entry into non-absorbing states and covariates,
+which msm handles, are not supported.
 
 ## References
 
@@ -228,4 +262,23 @@ fit$se
 #> healthy        NA 0.02583202 0.01885639
 #> ill     0.0538932         NA 0.06260904
 #> dead           NA         NA         NA
+
+# when the time of death is recorded exactly, the visit in "dead" is at
+# that time (here, for illustration, moved back by a random amount)
+deaths <- visits
+set.seed(2)
+firstDead <- deaths$state == "dead" & !duplicated(deaths[c("subject", "state")])
+deaths$time[firstDead] <- deaths$time[firstDead] - runif(sum(firstDead), 0, 0.4)
+fitExact <- ctmcFitPanel(deaths, states = colnames(Q), allowed = allowed,
+                         deathExact = "dead")
+fitExact
+#> Continuous time Markov chain fitted to panel data (500 intervals, 4 free rates)
+#> Log likelihood: -318.7336 (converged after 73 EM iterations)
+#> Exact times of entry into: dead 
+#> 
+#> Generator:
+#>         healthy     ill   dead
+#> healthy -0.2365  0.1920 0.0445
+#> ill      0.1376 -0.4656 0.3281
+#> dead     0.0000  0.0000 0.0000
 ```

@@ -76,7 +76,8 @@ every jump.</p>
 <span>  maxIter <span class="op">=</span> <span class="fl">10000L</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1e-12</span>,</span>
 <span>  se <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  name <span class="op">=</span> <span class="st">""</span></span>
+<span>  name <span class="op">=</span> <span class="st">""</span>,</span>
+<span>  deathExact <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -142,6 +143,16 @@ Hessian of the log likelihood)?</p></dd>
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
 <dd><p>Optional name of the fitted chain.</p></dd>
 
+
+<dt id="arg-deathexact">deathExact<a class="anchor" aria-label="anchor" href="#arg-deathexact"></a></dt>
+<dd><p>Absorbing states whose time of entry is known exactly,
+typically death (the <code>deathexact</code> argument of <span class="pkg">msm</span>): <code>NULL</code> or
+<code>FALSE</code> (the default: every observation is a panel snapshot), <code>TRUE</code>
+(all the absorbing states declared by <code>allowed</code>), or a character vector
+of states, each of which must be absorbing (a row of <code>allowed</code> with no
+<code>TRUE</code>). An observation in one of these states, following one in
+another state, is the time of the jump into it; see Details.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -167,12 +178,19 @@ and when <code>se = FALSE</code>);</p></dd>
 <dt><code>allowed</code></dt>
 <dd><p>the logical matrix of the transitions whose rates were estimated;</p></dd>
 
+<dt><code>deathExact</code></dt>
+<dd><p>the states whose entry times were treated as
+exact (a character vector, empty by default);</p></dd>
+
 <dt><code>df</code>, <code>nobs</code></dt>
 <dd><p>the number of free rates and of observed intervals;</p></dd>
 
 <dt><code>intervals</code></dt>
 <dd><p>the transition counts by interval length: a list with
-the distinct <code>lengths</code> and the array <code>counts</code> (from, to, length).</p></dd>
+the distinct <code>lengths</code>, the array <code>counts</code> (from, to, length) of the
+panel intervals and the array <code>exact</code> of the same layout for the
+intervals that end with an exactly observed entry into a state of
+<code>deathExact</code> (all zero by default).</p></dd>
 
 
 </dl><p><code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> (the free rates) and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> methods are
@@ -200,8 +218,23 @@ likelihood with respect to the logarithms of the free rates (with
 <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">stats::optimHess()</a></code>), transformed to the rates by the delta method; they
 are not computed for rates on the boundary (below <code>1e-8</code> times the
 largest rate), where the normal approximation fails.</p>
-<p>Exactly observed death times, censored states and covariates, which
-<span class="pkg">msm</span> handles, are not supported.</p>
+<p>With <code>deathExact</code>, an interval of length \(d\) from state \(a\)
+that ends with the entry into an absorbing state \(b\) of
+<code>deathExact</code> contributes instead the density of the time of the jump:
+the chain is in some unknown state \(k \neq b\) just before
+\(d\) and then jumps to \(b\), so the contribution is
+$$\sum_{k \neq b} P(d)_{ak} q_{kb} = (P(d) Q)_{ab},$$ as for the observations of type 3
+(<code>deathexact</code>) of <span class="pkg">msm</span>. In the EM algorithm the expectations over
+\([0, d)\) keep the same form, with the column of \(Q\) into \(b\)
+in place of the indicator of the final state, and the final jump adds
+its expected origin to the jump counts. Intervals between two
+observations in the same absorbing state carry no information and are
+treated as usual. The likelihood, its maximum and <code>logLik</code> change with
+<code>deathExact</code>, so fits with and without it are not comparable by
+likelihood.</p>
+<p>Censored states (an observation known only to be in one of several
+states), exact times of entry into non-absorbing states and covariates,
+which <span class="pkg">msm</span> handles, are not supported.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -270,6 +303,25 @@ single matrix of transition frequencies over a fixed period.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> healthy        NA 0.02583202 0.01885639</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ill     0.0538932         NA 0.06260904</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> dead           NA         NA         NA</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># when the time of death is recorded exactly, the visit in "dead" is at</span></span></span>
+<span class="r-in"><span><span class="co"># that time (here, for illustration, moved back by a random amount)</span></span></span>
+<span class="r-in"><span><span class="va">deaths</span> <span class="op">&lt;-</span> <span class="va">visits</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">firstDead</span> <span class="op">&lt;-</span> <span class="va">deaths</span><span class="op">$</span><span class="va">state</span> <span class="op">==</span> <span class="st">"dead"</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/duplicated.html" class="external-link">duplicated</a></span><span class="op">(</span><span class="va">deaths</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"subject"</span>, <span class="st">"state"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">deaths</span><span class="op">$</span><span class="va">time</span><span class="op">[</span><span class="va">firstDead</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">deaths</span><span class="op">$</span><span class="va">time</span><span class="op">[</span><span class="va">firstDead</span><span class="op">]</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">firstDead</span><span class="op">)</span>, <span class="fl">0</span>, <span class="fl">0.4</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fitExact</span> <span class="op">&lt;-</span> <span class="fu">ctmcFitPanel</span><span class="op">(</span><span class="va">deaths</span>, states <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">Q</span><span class="op">)</span>, allowed <span class="op">=</span> <span class="va">allowed</span>,</span></span>
+<span class="r-in"><span>                         deathExact <span class="op">=</span> <span class="st">"dead"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fitExact</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Continuous time Markov chain fitted to panel data (500 intervals, 4 free rates)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Log likelihood: -318.7336 (converged after 73 EM iterations)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Exact times of entry into: dead </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Generator:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         healthy     ill   dead</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> healthy -0.2365  0.1920 0.0445</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ill      0.1376 -0.4656 0.3281</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> dead     0.0000  0.0000 0.0000</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

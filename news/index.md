@@ -2,6 +2,19 @@
 
 ## markovchain (development version)
 
+- [`ctmcFitPanel()`](../reference/ctmcFitPanel.md) gains `deathExact`,
+  for absorbing states (usually death) whose time of entry is known
+  exactly, as the `deathexact` argument of msm: the interval that ends
+  with the entry into such a state contributes the density
+  `sum over k of P(d)[a, k] q[k, b]` (the chain is in some unknown state
+  just before the jump) instead of the probability `P(d)[a, b]`, and the
+  EM algorithm adds the expected origin of the final jump to the jump
+  counts. `deathExact = TRUE` selects all the absorbing states declared
+  by `allowed`. The default (`NULL`) leaves the fit unchanged. On the
+  `cav` data of msm the log likelihood (-2 log L = 3968.798), the rates
+  and their standard errors agree with `msm(..., deathexact = 4)`; the
+  tests check this, a direct computation of the likelihood and a
+  vanishing gradient at the estimate.
 - [`rctmc()`](../reference/rctmc.md) runs its simulation loop in C++
   instead of an R loop that grew its result with
   [`c()`](https://rdrr.io/r/base/c.html) at every jump: 100,000 jumps

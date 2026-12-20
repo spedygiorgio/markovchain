@@ -289,6 +289,22 @@
 - [`ctmcFromEvents()`](ctmcFromEvents.md) : Build a continuous time
   Markov chain from events
 - [`ctmcFit()`](ctmcFit.md) : Fit a continuous time Markov chain
+- [`communicatingClasses(`*`<ctmc>`*`)`](ctmcAnalysis.md)
+  [`recurrentClasses(`*`<ctmc>`*`)`](ctmcAnalysis.md)
+  [`transientClasses(`*`<ctmc>`*`)`](ctmcAnalysis.md)
+  [`transientStates(`*`<ctmc>`*`)`](ctmcAnalysis.md)
+  [`absorbingStates(`*`<ctmc>`*`)`](ctmcAnalysis.md)
+  [`is.irreducible(`*`<ctmc>`*`)`](ctmcAnalysis.md)
+  [`is.accessible(`*`<ctmc>`*`,`*`<character>`*`,`*`<character>`*`)`](ctmcAnalysis.md)
+  [`is.accessible(`*`<ctmc>`*`,`*`<missing>`*`,`*`<missing>`*`)`](ctmcAnalysis.md)
+  [`hittingProbabilities(`*`<ctmc>`*`)`](ctmcAnalysis.md)
+  [`meanFirstPassageTime(`*`<ctmc>`*`,`*`<missing>`*`)`](ctmcAnalysis.md)
+  [`meanFirstPassageTime(`*`<ctmc>`*`,`*`<character>`*`)`](ctmcAnalysis.md)
+  [`meanRecurrenceTime(`*`<ctmc>`*`)`](ctmcAnalysis.md)
+  [`kemenyConstant(`*`<ctmc>`*`)`](ctmcAnalysis.md)
+  [`spectralGap(`*`<ctmc>`*`)`](ctmcAnalysis.md)
+  [`relaxationTime(`*`<ctmc>`*`)`](ctmcAnalysis.md) : Structure, first
+  passage times and spectrum of continuous time chains
 - [`ctmcFitPanel()`](ctmcFitPanel.md) : Fit a continuous time Markov
   chain to panel data
 - [`freq2Generator()`](freq2Generator.md) : Generator matrix estimated

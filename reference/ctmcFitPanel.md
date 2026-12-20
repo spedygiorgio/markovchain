@@ -182,8 +182,8 @@ package for R. *Journal of Statistical Software*, 38(8), 1-29.
 transition frequencies over a fixed period.
 
 Other continuous time Markov chains:
-[`ExpectedTime()`](ExpectedTime.md), [`ctmcFit()`](ctmcFit.md),
-[`freq2Generator()`](freq2Generator.md),
+[`ExpectedTime()`](ExpectedTime.md), [`ctmcAnalysis`](ctmcAnalysis.md),
+[`ctmcFit()`](ctmcFit.md), [`freq2Generator()`](freq2Generator.md),
 [`generatorToTransitionMatrix()`](generatorToTransitionMatrix.md),
 [`impreciseProbabilityatT()`](impreciseProbabilityatT.md),
 [`is.CTMCergodic()`](is.CTMCergodic.md),

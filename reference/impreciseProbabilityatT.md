@@ -65,8 +65,8 @@ Markov chains. International Journal of Approximate Reasoning 88,
 ## See also
 
 Other continuous time Markov chains:
-[`ExpectedTime()`](ExpectedTime.md), [`ctmcFit()`](ctmcFit.md),
-[`ctmcFitPanel()`](ctmcFitPanel.md),
+[`ExpectedTime()`](ExpectedTime.md), [`ctmcAnalysis`](ctmcAnalysis.md),
+[`ctmcFit()`](ctmcFit.md), [`ctmcFitPanel()`](ctmcFitPanel.md),
 [`freq2Generator()`](freq2Generator.md),
 [`generatorToTransitionMatrix()`](generatorToTransitionMatrix.md),
 [`is.CTMCergodic()`](is.CTMCergodic.md),

@@ -2,6 +2,41 @@
 
 ## markovchain (development version)
 
+- [`rctmc()`](../reference/rctmc.md) runs its simulation loop in C++
+  instead of an R loop that grew its result with
+  [`c()`](https://rdrr.io/r/base/c.html) at every jump: 100,000 jumps
+  take 0.006 s instead of 53 s, and a million jumps 0.07 s. The random
+  numbers are drawn in the same order and with the same arithmetic as
+  before ([`rexp()`](https://rdrr.io/r/stats/Exponential.html) for the
+  holding times, the algorithm of
+  [`sample()`](https://rdrr.io/r/base/sample.html) for the next state),
+  so a given seed gives exactly the same path; the tests compare the two
+  bit for bit, including time horizons, absorbing states and generators
+  given by columns. The output, `out.type = "df"` included, is
+  unchanged.
+- Methods for `ctmc` objects of functions that were available only for
+  discrete time chains and failed with “unable to find an inherited
+  method”:
+  [`communicatingClasses()`](../reference/structuralAnalysis.md),
+  [`recurrentClasses()`](../reference/structuralAnalysis.md),
+  [`transientClasses()`](../reference/structuralAnalysis.md),
+  [`transientStates()`](../reference/structuralAnalysis.md),
+  [`absorbingStates()`](../reference/structuralAnalysis.md),
+  [`is.irreducible()`](../reference/is.irreducible.md),
+  [`is.accessible()`](../reference/is.accessible.md) and
+  [`hittingProbabilities()`](../reference/hittingProbabilities.md) (the
+  structure and the hitting probabilities of the embedded jump chain),
+  and, for irreducible chains,
+  [`meanFirstPassageTime()`](../reference/meanFirstPassageTime.md)
+  (between every pair of states or to a set of states, in time units),
+  [`meanRecurrenceTime()`](../reference/meanRecurrenceTime.md),
+  [`kemenyConstant()`](../reference/kemenyConstant.md),
+  [`spectralGap()`](../reference/spectralGap.md) and
+  [`relaxationTime()`](../reference/relaxationTime.md). The tests check
+  them against closed forms for two states, one linear system per
+  destination, the sum of `-1 / lambda`, and the uniformized discrete
+  time chain `I + Q / q`, whose first passage times and Kemeny constant,
+  divided by `q`, are those of the continuous chain.
 - Added [`ctmcFitPanel()`](../reference/ctmcFitPanel.md), maximum
   likelihood estimation of the generator of a continuous time Markov
   chain observed only at discrete, possibly irregular, times (panel

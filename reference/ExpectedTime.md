@@ -55,8 +55,8 @@ Norris, J. R. (1997). Markov Chains. Cambridge University Press.
 
 ## See also
 
-Other continuous time Markov chains: [`ctmcFit()`](ctmcFit.md),
-[`ctmcFitPanel()`](ctmcFitPanel.md),
+Other continuous time Markov chains: [`ctmcAnalysis`](ctmcAnalysis.md),
+[`ctmcFit()`](ctmcFit.md), [`ctmcFitPanel()`](ctmcFitPanel.md),
 [`freq2Generator()`](freq2Generator.md),
 [`generatorToTransitionMatrix()`](generatorToTransitionMatrix.md),
 [`impreciseProbabilityatT()`](impreciseProbabilityatT.md),

@@ -56,7 +56,7 @@ jobs:
   gate:
     name: CI green on master
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     permissions:
       actions: read
       contents: read
@@ -76,6 +76,7 @@ jobs:
       - name: Check the CI runs of ${{ github.sha }}
         env:
           GH_TOKEN: ${{ github.token }}
+          GATE_WAIT_MINUTES: 30  # wait for runs still in progress
         run: |
           python3 .github/scripts/cran_gate.py "$GITHUB_REPOSITORY" "$GITHUB_SHA" \
             .github/workflows/R-CMD-check.yaml \

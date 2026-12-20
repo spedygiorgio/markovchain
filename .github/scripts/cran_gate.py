@@ -10,7 +10,9 @@ must have succeeded:
   the workflow (its `paths` / `paths-ignore` filters on push). If they would
   have, the workflow is missing for the current code and the gate fails.
 
-A run still queued or in progress also makes the gate fail.
+A run still queued or in progress is waited for (up to GATE_WAIT_MINUTES,
+default 30, polling every GATE_POLL_SECONDS, default 30); if it does not
+finish in time, or finishes without success, the gate fails.
 
 Needs: gh (authenticated through GH_TOKEN) and mikefarah's yq (both are
 preinstalled on the GitHub-hosted Ubuntu runners).
@@ -23,8 +25,10 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 MAX_RUNS = 100  # runs inspected per workflow
+PENDING_STATES = ("queued", "in_progress", "waiting", "requested", "pending")
 
 
 def gh(path):
@@ -85,7 +89,7 @@ def check_workflow(repo, sha, wf):
     if on_head:
         run = on_head[0]  # most recent first
         if run["status"] != "completed":
-            return False, f"{name}: run on {sha[:7]} still {run['status']} ({run['html_url']})"
+            return None, f"{name}: run on {sha[:7]} still {run['status']} ({run['html_url']})"
         if run["conclusion"] != "success":
             return False, f"{name}: run on {sha[:7]} ended with '{run['conclusion']}' ({run['html_url']})"
         return True, f"{name}: success on {sha[:7]} ({run['html_url']})"
@@ -112,10 +116,25 @@ def check_workflow(repo, sha, wf):
 
 def main():
     repo, sha, workflows = sys.argv[1], sys.argv[2], sys.argv[3:]
+    wait = float(os.environ.get("GATE_WAIT_MINUTES", "30")) * 60
+    poll = float(os.environ.get("GATE_POLL_SECONDS", "30"))
+    deadline = time.monotonic() + wait
+    results = {}
+    while True:
+        for wf in workflows:
+            if results.get(wf, (None,))[0] is None:  # not checked yet or pending
+                results[wf] = check_workflow(repo, sha, wf)
+        pending = [wf for wf in workflows if results[wf][0] is None]
+        if not pending or time.monotonic() >= deadline:
+            break
+        print("Waiting for: " + ", ".join(os.path.basename(w) for w in pending))
+        time.sleep(poll)
+
     ok_all = True
     lines = []
     for wf in workflows:
-        ok, msg = check_workflow(repo, sha, wf)
+        ok, msg = results[wf]
+        ok = bool(ok)  # still pending after the wait counts as failure
         ok_all &= ok
         lines.append(("✅ " if ok else "❌ ") + msg)
         print(("" if ok else "::error::") + msg)

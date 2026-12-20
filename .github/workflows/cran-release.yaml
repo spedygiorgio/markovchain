@@ -38,9 +38,6 @@ on:
         description: 'If the version changes, open a PR with DESCRIPTION and NEWS.md'
         type: boolean
         default: true
-  # TEMPORARY (revert before merging): test run on the PR branch
-  push:
-    branches: [claude/project-thread-dagier]
 
 name: cran-release
 
@@ -58,7 +55,6 @@ env:
 jobs:
   gate:
     name: CI green on master
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -88,6 +84,7 @@ jobs:
 
   build:
     name: Build and check (R release)
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:

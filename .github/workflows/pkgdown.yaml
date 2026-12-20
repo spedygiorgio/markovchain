@@ -11,6 +11,8 @@ on:
       - 'support/**'
       - '.github/workflows/R-CMD-check.yaml'
       - '.github/workflows/test-coverage.yaml'
+      - '.github/workflows/cran-release.yaml'
+      - '.github/scripts/cran_*'
   pull_request:
     branches: [main, master]
     paths-ignore:
@@ -21,6 +23,8 @@ on:
       - 'support/**'
       - '.github/workflows/R-CMD-check.yaml'
       - '.github/workflows/test-coverage.yaml'
+      - '.github/workflows/cran-release.yaml'
+      - '.github/scripts/cran_*'
   release:
     types: [published]
   workflow_dispatch:

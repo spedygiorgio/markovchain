@@ -94,6 +94,7 @@ of a continuous-time Markov chain from discrete-time data. The R Journal
 Other continuous time Markov chains:
 [`ExpectedTime()`](ExpectedTime.md), [`ctmcAnalysis`](ctmcAnalysis.md),
 [`ctmcFit()`](ctmcFit.md), [`ctmcFitPanel()`](ctmcFitPanel.md),
+[`ctmcPanelProperties()`](ctmcPanelProperties.md),
 [`generatorToTransitionMatrix()`](generatorToTransitionMatrix.md),
 [`impreciseProbabilityatT()`](impreciseProbabilityatT.md),
 [`is.CTMCergodic()`](is.CTMCergodic.md),

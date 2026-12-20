@@ -223,7 +223,9 @@ transition frequencies over a fixed period.
 
 Other continuous time Markov chains:
 [`ExpectedTime()`](ExpectedTime.md), [`ctmcAnalysis`](ctmcAnalysis.md),
-[`ctmcFit()`](ctmcFit.md), [`freq2Generator()`](freq2Generator.md),
+[`ctmcFit()`](ctmcFit.md),
+[`ctmcPanelProperties()`](ctmcPanelProperties.md),
+[`freq2Generator()`](freq2Generator.md),
 [`generatorToTransitionMatrix()`](generatorToTransitionMatrix.md),
 [`impreciseProbabilityatT()`](impreciseProbabilityatT.md),
 [`is.CTMCergodic()`](is.CTMCergodic.md),

@@ -102,20 +102,13 @@
 <span>                generator <span class="op">=</span> <span class="va">Q</span>, name <span class="op">=</span> <span class="st">"Molecular transition model"</span><span class="op">)</span></span>
 <span><span class="va">molecule</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>An object of class "ctmc"
-Slot "states":
-[1] "sigma"      "sigma_star"
-
-Slot "byrow":
-[1] TRUE
-
-Slot "generator":
+<pre><code>Molecular transition model
+ A  2 - dimensional continuous time Markov chain defined by the following states:
+ sigma, sigma_star
+ The generator matrix  (by rows)  is defined as follows:
            sigma sigma_star
 sigma         -3          3
-sigma_star     1         -1
-
-Slot "name":
-[1] "Molecular transition model"</code></pre>
+sigma_star     1         -1</code></pre>
 </div>
 </div>
 <p>The holding rates are minus the diagonal; <code><a href="../reference/generatorToTransitionMatrix.html">generatorToTransitionMatrix()</a></code> returns the jump chain. With two states the jump chain always moves to the other state:</p>
@@ -205,12 +198,12 @@ sigma_star     1          0</code></pre>
 <div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/rctmc.html">rctmc</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">4</span>, ctmc <span class="op">=</span> <span class="va">molecule</span>, initDist <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span>, out.type <span class="op">=</span> <span class="st">"df"</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>      states              time
-1      sigma                 0
-2 sigma_star 0.192203423629204
-3      sigma 0.223780782737516
-4 sigma_star 0.329281188196753
-5      sigma  1.41934759681723</code></pre>
+<pre><code>      states      time
+1      sigma 0.0000000
+2 sigma_star 0.1922034
+3      sigma 0.2237808
+4 sigma_star 0.3292812
+5      sigma 1.4193476</code></pre>
 </div>
 <div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2024</span><span class="op">)</span></span>
@@ -668,7 +661,7 @@ D 0.0000 0.0000 1.0000</code></pre>
 <span>                    <span class="fl">0.2</span>, <span class="fl">0.45</span>, <span class="fl">0.35</span><span class="op">)</span>, <span class="fl">3</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix-class.html" class="external-link">det</a></span><span class="op">(</span><span class="va">weather</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0</code></pre>
+<pre><code>[1] -1.526557e-17</code></pre>
 </div>
 <div class="sourceCode cell-code" id="cb101"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix-class.html" class="external-link">det</a></span><span class="op">(</span><span class="va">weather</span><span class="op">)</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e-12</span><span class="op">)</span></span></code></pre></div>

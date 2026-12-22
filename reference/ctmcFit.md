@@ -127,21 +127,14 @@ data <- list(c("a", "b", "c", "a", "b", "a", "c", "b", "c"),
              c(0, 0.8, 2.1, 2.4, 4, 5, 5.9, 8.2, 9))
 fit <- ctmcFit(data)
 fit$estimate
-#> An object of class "ctmc"
-#> Slot "states":
-#> [1] "a" "b" "c"
-#> 
-#> Slot "byrow":
-#> [1] TRUE
-#> 
-#> Slot "generator":
+#>  
+#>  A  3 - dimensional continuous time Markov chain defined by the following states: 
+#>  a, b, c 
+#>  The generator matrix  (by rows)  is defined as follows: 
 #>            a          b          c
 #> a -0.9090909  0.6060606  0.3030303
 #> b  0.3225806 -0.9677419  0.6451613
 #> c  0.3846154  0.3846154 -0.7692308
-#> 
-#> Slot "name":
-#> [1] ""
 #> 
 fit$errors$lambdaConfidenceInterval
 #> $lowerEndpointVector
@@ -154,21 +147,14 @@ data <- list(c("a", "b", "c", "a", "b", "a", "c", "b", "c"),
              c(0, 0.8, 2.1, 2.4, 4, 5, 5.9, 8.2, 9))
 fit <- ctmcFit(data)
 fit$estimate
-#> An object of class "ctmc"
-#> Slot "states":
-#> [1] "a" "b" "c"
-#> 
-#> Slot "byrow":
-#> [1] TRUE
-#> 
-#> Slot "generator":
+#>  
+#>  A  3 - dimensional continuous time Markov chain defined by the following states: 
+#>  a, b, c 
+#>  The generator matrix  (by rows)  is defined as follows: 
 #>            a          b          c
 #> a -0.9090909  0.6060606  0.3030303
 #> b  0.3225806 -0.9677419  0.6451613
 #> c  0.3846154  0.3846154 -0.7692308
-#> 
-#> Slot "name":
-#> [1] ""
 #> 
 fit$errors$lambdaConfidenceInterval
 #> $lowerEndpointVector

@@ -62,20 +62,13 @@ molecule <- new("ctmc", states = energyStates, byrow = TRUE,
 molecule
 ```
 
-    An object of class "ctmc"
-    Slot "states":
-    [1] "sigma"      "sigma_star"
-
-    Slot "byrow":
-    [1] TRUE
-
-    Slot "generator":
+    Molecular transition model
+     A  2 - dimensional continuous time Markov chain defined by the following states:
+     sigma, sigma_star
+     The generator matrix  (by rows)  is defined as follows:
                sigma sigma_star
     sigma         -3          3
     sigma_star     1         -1
-
-    Slot "name":
-    [1] "Molecular transition model"
 
 The holding rates are minus the diagonal;
 [`generatorToTransitionMatrix()`](../reference/generatorToTransitionMatrix.md)
@@ -200,12 +193,12 @@ jumps `n` is given, or `n = Inf` and the simulation stops at time `T`.
 rctmc(n = 4, ctmc = molecule, initDist = c(1, 0), out.type = "df")
 ```
 
-          states              time
-    1      sigma                 0
-    2 sigma_star 0.192203423629204
-    3      sigma 0.223780782737516
-    4 sigma_star 0.329281188196753
-    5      sigma  1.41934759681723
+          states      time
+    1      sigma 0.0000000
+    2 sigma_star 0.1922034
+    3      sigma 0.2237808
+    4 sigma_star 0.3292812
+    5      sigma 1.4193476
 
 ``` r
 set.seed(2024)
@@ -869,7 +862,7 @@ weather <- matrix(c(0.7, 0.2, 0.1,
 det(weather)
 ```
 
-    [1] 0
+    [1] -1.526557e-17
 
 ``` r
 stopifnot(abs(det(weather)) < 1e-12)

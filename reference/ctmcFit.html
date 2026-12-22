@@ -172,21 +172,14 @@ Markov chains. Vignette of the markovchain package.</p>
 <span class="r-in"><span>             <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.8</span>, <span class="fl">2.1</span>, <span class="fl">2.4</span>, <span class="fl">4</span>, <span class="fl">5</span>, <span class="fl">5.9</span>, <span class="fl">8.2</span>, <span class="fl">9</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">ctmcFit</span><span class="op">(</span><span class="va">data</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span><span class="op">$</span><span class="va">estimate</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> An object of class "ctmc"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Slot "states":</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "a" "b" "c"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Slot "byrow":</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Slot "generator":</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  A  3 - dimensional continuous time Markov chain defined by the following states: </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  a, b, c </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  The generator matrix  (by rows)  is defined as follows: </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>            a          b          c</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> a -0.9090909  0.6060606  0.3030303</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> b  0.3225806 -0.9677419  0.6451613</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> c  0.3846154  0.3846154 -0.7692308</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Slot "name":</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] ""</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="va">fit</span><span class="op">$</span><span class="va">errors</span><span class="op">$</span><span class="va">lambdaConfidenceInterval</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $lowerEndpointVector</span>
@@ -199,21 +192,14 @@ Markov chains. Vignette of the markovchain package.</p>
 <span class="r-in"><span>             <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.8</span>, <span class="fl">2.1</span>, <span class="fl">2.4</span>, <span class="fl">4</span>, <span class="fl">5</span>, <span class="fl">5.9</span>, <span class="fl">8.2</span>, <span class="fl">9</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">ctmcFit</span><span class="op">(</span><span class="va">data</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span><span class="op">$</span><span class="va">estimate</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> An object of class "ctmc"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Slot "states":</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "a" "b" "c"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Slot "byrow":</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Slot "generator":</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  A  3 - dimensional continuous time Markov chain defined by the following states: </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  a, b, c </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  The generator matrix  (by rows)  is defined as follows: </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>            a          b          c</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> a -0.9090909  0.6060606  0.3030303</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> b  0.3225806 -0.9677419  0.6451613</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> c  0.3846154  0.3846154 -0.7692308</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Slot "name":</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] ""</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="va">fit</span><span class="op">$</span><span class="va">errors</span><span class="op">$</span><span class="va">lambdaConfidenceInterval</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $lowerEndpointVector</span>

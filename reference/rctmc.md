@@ -108,10 +108,10 @@ rctmc(n = Inf, ctmc = molecularCTMC, T = 1)
 # five jumps from an initial state drawn from c(0.8, 0.2)
 rctmc(n = 5, ctmc = molecularCTMC, initDist = c(0.8, 0.2),
       include.T0 = FALSE, out.type = "df")
-#>       states              time
-#> 1 sigma_star 0.116296115132973
-#> 2      sigma 0.632502219907001
-#> 3 sigma_star 0.759035449151487
-#> 4      sigma  3.45244700975461
-#> 5 sigma_star   3.7278060703559
+#>       states      time
+#> 1 sigma_star 0.1162961
+#> 2      sigma 0.6325022
+#> 3 sigma_star 0.7590354
+#> 4      sigma 3.4524470
+#> 5 sigma_star 3.7278061
 ```

@@ -56,6 +56,19 @@ names, the states are named "s1", "s2", ...
 
   `signature(x = "ctmc", y = "missing")`: plot method for `ctmc` objects
 
+- show:
+
+  `signature(object = "ctmc")`: prints the name, the states and the
+  generator.
+
+- summary:
+
+  `signature(object = "ctmc")`: prints and returns (invisibly, as a
+  list) the recurrent and transient classes, whether the chain is
+  irreducible, its absorbing states and, when they exist, the stationary
+  distribution (irreducible chains) or the expected times to absorption.
+  The classes are those of the embedded jump chain.
+
 ## References
 
 Introduction to Stochastic Processes with Applications in the

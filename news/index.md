@@ -2,6 +2,24 @@
 
 ## markovchain (development version)
 
+- `ctmc` objects now have
+  [`show()`](https://rdrr.io/r/methods/show.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) methods.
+  [`show()`](https://rdrr.io/r/methods/show.html) (and
+  [`print()`](https://rdrr.io/r/base/print.html)) prints the name, the
+  states, the orientation and the generator, as for `markovchain`
+  objects, instead of the four slots.
+  [`summary()`](https://rdrr.io/r/base/summary.html) prints and returns
+  (invisibly) the recurrent and transient classes, whether the chain is
+  irreducible, the absorbing states and, when they exist, the stationary
+  distribution of an irreducible chain or the expected times to
+  absorption of a chain with absorbing states.
+- `rctmc(out.type = "df")` returned the times as character, because the
+  data frame was built from a character matrix (the documentation says
+  numeric): the columns are now `states` (character) and `time`
+  (numeric), with the same values as the list output.
+- The `Description` of the package no longer says that continuous time
+  support is basic.
 - Added [`ctmcPanelProperties()`](../reference/ctmcPanelProperties.md),
   standard errors and confidence intervals for functions of the
   generator estimated by

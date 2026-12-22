@@ -105,6 +105,17 @@ detailed balance equations, see <code><a href="birthDeathCTMC.html">birthDeathCT
 <dd><p><code>signature(x = "ctmc", y = "missing")</code>: plot method
 for <code>ctmc</code> objects</p></dd>
 
+<dt>show</dt>
+<dd><p><code>signature(object = "ctmc")</code>: prints the name, the
+states and the generator.</p></dd>
+
+<dt>summary</dt>
+<dd><p><code>signature(object = "ctmc")</code>: prints and returns
+(invisibly, as a list) the recurrent and transient classes, whether the
+chain is irreducible, its absorbing states and, when they exist, the
+stationary distribution (irreducible chains) or the expected times to
+absorption. The classes are those of the embedded jump chain.</p></dd>
+
 
 </dl></div>
     <div class="section level2">

@@ -282,8 +282,10 @@
   [`initialize,ctmc_method`](ctmc-class.md)
   [`states,ctmc-method`](ctmc-class.md)
   [`steadyStates,ctmc-method`](ctmc-class.md)
-  [`plot,ctmc,missing-method`](ctmc-class.md) : Continuous time Markov
-  chain class
+  [`plot,ctmc,missing-method`](ctmc-class.md)
+  [`show,ctmc-method`](ctmc-class.md)
+  [`summary,ctmc-method`](ctmc-class.md) : Continuous time Markov chain
+  class
 - [`birthDeathCTMC()`](birthDeathCTMC.md) : Build a continuous time
   birth-death Markov chain
 - [`ctmcFromEvents()`](ctmcFromEvents.md) : Build a continuous time

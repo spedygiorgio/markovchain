@@ -26,8 +26,10 @@ Description: Functions and S4 classes to create, manage and analyse discrete
     and mixing diagnostics), statistical inference (maximum likelihood and
     Bayesian estimation, tests of the Markov property, homogeneity, stationarity
     and order, simulation), higher-order and multivariate chains, state
-    aggregation, and import/export to JSON, YAML and CSV. Basic support for
-    continuous time Markov chains is also provided.
+    aggregation, and import/export to JSON, YAML and CSV. Continuous time
+    Markov chains are covered too: simulation, maximum likelihood estimation
+    from exact, censored and panel observations, absorption and reward
+    analysis, phase-type distributions and sensitivity analysis.
     See Spedicato (2017) <doi:10.32614/RJ-2017-036>.
 License: MIT + file LICENSE
 Depends: R (>= 4.4.0), Matrix (>= 1.5-0), methods

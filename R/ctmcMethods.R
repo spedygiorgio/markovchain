@@ -210,3 +210,66 @@ setMethod("relaxationTime", "ctmc", function(object) {
   }
   as.numeric(1 / gap)
 })
+
+# show() and summary() for ctmc objects. Before they existed, printing a chain
+# showed its four slots.
+
+# Common code of show() and print(): name, dimension, states, orientation and
+# the generator itself, as for markovchain objects.
+.showCTMC <- function(object) {
+  direction <- if (object@byrow) "(by rows)" else "(by cols)"
+  cat(object@name, "\n A ", dim(object),
+      "- dimensional continuous time Markov chain defined by the following states: \n",
+      paste(states(object), collapse = ", "), "\n The generator matrix ",
+      direction, " is defined as follows: \n")
+  print(object@generator)
+  cat("\n")
+}
+
+setMethod("show", "ctmc", function(object) .showCTMC(object))
+
+# summary(): the structure of the chain, as summary() of a markovchain (the
+# classes are those of the embedded jump chain), and, when they exist, the
+# stationary distribution and the expected times to absorption. Prints and
+# returns the pieces invisibly.
+setMethod("summary", signature(object = "ctmc"), function(object, ...) {
+  printClasses <- function(title, classes) {
+    cat(title, "\n")
+    if (length(classes)) {
+      for (k in seq_along(classes)) {
+        cat(" ", paste(classes[[k]], collapse = ", "), "\n")
+      }
+    } else {
+      cat("  NONE", "\n")
+    }
+  }
+  communicating <- communicatingClasses(object)
+  recurrent <- recurrentClasses(object)
+  transient <- transientClasses(object)
+  absorbing <- absorbingStates(object)
+  irreducible <- is.irreducible(object)
+  cat(object@name, " continuous time Markov chain that is composed by:", "\n")
+  printClasses("Recurrent classes:", recurrent)
+  printClasses("Transient classes:", transient)
+  cat(if (irreducible) "The chain is irreducible" else "The chain is not irreducible", "\n")
+  cat("The absorbing states are:", if (length(absorbing)) absorbing else "NONE", "\n")
+  out <- list(communicatingClasses = communicating, recurrentClasses = recurrent,
+              transientClasses = transient, irreducible = irreducible,
+              absorbingStates = absorbing)
+  if (irreducible) {
+    stationary <- tryCatch(steadyStates(object), error = function(e) NULL)
+    if (!is.null(stationary) && nrow(stationary) == 1L) {
+      cat("The stationary distribution is:", "\n")
+      print(stationary)
+      out$steadyStates <- stationary
+    }
+  } else if (length(absorbing)) {
+    absorption <- tryCatch(meanAbsorptionTime(object), error = function(e) NULL)
+    if (!is.null(absorption)) {
+      cat("The expected times to absorption are:", "\n")
+      print(absorption)
+      out$meanAbsorptionTime <- absorption
+    }
+  }
+  invisible(out)
+})

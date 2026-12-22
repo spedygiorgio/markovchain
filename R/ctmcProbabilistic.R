@@ -103,8 +103,12 @@ rctmc <- function(n, ctmc, initDist = numeric(), T = 0, include.T0 = TRUE,
   if (out.type == "list")
     return(out)
   else if(out.type == "df"){
-    df <- data.frame(matrix(unlist(out), nrow = length(states)))
-    names(df) <- c("states", "time")
+    # the states stay character and the times numeric, as documented (the
+    # data frame used to be built from a character matrix, so that the times
+    # were returned as text)
+    df <- data.frame(states = if (is.null(states)) character(0) else states,
+                     time = if (is.null(time)) numeric(0) else time,
+                     stringsAsFactors = FALSE)
     return(df)
   }
   else

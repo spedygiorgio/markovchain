@@ -5,6 +5,8 @@
 #' @aliases states,ctmc-method
 #' @aliases steadyStates,ctmc-method
 #' @aliases plot,ctmc,missing-method
+#' @aliases show,ctmc-method
+#' @aliases summary,ctmc-method
 #' @description The S4 class of continuous time Markov chains, described by
 #'   their generator (rate) matrix.
 #' 
@@ -30,6 +32,13 @@
 #'   detailed balance equations, see \code{\link{birthDeathCTMC}}. } 
 #' \item{plot}{\code{signature(x = "ctmc", y = "missing")}: plot method 
 #'   for \code{ctmc} objects }
+#' \item{show}{\code{signature(object = "ctmc")}: prints the name, the
+#'   states and the generator. }
+#' \item{summary}{\code{signature(object = "ctmc")}: prints and returns
+#'   (invisibly, as a list) the recurrent and transient classes, whether the
+#'   chain is irreducible, its absorbing states and, when they exist, the
+#'   stationary distribution (irreducible chains) or the expected times to
+#'   absorption. The classes are those of the embedded jump chain. }
 #' }
 #' 
 #' @references

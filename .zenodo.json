@@ -1,0 +1,31 @@
+{
+  "title": "markovchain: Easy Handling Discrete Time Markov Chains",
+  "description": "<p>R package with functions and S4 classes to create, manage and analyse discrete time Markov chains. It includes probabilistic analysis of chain structure (state classification, hitting times, stationary distributions, spectral and mixing diagnostics), statistical inference (maximum likelihood and Bayesian estimation, tests of the Markov property, homogeneity, stationarity and order, simulation), higher-order and multivariate chains, state aggregation, and import/export to JSON, YAML and CSV. Continuous time Markov chains are covered too: simulation, maximum likelihood estimation from exact, censored and panel observations, absorption and reward analysis, phase-type distributions and sensitivity analysis.</p>",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "mit",
+  "language": "eng",
+  "creators": [
+    {"name": "Spedicato, Giorgio Alfredo", "orcid": "0000-0002-0315-8888"},
+    {"name": "Kang, Tae Seung"},
+    {"name": "Yalamanchi, Sai Bhargav"},
+    {"name": "Yadav, Deepak"},
+    {"name": "Cordón, Ignacio", "orcid": "0000-0002-3152-0231"}
+  ],
+  "contributors": [
+    {"name": "Mildenberger, Thoralf", "type": "Other", "orcid": "0000-0001-7242-1873"},
+    {"name": "Jain, Vandit", "type": "Other"},
+    {"name": "Giorgino, Toni", "type": "Other", "orcid": "0000-0001-6449-0596"},
+    {"name": "Bilderbeek, Richèl J.C.", "type": "Other", "orcid": "0000-0003-1107-7049"},
+    {"name": "Ebbert, Daniel", "type": "Other", "orcid": "0000-0003-3666-7205"},
+    {"name": "Maheshwari, Shreyash", "type": "Other"},
+    {"name": "Koch, Reinhold", "type": "Other"},
+    {"name": "Su, Chen-Yang", "type": "Other", "orcid": "0000-0001-6071-4660"},
+    {"name": "Delgado Quintero, Mauricio Ricardo", "type": "Other", "orcid": "0009-0008-0156-0057"}
+  ],
+  "keywords": ["R", "R package", "Markov chains", "discrete time Markov chains", "continuous time Markov chains", "stochastic processes", "statistical inference"],
+  "related_identifiers": [
+    {"identifier": "10.32614/RJ-2017-036", "relation": "isDocumentedBy", "resource_type": "publication-article"},
+    {"identifier": "10.32614/CRAN.package.markovchain", "relation": "isVariantFormOf", "resource_type": "software"}
+  ]
+}

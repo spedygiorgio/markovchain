@@ -22,3 +22,4 @@ leftovers/*.*
 ^\.ccache$
 ^markovchain_.*\.png$
 ^markovchain_.*\.csv$
+^\.zenodo\.json$

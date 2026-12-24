@@ -1,6 +1,6 @@
 # Changelog
 
-## markovchain (development version)
+## markovchain 1.3.0
 
 - `ctmc` objects now have
   [`show()`](https://rdrr.io/r/methods/show.html) and

@@ -49,9 +49,9 @@ confidence limits \code{ci}, the \code{method} and \code{level}, and the fitted 
 With \code{method = "delta"} it also has the covariance matrix \code{vcov} of the
 statistics and their \code{jacobian} with respect to the free rates (named
 \code{"from->to"}). With \code{method = "bootstrap"} it has the matrix of
-\code{replicates} (one row per replicate), the number of replicates \code{failures}
+\code{replicates} (one row per replicate, \code{NA} when omitted), the number of replicates \code{failures}
 in which each statistic could not be computed and the number \code{unconverged}
-of refits whose EM algorithm stopped before converging.
+of refits whose EM algorithm stopped before converging, which are omitted.
 }
 \description{
 Gives standard errors and confidence intervals for functions of the
@@ -65,20 +65,24 @@ returned by \code{\link[=ctmcFitPanel]{ctmcFitPanel()}} (\code{fit$vcov}, from t
 likelihood) to the statistics through their Jacobian, computed with the
 closed formulas of \code{\link[=markovSensitivity]{markovSensitivity()}} for the built-in statistics and
 by central differences for functions. It is fast and deterministic, but
-it is a large sample approximation. The variance of a rate on the
-boundary of the parameter space (below \code{1e-8} times the largest rate) is
-not defined: such rates are held fixed at their estimates, with a
-warning, so the intervals ignore their uncertainty.
+it is a large sample approximation. The normal approximation
+fails for a rate on the boundary of the parameter space (see
+\code{\link[=ctmcFitPanel]{ctmcFitPanel()}}). A transition that is allowed but was estimated at zero
+is not known to be impossible: such rates are held fixed at their
+estimates, with a warning, so the intervals ignore their uncertainty and
+can be too narrow.
 
 \code{method = "bootstrap"} resamples the subjects with replacement, refits
 the model of \code{fit} (same states, allowed transitions and \code{deathExact})
 to each sample, starting the EM algorithm from the estimate with
 tolerance \code{max(tol, 1e-8)}, and takes the standard deviation and the
 percentiles of the statistics over the replicates. A refit that fails
-is omitted and counted in \code{failures}. It needs a few seconds per hundred
+or does not converge is omitted and counted, with a warning when they are
+more than 5\%. It needs a few seconds per hundred
 replicates for a few hundred subjects, but it does not rely on the normal
 approximation. The intervals of the two methods should be close when the
-sample is large; when they are not, trust the bootstrap.
+sample is large. When they are not, neither is safe: the sample is small
+for the model or a rate is close to zero, where the bootstrap can fail too.
 }
 \examples{
 Q <- matrix(c(-0.3, 0.2, 0.1,

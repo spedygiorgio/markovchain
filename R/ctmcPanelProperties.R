@@ -30,29 +30,33 @@
 #'   With `method = "delta"` it also has the covariance matrix `vcov` of the
 #'   statistics and their `jacobian` with respect to the free rates (named
 #'   `"from->to"`). With `method = "bootstrap"` it has the matrix of
-#'   `replicates` (one row per replicate), the number of replicates `failures`
+#'   `replicates` (one row per replicate, `NA` when omitted), the number of replicates `failures`
 #'   in which each statistic could not be computed and the number `unconverged`
-#'   of refits whose EM algorithm stopped before converging.
+#'   of refits whose EM algorithm stopped before converging, which are omitted.
 #'
 #' @details `method = "delta"` propagates the covariance matrix of the rates
 #'   returned by [ctmcFitPanel()] (`fit$vcov`, from the Hessian of the log
 #'   likelihood) to the statistics through their Jacobian, computed with the
 #'   closed formulas of [markovSensitivity()] for the built-in statistics and
 #'   by central differences for functions. It is fast and deterministic, but
-#'   it is a large sample approximation. The variance of a rate on the
-#'   boundary of the parameter space (below `1e-8` times the largest rate) is
-#'   not defined: such rates are held fixed at their estimates, with a
-#'   warning, so the intervals ignore their uncertainty.
+#'   it is a large sample approximation. The normal approximation
+#'   fails for a rate on the boundary of the parameter space (see
+#'   [ctmcFitPanel()]). A transition that is allowed but was estimated at zero
+#'   is not known to be impossible: such rates are held fixed at their
+#'   estimates, with a warning, so the intervals ignore their uncertainty and
+#'   can be too narrow.
 #'
 #'   `method = "bootstrap"` resamples the subjects with replacement, refits
 #'   the model of `fit` (same states, allowed transitions and `deathExact`)
 #'   to each sample, starting the EM algorithm from the estimate with
 #'   tolerance `max(tol, 1e-8)`, and takes the standard deviation and the
 #'   percentiles of the statistics over the replicates. A refit that fails
-#'   is omitted and counted in `failures`. It needs a few seconds per hundred
+#'   or does not converge is omitted and counted, with a warning when they are
+#'   more than 5%. It needs a few seconds per hundred
 #'   replicates for a few hundred subjects, but it does not rely on the normal
 #'   approximation. The intervals of the two methods should be close when the
-#'   sample is large; when they are not, trust the bootstrap.
+#'   sample is large. When they are not, neither is safe: the sample is small
+#'   for the model or a rate is close to zero, where the bootstrap can fail too.
 #'
 #' @seealso [ctmcFitPanel()], [deltaMethodProperties()] and
 #'   [bootstrapProperties()] for exactly observed paths, [markovSensitivity()].
@@ -119,9 +123,9 @@ ctmcPanelProperties <- function(fit, statistics = "meanAbsorptionTime",
   if (!any(usable)) stop("the covariance matrix of the rates is not available.")
   if (any(!usable)) {
     warning("the rate(s) ", paste(rateNames[!usable], collapse = ", "),
-            " are on the boundary of the parameter space, where the likelihood gives no ",
-            "variance: they are held fixed at their estimates, so the intervals ignore ",
-            "their uncertainty.")
+            " are on the boundary of the parameter space, where the normal approximation ",
+            "fails. They are held fixed at their estimates: the intervals ignore their ",
+            "uncertainty and can be too narrow.")
   }
   group <- rep(seq_along(statistics), widths)
   analytic <- builtinName %in% c("steadyStates", "meanAbsorptionTime", "absorptionProbabilities")
@@ -190,13 +194,22 @@ ctmcPanelProperties <- function(fit, statistics = "meanAbsorptionTime",
     c(.evaluateStatistics(f$estimate, statistics, widths), as.numeric(!f$converged))
   }
   draws <- .withLocalSeed(seed, do.call(rbind, lapply(seq_len(as.integer(nboot)), function(b) one())))
-  unconverged <- sum(draws[, ncol(draws)], na.rm = TRUE)
+  notConverged <- draws[, ncol(draws)] %in% 1
+  unconverged <- sum(notConverged)
   reps <- draws[, -ncol(draws), drop = FALSE]
   dimnames(reps) <- list(NULL, labels)
   failures <- stats::setNames(colSums(!is.finite(reps)), labels)
-  if (any(failures > 0.05 * nrow(reps))) {
-    warning("more than 5% of the bootstrap replicates failed for: ",
-            paste(labels[failures > 0.05 * nrow(reps)], collapse = ", "), ".")
+  # a refit that stopped early is not an estimate: it does not enter the results
+  reps[notConverged, ] <- NA_real_
+  omitted <- colSums(!is.finite(reps))
+  if (any(nrow(reps) - omitted < 2)) {
+    stop("fewer than two bootstrap replicates are usable: ", unconverged,
+         " of ", nrow(reps), " refits did not converge.")
+  }
+  if (any(omitted > 0.05 * nrow(reps))) {
+    warning("more than 5% of the bootstrap replicates failed or did not converge for: ",
+            paste(labels[omitted > 0.05 * nrow(reps)], collapse = ", "),
+            ". The intervals describe only the others.")
   }
   alpha <- (1 - level) / 2
   ok <- function(x) x[is.finite(x)]

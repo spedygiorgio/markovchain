@@ -7,6 +7,7 @@
 # checked here, in a workflow that is not part of the gate. A failure here is
 # still visible on the commit and must be looked at before a CRAN submission
 # (CRAN checks macOS too), but a missing runner no longer blocks merges.
+# A run that got no runner is started again by R-CMD-check-macos-retry.yaml.
 on:
   push:
     branches: [main, master]

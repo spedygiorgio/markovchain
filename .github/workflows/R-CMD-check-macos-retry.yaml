@@ -1,0 +1,57 @@
+# Starts R-CMD-check-macos again when GitHub never assigned a macOS runner.
+#
+# In that case ("The job was not acquired by Runner of type hosted even after
+# multiple attempts") the job is cancelled after about 15 minutes without
+# executing any step, and the commit on master is marked as failed although
+# nothing was checked. Only such jobs are started again, at most 3 times: a job
+# that had a runner and failed is a real failure and is left as it is.
+#
+# `workflow_run` workflows are read from the default branch only, so changes to
+# this file take effect after the merge.
+on:
+  workflow_run:
+    workflows: [R-CMD-check-macos]
+    types: [completed]
+
+name: R-CMD-check-macos-retry
+
+permissions:
+  actions: write   # re-run the jobs
+  contents: read   # read the head of the branch
+
+jobs:
+  retry:
+    name: Retry if no runner was assigned
+    # A run superseded by a newer push is `cancelled`, not `failure`.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-run the jobs that never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          jobs="$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs")"
+          failed="$(jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")] | length' <<< "$jobs")"
+          never_started="$(jq '[.jobs[] | select(.conclusion == "cancelled" and (.runner_name // "") == "" and (.steps | length) == 0)] | length' <<< "$jobs")"
+          if [ "$never_started" -eq 0 ] || [ "$never_started" -ne "$failed" ]; then
+            echo "Real failure (failed: $failed, never started: $never_started): not re-run."
+            exit 0
+          fi
+          # The runs of a branch share a concurrency group: re-running an old
+          # commit would cancel the check of the newer one.
+          head="$(gh api "repos/$REPO/commits/$RUN_BRANCH" --jq .sha)"
+          if [ "$head" != "$RUN_SHA" ]; then
+            echo "$RUN_SHA is no longer the head of $RUN_BRANCH: not re-run."
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
+          echo "::notice::No macOS runner was assigned (attempt $RUN_ATTEMPT): job started again."

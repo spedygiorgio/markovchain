@@ -1,4 +1,4 @@
-# markovchain (development version)
+# markovchain 1.3.0
 
 - `ctmc` objects now have `show()` and `summary()` methods. `show()` (and `print()`) prints the name, the states, the orientation and the generator, as for `markovchain` objects, instead of the four slots. `summary()` prints and returns (invisibly) the recurrent and transient classes, whether the chain is irreducible, the absorbing states and, when they exist, the stationary distribution of an irreducible chain or the expected times to absorption of a chain with absorbing states.
 - `rctmc(out.type = "df")` returned the times as character, because the data frame was built from a character matrix (the documentation says numeric): the columns are now `states` (character) and `time` (numeric), with the same values as the list output.

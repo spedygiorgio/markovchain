@@ -189,6 +189,16 @@ transition2Generator<-function(P, t = 1,method = "logarithm") {
 #'   When \eqn{L} is already a valid generator (the embedding problem has a
 #'   solution, see [transition2Generator()]), the three methods return
 #'   \eqn{L} itself, the generator with \eqn{e^{Lt} = P}{expm(L t) = P}.
+#'   Otherwise the exponential of the estimate is close to `P`, not equal to
+#'   it.
+#'
+#'   The principal logarithm is not real when `P` has a negative eigenvalue,
+#'   which is common in small samples, and it is not reliable when `P` is
+#'   singular to working precision. The estimate is then returned with a
+#'   warning that gives the reason and the largest absolute difference between
+#'   \eqn{e^{Qt}}{expm(Q t)}, with \eqn{Q} the returned generator, and `P`: the
+#'   estimate can reproduce `P` well or be far from it. A logarithm that is not
+#'   finite is an error.
 #'
 #'   The computation used to be delegated to the \pkg{ctmcd} package. Up to
 #'   version 1.4.4 its quasi-optimization always set the smallest
@@ -249,6 +259,21 @@ freq2Generator <- function(P,t = 1,method = "QO",logmethod = "Eigen"){
   out <- L
   for (i in seq_len(nrow(L))) out[i, ] <- regularize(L[i, ], i)
   dimnames(out) <- dimnames(P)
+  # The principal logarithm is real only if no eigenvalue is zero or a negative
+  # real number; logm() does not report it. The estimate can still be useful,
+  # so the warning says how well it reproduces P.
+  ev <- eigen(P, only.values = TRUE)$values
+  small <- 100 * .Machine$double.eps  # exp(t Q) can have very small eigenvalues
+  reason <- if (any(Im(ev) == 0 & Re(ev) <= -small)) {
+    "'P' has a negative eigenvalue, so its principal logarithm is not real"
+  } else if (any(Mod(ev) < small)) {
+    "'P' is singular to working precision, so its logarithm is not reliable"
+  }
+  if (!is.null(reason)) {
+    gap <- max(abs(expm(t * out) - P))
+    warning(reason, ". The largest absolute difference between exp(t Q) and 'P', ",
+            "with Q the returned generator, is ", signif(gap, 2), call. = FALSE)
+  }
   out
 }
 

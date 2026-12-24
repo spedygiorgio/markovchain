@@ -47,7 +47,10 @@ method }
 steady state vector. For an irreducible birth-death process (a generator
 that is non-zero only on the three central diagonals, with positive
 rates between adjacent states) it is computed in closed form from the
-detailed balance equations, see \code{\link{birthDeathCTMC}}. }
+detailed balance equations, see \code{\link{birthDeathCTMC}}. If the only
+closed class is an absorbing state, all the mass is on it. With several
+closed classes the stationary distribution is not unique, and the result
+is \code{NULL} with a warning. }
 \item{plot}{\code{signature(x = "ctmc", y = "missing")}: plot method
 for \code{ctmc} objects }
 \item{show}{\code{signature(object = "ctmc")}: prints the name, the

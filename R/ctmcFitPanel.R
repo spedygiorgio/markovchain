@@ -93,8 +93,13 @@
 #'   The standard errors come from the numerical Hessian of the log
 #'   likelihood with respect to the logarithms of the free rates (with
 #'   [stats::optimHess()]), transformed to the rates by the delta method; they
-#'   are not computed for rates on the boundary (below `1e-8` times the
-#'   largest rate), where the normal approximation fails.
+#'   are `NA` for rates on the boundary, where the normal approximation fails:
+#'   those below `1e-8` times the largest rate, or so small that the data say
+#'   nothing about their logarithm beyond rounding error. The errors of the
+#'   other rates are then those of the model with these rates held fixed. No
+#'   standard errors are given, with a warning, when the algorithm has not
+#'   converged or when the observed information of the other rates is not
+#'   positive definite.
 #'
 #'   With `deathExact`, an interval of length \eqn{d} from state \eqn{a}
 #'   that ends with the entry into an absorbing state \eqn{b} of
@@ -305,7 +310,9 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
     rates <- Q[free]
     interior <- rates > 1e-8 * max(rates)
     V <- matrix(NA_real_, length(free), length(free), dimnames = list(labels, labels))
-    if (any(interior)) {
+    if (!converged) {
+      warning("no standard errors: they need the maximum of the likelihood, which was not reached.")
+    } else if (any(interior)) {
       idx <- free[interior]
       ll <- function(logRate) {
         G <- Q
@@ -314,14 +321,26 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
         diag(G) <- -rowSums(G)
         .ctmcPanelLogLikRcpp(unname(G), lengths, counts, exact)
       }
-      H <- stats::optimHess(log(Q[idx]), ll, control = list(ndeps = rep(1e-4, length(idx))))
-      Vlog <- tryCatch(solve(-H), error = function(err) NULL)
-      if (!is.null(Vlog) && all(is.finite(Vlog)) && all(diag(Vlog) >= 0)) {
+      h <- 1e-4
+      H <- stats::optimHess(log(Q[idx]), ll, control = list(ndeps = rep(h, length(idx))))
+      # rounding error of the second differences of the log likelihood
+      noise <- .Machine$double.eps * max(1, abs(logLik)) / h^2
+      # a rate on its way to zero, about whose logarithm the data say nothing,
+      # is on the boundary too: it is left out and the others keep their errors
+      informed <- is.finite(diag(H)) & abs(diag(H)) > noise * length(idx)
+      if (any(!informed) && any(informed)) {
+        idx <- idx[informed]
+        interior[interior] <- informed
+        H <- H[informed, informed, drop = FALSE]
+      }
+      inverse <- .inverseInformation(-H, noise)
+      Vlog <- inverse$inverse
+      if (!is.null(Vlog)) {
         Vrate <- Vlog * tcrossprod(Q[idx])    # delta method: d rate / d log rate = rate
         V[interior, interior] <- Vrate
         seMatrix[idx] <- sqrt(diag(Vrate))
       } else {
-        warning("the Hessian of the log likelihood is singular: no standard errors.")
+        warning("the observed information is ", inverse$problem, ": no standard errors.")
       }
     }
   }
@@ -334,6 +353,24 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
                  args = list(subject = subject, time = time, state = state,
                              maxIter = maxIter, tol = tol)),
             class = "ctmcPanelFit")
+}
+
+# Inverse of an observed information matrix, or the reason why it has no valid
+# one. A covariance matrix must be positive definite: positive variances on the
+# diagonal of the inverse are not enough. `noise` is the size of the rounding
+# error in the entries of `info`; eigenvalues within it cannot be told from zero.
+.inverseInformation <- function(info, noise = 0) {
+  if (any(!is.finite(info))) return(list(inverse = NULL, problem = "not finite"))
+  info <- (info + t(info)) / 2
+  e <- eigen(info, symmetric = TRUE)
+  floor <- max(noise * nrow(info), .Machine$double.eps * nrow(info) * max(abs(e$values)))
+  smallest <- min(e$values)
+  if (smallest < -floor) {
+    return(list(inverse = NULL, problem = "not positive definite (the estimate is not a regular maximum)"))
+  }
+  if (smallest <= floor) return(list(inverse = NULL, problem = "singular to working precision"))
+  inverse <- e$vectors %*% (t(e$vectors) / e$values)
+  list(inverse = (inverse + t(inverse)) / 2, problem = NULL)
 }
 
 # The states of `deathExact` (see ctmcFitPanel()) as a character vector,

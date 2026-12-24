@@ -125,8 +125,13 @@ likelihood; the algorithm can be slow when some rate tends to zero.
 The standard errors come from the numerical Hessian of the log
 likelihood with respect to the logarithms of the free rates (with
 \code{\link[stats:optimHess]{stats::optimHess()}}), transformed to the rates by the delta method; they
-are not computed for rates on the boundary (below \code{1e-8} times the
-largest rate), where the normal approximation fails.
+are \code{NA} for rates on the boundary, where the normal approximation fails:
+those below \code{1e-8} times the largest rate, or so small that the data say
+nothing about their logarithm beyond rounding error. The errors of the
+other rates are then those of the model with these rates held fixed. No
+standard errors are given, with a warning, when the algorithm has not
+converged or when the observed information of the other rates is not
+positive definite.
 
 With \code{deathExact}, an interval of length \eqn{d} from state \eqn{a}
 that ends with the entry into an absorbing state \eqn{b} of

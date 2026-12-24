@@ -67,6 +67,16 @@ Let \\L = \log(P) / t\\, computed by
 When \\L\\ is already a valid generator (the embedding problem has a
 solution, see [`transition2Generator()`](transition2Generator.md)), the
 three methods return \\L\\ itself, the generator with \\e^{Lt} = P\\.
+Otherwise the exponential of the estimate is close to `P`, not equal to
+it.
+
+The principal logarithm is not real when `P` has a negative eigenvalue,
+which is common in small samples, and it is not reliable when `P` is
+singular to working precision. The estimate is then returned with a
+warning that gives the reason and the largest absolute difference
+between \\e^{Qt}\\, with \\Q\\ the returned generator, and `P`: the
+estimate can reproduce `P` well or be far from it. A logarithm that is
+not finite is an error.
 
 The computation used to be delegated to the ctmcd package. Up to version
 1.4.4 its quasi-optimization always set the smallest off-diagonal rate

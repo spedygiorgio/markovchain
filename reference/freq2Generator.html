@@ -113,7 +113,16 @@ diagonal entry is set so that the row sums to zero.</p></dd>
 
 </dl><p>When \(L\) is already a valid generator (the embedding problem has a
 solution, see <code><a href="transition2Generator.html">transition2Generator()</a></code>), the three methods return
-\(L\) itself, the generator with \(e^{Lt} = P\).</p>
+\(L\) itself, the generator with \(e^{Lt} = P\).
+Otherwise the exponential of the estimate is close to <code>P</code>, not equal to
+it.</p>
+<p>The principal logarithm is not real when <code>P</code> has a negative eigenvalue,
+which is common in small samples, and it is not reliable when <code>P</code> is
+singular to working precision. The estimate is then returned with a
+warning that gives the reason and the largest absolute difference between
+\(e^{Qt}\), with \(Q\) the returned generator, and <code>P</code>: the
+estimate can reproduce <code>P</code> well or be far from it. A logarithm that is not
+finite is an error.</p>
 <p>The computation used to be delegated to the <span class="pkg">ctmcd</span> package. Up to
 version 1.4.4 its quasi-optimization always set the smallest
 off-diagonal rate of each row to zero, even when it was positive, so

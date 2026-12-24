@@ -50,7 +50,10 @@ names, the states are named "s1", "s2", ...
   For an irreducible birth-death process (a generator that is non-zero
   only on the three central diagonals, with positive rates between
   adjacent states) it is computed in closed form from the detailed
-  balance equations, see [`birthDeathCTMC`](birthDeathCTMC.md).
+  balance equations, see [`birthDeathCTMC`](birthDeathCTMC.md). If the
+  only closed class is an absorbing state, all the mass is on it. With
+  several closed classes the stationary distribution is not unique, and
+  the result is `NULL` with a warning.
 
 - plot:
 

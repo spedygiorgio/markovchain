@@ -220,8 +220,13 @@ likelihood; the algorithm can be slow when some rate tends to zero.</p>
 <p>The standard errors come from the numerical Hessian of the log
 likelihood with respect to the logarithms of the free rates (with
 <code><a href="https://rdrr.io/r/stats/optim.html" class="external-link">stats::optimHess()</a></code>), transformed to the rates by the delta method; they
-are not computed for rates on the boundary (below <code>1e-8</code> times the
-largest rate), where the normal approximation fails.</p>
+are <code>NA</code> for rates on the boundary, where the normal approximation fails:
+those below <code>1e-8</code> times the largest rate, or so small that the data say
+nothing about their logarithm beyond rounding error. The errors of the
+other rates are then those of the model with these rates held fixed. No
+standard errors are given, with a warning, when the algorithm has not
+converged or when the observed information of the other rates is not
+positive definite.</p>
 <p>With <code>deathExact</code>, an interval of length \(d\) from state \(a\)
 that ends with the entry into an absorbing state \(b\) of
 <code>deathExact</code> contributes instead the density of the time of the jump:

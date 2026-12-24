@@ -177,9 +177,13 @@ to zero.
 The standard errors come from the numerical Hessian of the log
 likelihood with respect to the logarithms of the free rates (with
 [`stats::optimHess()`](https://rdrr.io/r/stats/optim.html)), transformed
-to the rates by the delta method; they are not computed for rates on the
-boundary (below `1e-8` times the largest rate), where the normal
-approximation fails.
+to the rates by the delta method; they are `NA` for rates on the
+boundary, where the normal approximation fails: those below `1e-8` times
+the largest rate, or so small that the data say nothing about their
+logarithm beyond rounding error. The errors of the other rates are then
+those of the model with these rates held fixed. No standard errors are
+given, with a warning, when the algorithm has not converged or when the
+observed information of the other rates is not positive definite.
 
 With `deathExact`, an interval of length \\d\\ from state \\a\\ that
 ends with the entry into an absorbing state \\b\\ of `deathExact`

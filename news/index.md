@@ -2,6 +2,32 @@
 
 ## markovchain 1.3.0
 
+- [`steadyStates()`](../reference/steadyStates.md) for a `ctmc` whose
+  only closed class is an absorbing state returns the distribution that
+  puts all the mass on it. It used to divide by the exit rate of that
+  state, which is zero, and returned `NaN`. Chains with several closed
+  classes still give `NULL` with a warning.
+- [`freq2Generator()`](../reference/freq2Generator.md) warns when the
+  matrix has a negative eigenvalue, so that its principal logarithm is
+  not real, or is singular to working precision. The warning gives the
+  reason and the largest absolute difference between `exp(t Q)`, with
+  `Q` the returned generator, and the matrix. The estimate does not
+  change; it used to be returned without a warning, even when it was far
+  from reproducing the matrix.
+- [`ctmcFitPanel()`](../reference/ctmcFitPanel.md) gives standard errors
+  only when the EM algorithm has converged and the observed information
+  is positive definite, beyond the rounding error of the numerical
+  Hessian. It used to check only that its inverse had no negative entry
+  on the diagonal, which an indefinite matrix can satisfy. The warning
+  says whether the information is singular or not positive definite.
+  When a rate is so close to zero that the data say nothing about its
+  logarithm, it is treated as a rate on the boundary (`NA`) and the
+  other rates keep their standard errors; one such rate could make the
+  whole matrix singular.
+- `ctmcPanelProperties(method = "bootstrap")` leaves out the refits that
+  did not converge, which used to enter the percentiles. They are still
+  counted in `unconverged`, and a warning is given when more than 5% of
+  the refits are left out.
 - `ctmc` objects now have
   [`show()`](https://rdrr.io/r/methods/show.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) methods.

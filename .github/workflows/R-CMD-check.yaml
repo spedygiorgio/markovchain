@@ -234,27 +234,32 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y qpdf ghostscript
 
-      # The Ghostscript installer normally takes well under a minute, but it
-      # sometimes hangs on the hosted runners (2026-12-16: 45 minutes, until
-      # Chocolatey's default 2700 s timeout, which then made the job fail).
-      # Both attempts are bounded, and the retry first kills the hung
-      # installer, which otherwise keeps its files locked.
+      # Ghostscript is already installed on Windows by setup-r, which unpacks a
+      # zip file and adds it to the PATH. Do not install it with Chocolatey: its
+      # installer sometimes hangs on the hosted runners, on the retry too
+      # (2026-12-16 and 2026-12-24), and turned the gate red.
       - name: Install PDF tools (Windows)
         id: pdftools-win
         if: matrix.config.vignettes && runner.os == 'Windows'
         shell: pwsh
         timeout-minutes: 6
         continue-on-error: true
-        run: choco install -y ghostscript qpdf --execution-timeout 300
+        run: choco install -y qpdf --execution-timeout 300
 
       - if: matrix.config.vignettes && runner.os == 'Windows' && steps.pdftools-win.outcome == 'failure'
         name: Install PDF tools (Windows) – retry
         shell: pwsh
         timeout-minutes: 6
+        run: choco install -y --force qpdf --execution-timeout 300
+
+      - name: Verify PDF tools (Windows)
+        if: matrix.config.vignettes && runner.os == 'Windows'
+        shell: pwsh
         run: |
-          Get-Process | Where-Object { $_.ProcessName -like 'gs*w64*' } | Stop-Process -Force -ErrorAction SilentlyContinue
-          Start-Sleep -Seconds 5
-          choco install -y --force ghostscript qpdf --execution-timeout 300
+          $ErrorActionPreference = 'Stop'
+          (Get-Command gswin64c).Source
+          gswin64c --version
+          qpdf --version
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:

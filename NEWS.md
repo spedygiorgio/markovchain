@@ -1,5 +1,7 @@
 # markovchain 1.3.0
 
+- `steadyStates()` for a `ctmc` whose only closed class is an absorbing state returns the distribution that puts all the mass on it. It used to divide by the exit rate of that state, which is zero, and returned `NaN`. Chains with several closed classes still give `NULL` with a warning.
+- `freq2Generator()` stops when the matrix is singular or has a negative eigenvalue, so that its principal logarithm is not real. It used to return, without a warning, a generator that did not reproduce the matrix.
 - `ctmc` objects now have `show()` and `summary()` methods. `show()` (and `print()`) prints the name, the states, the orientation and the generator, as for `markovchain` objects, instead of the four slots. `summary()` prints and returns (invisibly) the recurrent and transient classes, whether the chain is irreducible, the absorbing states and, when they exist, the stationary distribution of an irreducible chain or the expected times to absorption of a chain with absorbing states.
 - `rctmc(out.type = "df")` returned the times as character, because the data frame was built from a character matrix (the documentation says numeric): the columns are now `states` (character) and `time` (numeric), with the same values as the list output.
 - The `Description` of the package no longer says that continuous time support is basic.

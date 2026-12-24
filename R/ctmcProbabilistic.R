@@ -189,6 +189,9 @@ transition2Generator<-function(P, t = 1,method = "logarithm") {
 #'   When \eqn{L} is already a valid generator (the embedding problem has a
 #'   solution, see [transition2Generator()]), the three methods return
 #'   \eqn{L} itself, the generator with \eqn{e^{Lt} = P}{expm(L t) = P}.
+#'   Otherwise the exponential of the estimate is close to `P`, not equal to
+#'   it. A matrix that is singular or has a negative eigenvalue has no real
+#'   principal logarithm, and is an error.
 #'
 #'   The computation used to be delegated to the \pkg{ctmcd} package. Up to
 #'   version 1.4.4 its quasi-optimization always set the smallest
@@ -239,6 +242,14 @@ freq2Generator <- function(P,t = 1,method = "QO",logmethod = "Eigen"){
     stop("'P' must be a square numeric matrix with at least two rows and no missing values")
   if (!is.numeric(t) || length(t) != 1L || !is.finite(t) || t <= 0)
     stop("'t' must be a positive number")
+  # The principal logarithm is real only if no eigenvalue is zero or a negative
+  # real number; logm() does not report it.
+  ev <- eigen(P, only.values = TRUE)$values
+  small <- 100 * .Machine$double.eps  # exp(t Q) can have very small eigenvalues
+  if (any(Mod(ev) < small))
+    stop("'P' is singular, so it has no logarithm: no generator Q satisfies exp(t Q) = P")
+  if (any(Im(ev) == 0 & Re(ev) < 0))
+    stop("'P' has a negative eigenvalue, so its principal logarithm is not real")
   L <- logm(P, method = logmethod) / t
   if (!is.numeric(L) || any(!is.finite(L)))
     stop("the matrix logarithm of 'P' could not be computed as a real matrix")

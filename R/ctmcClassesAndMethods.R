@@ -29,7 +29,10 @@
 #'   steady state vector. For an irreducible birth-death process (a generator
 #'   that is non-zero only on the three central diagonals, with positive
 #'   rates between adjacent states) it is computed in closed form from the
-#'   detailed balance equations, see \code{\link{birthDeathCTMC}}. } 
+#'   detailed balance equations, see \code{\link{birthDeathCTMC}}. If the only
+#'   closed class is an absorbing state, all the mass is on it. With several
+#'   closed classes the stationary distribution is not unique, and the result
+#'   is \code{NULL} with a warning. } 
 #' \item{plot}{\code{signature(x = "ctmc", y = "missing")}: plot method 
 #'   for \code{ctmc} objects }
 #' \item{show}{\code{signature(object = "ctmc")}: prints the name, the
@@ -248,6 +251,14 @@ setMethod("steadyStates", "ctmc",
               colnames(out) <- object@states
             } else {
               rownames(out) <- object@states
+            }
+            # With a single closed class that is one absorbing state, all the mass is on it (its
+            # exit rate is zero, so step (3) would divide by zero). With more closed classes the
+            # embedded chain has several unit eigenvalues and the result above is already NULL.
+            absorbing <- diag(object@generator) == 0
+            if (any(absorbing)) {
+              out[] <- as.numeric(absorbing)
+              return(out)
             }
             # (3) divide by the exit rate of each state (diag of the generator is minus the rate)
             # and renormalise to a probability vector

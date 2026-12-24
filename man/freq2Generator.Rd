@@ -48,6 +48,9 @@ diagonal entry is set so that the row sums to zero.}
 When \eqn{L} is already a valid generator (the embedding problem has a
 solution, see \code{\link[=transition2Generator]{transition2Generator()}}), the three methods return
 \eqn{L} itself, the generator with \eqn{e^{Lt} = P}{expm(L t) = P}.
+Otherwise the exponential of the estimate is close to \code{P}, not equal to
+it. A matrix that is singular or has a negative eigenvalue has no real
+principal logarithm, and is an error.
 
 The computation used to be delegated to the \pkg{ctmcd} package. Up to
 version 1.4.4 its quasi-optimization always set the smallest

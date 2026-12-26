@@ -107,6 +107,8 @@ test_that("structure is that of the jump chain", {
   expect_equal(meanRecurrenceTime(ch), c(a = 1 / (2 / 3 * 1), b = 1 / (1 / 3 * 2), d = Inf))
   # times need irreducibility
   expect_error(meanFirstPassageTime(ch), "irreducible")
+  # nor a number for a destination that may never be reached
+  expect_error(meanFirstPassageTime(ch, destination = "d"), "irreducible")
   expect_error(kemenyConstant(ch), "irreducible")
   expect_error(spectralGap(ch), "irreducible")
   expect_error(meanFirstPassageTime(mm13(), "zz"), "do not match")

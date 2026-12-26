@@ -299,6 +299,15 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
   }
   if (!converged) warning("the EM algorithm did not converge in ", maxIter, " iterations.")
   dimnames(Q) <- list(states, states)
+  # a state left without exits is absorbing in the estimate, which changes the
+  # meaning of a time to absorption
+  stuck <- states[rowSums(allowed) > 0 & diag(Q) == 0]
+  if (length(stuck)) {
+    warning("every rate of leaving ", paste(stuck, collapse = ", "), " was estimated at zero, so ",
+            "it is absorbing in the estimate, although the model lets the chain leave it. ",
+            "meanAbsorptionTime() of the estimate gives the time to any absorbing state, this one ",
+            "included: the time to the others can be infinite.")
+  }
 
   # Step 6: standard errors from the Hessian of the log likelihood in the
   # logarithms of the free rates, then the delta method for the rates.

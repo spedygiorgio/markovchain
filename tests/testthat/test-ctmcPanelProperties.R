@@ -167,6 +167,15 @@ test_that("a state left without exits by the estimate is not taken as one more d
   expect_true(anyNA(b$replicates[, "life"]))
   # the probability is defined whatever the exits of that state are
   expect_lt(sum(is.na(b$replicates[, "p1"])), sum(is.na(b$replicates[, "life"])))
+
+  # without patient 4 the fit itself says so, and so do its properties
+  expect_silent(ctmcFitPanel(d, states = st, allowed = allowed))
+  expect_warning(noDeath <- ctmcFitPanel(d[d$subject != 4, ], states = st, allowed = allowed),
+                 "leaving ill was estimated at zero")
+  expect_identical(absorbingStates(noDeath$estimate), c("ill", "dead"))
+  expect_equal(absorptionProbabilities(noDeath$estimate)["well", "dead"], 0)
+  warned <- capture_warnings(p <- ctmcPanelProperties(noDeath))
+  expect_match(warned, "one more absorbing state", all = FALSE)
 })
 
 test_that("the estimates and the intervals do not depend on the unit of time", {

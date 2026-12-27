@@ -18,7 +18,8 @@ probabilityatT(
 
 \item{t}{Time, a non-negative number.}
 
-\item{x0}{Optional index (position in \code{states(C)}) of the initial state.}
+\item{x0}{Optional initial state, given by its index (position in
+\code{states(C)}) or its name.}
 
 \item{useRCpp}{Logical: compute the matrix exponential in C++ (default) or
 with \code{\link[expm:expm]{expm::expm()}}? Only used with \code{method = "expm"}.}

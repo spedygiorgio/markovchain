@@ -446,7 +446,8 @@ ExpectedTime <- function(C, i, j, useRCpp = TRUE) {
 #'
 #' @param C A [`ctmc`][ctmc-class] object.
 #' @param t Time, a non-negative number.
-#' @param x0 Optional index (position in `states(C)`) of the initial state.
+#' @param x0 Optional initial state, given by its index (position in
+#'   `states(C)`) or its name.
 #' @param useRCpp Logical: compute the matrix exponential in C++ (default) or
 #'   with [expm::expm()]? Only used with `method = "expm"`.
 #' @param method `"expm"` (default) for the matrix exponential, or
@@ -532,7 +533,11 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE,
     P <- matrix(P, nrow = NoofStates, dimnames = list(C@states,C@states))
     return(P)
   } else {
-    if(x0 > NoofStates || x0 < 1){
+    # a state given by name
+    if (is.character(x0)) {
+      x0 <- if (length(x0) == 1L) match(x0, C@states) else NA
+    }
+    if(anyNA(x0) || x0 > NoofStates || x0 < 1){
       stop("Initial state provided is not correct")
     }
     return(P[x0,])
@@ -808,8 +813,8 @@ ctmcFromEvents <- function(space, events, outside = c("error", "drop"), sep = ",
 #' @param t Initial time (default 0).
 #' @param s Final time, larger than `t`.
 #' @param error Maximum approximation error (default 0.001).
-#' @param useRCpp Logical: use the C++ implementation (default)? It requires
-#'   `t` and `s` to be integer-valued.
+#' @param useRCpp Logical: use the C++ implementation (default) or the
+#'   equivalent R code?
 #'
 #' @details The lower transition operator is approximated by
 #'   \eqn{n} steps \eqn{g \leftarrow g + \delta \underline{Q} g}, with
@@ -861,9 +866,6 @@ impreciseProbabilityatT <- function(C, i, t=0, s, error = 10^-3, useRCpp = TRUE)
   noOfstates <-length(C@states)
   if (length(i) != 1L || is.na(i) || !is.finite(i) || i != floor(i)) {
     stop("Please provide a valid initial state")
-  }
-  if (useRCpp && (t != floor(t) || s != floor(s))) {
-    stop("t and s must be integer-valued when useRCpp is TRUE")
   }
   
   if(i <= 0 || i > noOfstates){

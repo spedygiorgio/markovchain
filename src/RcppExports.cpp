@@ -176,15 +176,15 @@ BEGIN_RCPP
 END_RCPP
 }
 // impreciseProbabilityatTRCpp
-NumericVector impreciseProbabilityatTRCpp(S4 C, int i, int t, int s, double error);
+NumericVector impreciseProbabilityatTRCpp(S4 C, int i, double t, double s, double error);
 RcppExport SEXP _markovchain_impreciseProbabilityatTRCpp(SEXP CSEXP, SEXP iSEXP, SEXP tSEXP, SEXP sSEXP, SEXP errorSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< S4 >::type C(CSEXP);
     Rcpp::traits::input_parameter< int >::type i(iSEXP);
-    Rcpp::traits::input_parameter< int >::type t(tSEXP);
-    Rcpp::traits::input_parameter< int >::type s(sSEXP);
+    Rcpp::traits::input_parameter< double >::type t(tSEXP);
+    Rcpp::traits::input_parameter< double >::type s(sSEXP);
     Rcpp::traits::input_parameter< double >::type error(errorSEXP);
     rcpp_result_gen = Rcpp::wrap(impreciseProbabilityatTRCpp(C, i, t, s, error));
     return rcpp_result_gen;

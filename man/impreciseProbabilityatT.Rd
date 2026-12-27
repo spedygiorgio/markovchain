@@ -19,8 +19,8 @@ probability is computed.}
 
 \item{error}{Maximum approximation error (default 0.001).}
 
-\item{useRCpp}{Logical: use the C++ implementation (default)? It requires
-\code{t} and \code{s} to be integer-valued.}
+\item{useRCpp}{Logical: use the C++ implementation (default) or the
+equivalent R code?}
 }
 \value{
 A numeric vector with one element per state \eqn{x}: the lower

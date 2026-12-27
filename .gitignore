@@ -56,3 +56,4 @@ TAGS
 
 *.patch
 Rplots.pdf
+__pycache__/

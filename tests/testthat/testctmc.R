@@ -162,6 +162,26 @@ test_that("impreciseProbabilityatT() with degenerate intervals is a column of ex
                tolerance = 1e-3)
 })
 
+test_that("impreciseProbabilityatT(): the R code agrees with the C++ code for every state", {
+  st <- c("a", "b", "c")
+  Q <- matrix(c(-1, 0.4, 0.6, 1, -2, 1, 0.5, 0.2, -0.7), 3, byrow = TRUE, dimnames = list(st, st))
+  ic <- new("ictmc", states = st, Q = Q, range = matrix(c(0.5, 0.8, 1, 1.5, 1.2, 2), 3))
+  # the R code used to return the probabilities of the last state whatever i
+  for (i in 1:3) {
+    expect_equal(impreciseProbabilityatT(ic, i, 0, 1, 1e-2, useRCpp = FALSE),
+                 impreciseProbabilityatT(ic, i, 0, 1, 1e-2), tolerance = 1e-6)
+  }
+})
+
+test_that("rctmc() gives an empty data frame when there is no jump before T", {
+  s <- c("a", "b")
+  absorbed <- new("ctmc", states = s, generator =
+                    matrix(c(-1, 1, 0, 0), 2, byrow = TRUE, dimnames = list(s, s)))
+  empty <- rctmc(Inf, absorbed, initDist = c(0, 1), T = 1, include.T0 = FALSE, out.type = "df")
+  expect_identical(dim(empty), c(0L, 2L))
+  expect_named(empty, c("states", "time"))
+})
+
 test_that("plot() works for a ctmc stored by columns", {
   s <- c("a", "b")
   g <- matrix(c(-3, 3, 1, -1), 2, byrow = TRUE, dimnames = list(s, s))

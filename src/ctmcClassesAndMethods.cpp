@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cmath>
 #include <Rcpp.h>
 using namespace Rcpp;
 
@@ -38,13 +40,17 @@ NumericMatrix generatorToTransitionMatrix(NumericMatrix gen, bool byrow = true){
   NumericMatrix transMatr(gen.nrow(), gen.ncol());
   transMatr.attr("dimnames") = gen.attr("dimnames");
   
-  // Numbers smaller than tol are treated as zero (absorbing state).
-  double tol = 1e-10;
+  // Exit rates smaller than tol are treated as zero (absorbing state). When all
+  // the rates are small (a long time unit) tol is relative to the largest one.
+  double maxRate = 0.0;
+  for (int i = 0; i < gen.nrow(); i++)
+    maxRate = std::max(maxRate, std::abs(gen(i, i)));
+  const double tol = 1e-10 * std::min(1.0, maxRate);
   
   // byrow = TRUE: the rates of leaving i are in row i;  otherwise they are in column i.
   if (byrow) {
     for (int i = 0; i < gen.nrow(); i++){
-      if (std::abs(gen(i, i)) < tol) {
+      if (gen(i, i) == 0.0 || std::abs(gen(i, i)) < tol) {
         // Issue#211: remaining probability is 1 for absorbing states
         transMatr(i, i) = 1.0; 
       } else {
@@ -56,7 +62,7 @@ NumericMatrix generatorToTransitionMatrix(NumericMatrix gen, bool byrow = true){
     }
   } else {
     for (int j = 0; j < gen.ncol(); j++){
-      if (std::abs(gen(j, j)) < tol) {
+      if (gen(j, j) == 0.0 || std::abs(gen(j, j)) < tol) {
         // Issue 211: absorbing state for column-wise logic
         transMatr(j, j) = 1.0; 
       } else {

@@ -113,3 +113,69 @@ test_that("structure is that of the jump chain", {
   expect_error(spectralGap(ch), "irreducible")
   expect_error(meanFirstPassageTime(mm13(), "zz"), "do not match")
 })
+
+test_that("times do not depend on the time unit", {
+  nm <- letters[1:4]
+  Q <- matrix(c(-6,  3,   2,  1,
+                 1, -4,   0,  3,
+                 2,  2, -4.5, 0.5,
+                 0,  1,   1, -2), 4, byrow = TRUE, dimnames = list(nm, nm))
+  chain <- function(k, byrow = TRUE) {
+    G <- Q * k
+    diag(G) <- 0
+    diag(G) <- -rowSums(G)
+    new("ctmc", generator = if (byrow) G else t(G), states = nm, byrow = byrow)
+  }
+  ch <- chain(1)
+  lam <- eigen(Q, only.values = TRUE)$values
+  K <- sum(Re(-1 / lam[Mod(lam) > 1e-9]))
+  expect_equal(kemenyConstant(ch), K)
+  # K used to be computed as trace(H) - 1 with a trace of 1 + K: wrong by a
+  # factor of 70 for rates of order 1e9
+  for (k in 10^c(-13, -9, -4, 6, 9, 12)) {
+    for (byrow in c(TRUE, FALSE)) {
+      fast <- chain(k, byrow)
+      expect_true(is.irreducible(fast))
+      expect_equal(kemenyConstant(fast) * k, K, tolerance = 1e-10)
+      expect_equal(meanFirstPassageTime(fast) * k, meanFirstPassageTime(ch), tolerance = 1e-10)
+      expect_equal(meanRecurrenceTime(fast) * k, meanRecurrenceTime(ch), tolerance = 1e-10)
+      expect_equal(as.numeric(steadyStates(fast)), as.numeric(steadyStates(ch)), tolerance = 1e-10)
+    }
+    for (statistic in c("kemenyConstant", "meanFirstPassageTime", "steadyStates")) {
+      unit <- if (statistic == "steadyStates") 1 else k
+      a <- expect_no_warning(markovSensitivity(chain(k), statistic))
+      b <- markovSensitivity(ch, statistic)
+      expect_equal(a$value * unit, b$value, tolerance = 1e-10)
+      expect_equal(a$jacobian * unit * k, b$jacobian, tolerance = 1e-10)
+    }
+  }
+  # generators whose rows do not sum to zero are rejected, whatever the time unit
+  bad <- Q
+  bad[1, 1] <- -6.001
+  expect_error(new("ctmc", generator = bad, states = nm), "Row sums")
+  expect_error(new("ctmc", generator = bad * 1e9, states = nm), "Row sums")
+  bad[1, 1] <- -7
+  expect_error(new("ctmc", generator = bad * 1e-7, states = nm), "Row sums")
+  expect_error(new("ctmc", generator = t(bad) * 1e-7, states = nm, byrow = FALSE), "Col sums")
+  # and an exit rate that is only rounding noise still means an absorbing state
+  noisy <- Q
+  noisy["d", ] <- c(0, 1e-17, 0, -1e-17)
+  expect_equal(unname(generatorToTransitionMatrix(noisy)["d", ]), c(0, 0, 0, 1))
+  expect_equal(unname(generatorToTransitionMatrix(0 * Q)), diag(4))
+})
+
+test_that("random generators with large or small rates are valid", {
+  set.seed(11)
+  for (k in 10^c(-12, -7, 7, 11, 13)) {
+    for (r in 1:20) {
+      n <- sample(3:12, 1)
+      Q <- matrix(stats::rexp(n * n) * k, n, dimnames = list(1:n, 1:n))
+      diag(Q) <- 0
+      diag(Q) <- -rowSums(Q)    # sums to zero only up to rounding
+      ch <- new("ctmc", generator = Q, states = as.character(1:n))
+      pi <- as.numeric(steadyStates(ch))
+      m <- meanFirstPassageTime(ch)
+      expect_equal(as.numeric(m %*% pi), rep(kemenyConstant(ch), n), tolerance = 1e-9)
+    }
+  }
+})

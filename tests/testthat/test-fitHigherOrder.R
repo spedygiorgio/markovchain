@@ -135,7 +135,7 @@ test_that("the default method is the maximum likelihood one", {
   expect_identical(fitHigherOrder(rain$rain, 2), fitHigherOrder(rain$rain, 2, method = "mle"))
   # Match on the choice names rather than the English preamble of match.arg(),
   # so the test is robust to the system LANGUAGE (it, de, fr, ...).
-  expect_error(fitHigherOrder(rain$rain, 2, method = "foo"), '"mle".*"lsq"')
+  expect_error(fitHigherOrder(rain$rain, 2, method = "foo"), 'mle.*lsq')
 })
 
 test_that("method = 'mle' attains the global maximum of the log-likelihood", {

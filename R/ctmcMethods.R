@@ -121,6 +121,9 @@ setMethod("hittingProbabilities", "ctmc",
 # rows) and H = (11'/n - Q)^{-1}, whose column means are pi: H is invertible
 # exactly when the chain is irreducible (Q 1 = 0 and pi Q = 0 with pi 1 = 1,
 # so (11'/n - Q) is non-singular iff the null space of Q is spanned by 1).
+# Q is divided by its largest exit rate `scale` first: otherwise the times, of
+# order 1 / rate, would be lost to rounding next to the entries of order 1 / n
+# when the rates are large. Times computed from H must be divided by `scale`.
 .ctmcFundamental <- function(object, what) {
   if (!is.irreducible(object)) {
     stop(what, " needs an irreducible continuous time chain.")
@@ -128,21 +131,22 @@ setMethod("hittingProbabilities", "ctmc",
   Q <- .ctmcByRow(object)
   n <- nrow(Q)
   if (n < 2L) stop(what, " needs at least two states.")
-  A <- matrix(1 / n, n, n) - Q
+  scale <- max(-diag(Q))
+  A <- matrix(1 / n, n, n) - Q / scale
   rc <- rcond(A)
   if (!is.finite(rc) || rc < .Machine$double.eps) {
     stop("the generator is numerically singular; ", what, " cannot be computed.")
   }
   H <- solve(A)
   dimnames(H) <- dimnames(Q)
-  list(Q = Q, H = H, pi = colMeans(H))
+  list(Q = Q, H = H, pi = colMeans(H), scale = scale)
 }
 
 #' @rdname ctmcAnalysis
 setMethod("meanFirstPassageTime", signature("ctmc", "missing"), function(object, destination) {
   f <- .ctmcFundamental(object, "meanFirstPassageTime()")
   # m_ij = (H_jj - H_ij) / pi_j; the diagonal is 0 (the chain is already there)
-  m <- sweep(sweep(-f$H, 2, diag(f$H), "+"), 2, f$pi, "/")
+  m <- sweep(sweep(-f$H, 2, diag(f$H), "+"), 2, f$pi, "/") / f$scale
   diag(m) <- 0
   m
 })
@@ -182,7 +186,7 @@ setMethod("meanRecurrenceTime", "ctmc", function(object) {
 #' @rdname ctmcAnalysis
 setMethod("kemenyConstant", "ctmc", function(object) {
   f <- .ctmcFundamental(object, "kemenyConstant()")
-  sum(diag(f$H)) - 1
+  (sum(diag(f$H)) - 1) / f$scale
 })
 
 # Eigenvalues of the generator, ordered by decreasing real part: the first is

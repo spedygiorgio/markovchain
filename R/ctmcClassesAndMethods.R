@@ -134,10 +134,15 @@ setValidity("ctmc",
               check<-NULL
               # performs a set of check whose results are saved in check
               if (!.isGenRcpp(object@generator)) check <- "Error! Not a generator matrix" 
+              # The sums must be zero up to 5e-6. The limit follows the rates when these are
+              # very small (0.1% of the largest one, so that 5e-6 is not larger than the rates
+              # themselves) or very large (the rounding error of the sum).
+              limit <- min(5e-6, 1e-3 * max(abs(object@generator)))
+              isZero <- function(sums, sizes) abs(sums) <= pmax(limit, 1e-12 * sizes)
               if (object@byrow) {
-                if(any(round(rowSums(object@generator),5)!=0)) check <- "Error! Row sums not equal to zero"
+                if(!all(isZero(rowSums(object@generator), rowSums(abs(object@generator))))) check <- "Error! Row sums not equal to zero"
               } else {
-                if(any(round(colSums(object@generator),5)!=0)) check <- "Error! Col sums not equal to zero"
+                if(!all(isZero(colSums(object@generator), colSums(abs(object@generator))))) check <- "Error! Col sums not equal to zero"
               } 
               if (nrow(object@generator)!=ncol(object@generator)) check <- "Error! Not squared matrix" #check if squalre matrix
               if (!setequal(colnames(object@generator),object@states)) check <- "Error! Colnames <> states" #checks if 

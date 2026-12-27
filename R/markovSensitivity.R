@@ -293,8 +293,14 @@ markovSensitivity <- function(object, statistic = "steadyStates", horizon = NULL
     if (!statistic %in% c("steadyStates", "meanFirstPassageTime", "entropyRate",
                           "kemenyConstant")) stop("Unknown statistic")
     if (reducible && statistic != "steadyStates") stop("Requires an irreducible chain")
-    H <- fundamental(L + 1 / n)
+    # For a CTMC the generator is first divided by its largest exit rate q, so
+    # that the result does not depend on the time unit: (L / q + 11'/n)^{-1} / q
+    # has column means p / q and trace K + 1 / q, K being Kemeny's constant.
+    q <- if (ct) max(diag(L)) else 1
+    H <- fundamental(L / q + 1 / n)
     p <- colMeans(H)
+    excess <- sum(diag(H)) - 1
+    H <- H / q
     dp <- function(E) as.vector(p %*% E %*% H)
     # dH: one row per parameter, H[j, ] - H[r, ]; then the derivative of the
     # stationary distribution along E_k is p E_k H = p[i_k] dH[k, ].
@@ -317,7 +323,7 @@ markovSensitivity <- function(object, statistic = "steadyStates", horizon = NULL
         matrix(as.vector(dpAll %*% h) -
                  p[i] * (logA[cbind(i, j)] - logA[cbind(i, r)]) / log(2), nrow = 1L)
     } else if (statistic == "kemenyConstant") {
-      value <- sum(diag(H)) - 1
+      value <- excess / q
       derivative <- function(E) sum(diag(H %*% E %*% H))
       # trace(H E_k H) = (H H)[j, i] - (H H)[r, i]
       jacobian <- function() {

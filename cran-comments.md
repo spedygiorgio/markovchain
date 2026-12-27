@@ -1,7 +1,6 @@
 ## Submission
 
-DRAFT for the next release (planned as 1.3.0; `DESCRIPTION` still says 1.2.3
-and is to be bumped when the release is prepared).
+DRAFT for the release of 1.3.0.
 
 This is an update of markovchain 1.2.3 (published on 2026-11-29), whose CRAN
 checks are all OK, including the noLD issue fixed in that version. This update
@@ -14,6 +13,11 @@ was in large part contributed by Mauricio Ricardo Delgado Quintero (added as
   birth-death processes with closed-form steady states, chains built from
   events (`ctmcFromEvents()`, `dtmcFromEvents()`), uniformization in
   `probabilityatT()`, `is.CTMCergodic()`;
+* maximum likelihood estimation from panel data (`ctmcFitPanel()`), with
+  standard errors and intervals for functions of the fit
+  (`ctmcPanelProperties()`), and `ctmc` methods for functions that only existed
+  for discrete time chains (classes, hitting probabilities, first passage and
+  recurrence times, Kemeny's constant, spectral gap);
 * phase-type distributions (`phaseType()`, `fitPhaseType()`), quasi-stationary
   distributions, delta method and bootstrap standard errors and confidence
   intervals for properties of estimated chains, sensitivity and elasticity of
@@ -32,9 +36,12 @@ Bug fixes: `steadyStates()` on a `ctmc` returns a real matrix (it returned a
 complex one with zero imaginary parts); `is.CTMCirreducible()` works for
 generators given by columns; the default estimate of `freq2Generator()`
 (`method = "QO"`) no longer sets the smallest off-diagonal rate of each row to
-zero, a bug of 'ctmcd' 1.4.4, so its results can differ from earlier versions.
+zero, a bug of 'ctmcd' 1.4.4, so its results can differ from earlier versions;
+`impreciseProbabilityatT(useRCpp = FALSE)` no longer ignores its argument `i`.
 
-No existing exported function signature or default has changed. The changes
+No exported function has been removed and no existing argument or default has
+changed; `bootstrapProperties()`, `ctmcFit()` and `probabilityatT()` have new
+arguments at the end. The changes
 are listed in NEWS.md.
 
 ## Test environments

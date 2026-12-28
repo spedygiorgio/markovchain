@@ -149,19 +149,37 @@ test_that("times do not depend on the time unit", {
       expect_equal(a$jacobian * unit * k, b$jacobian, tolerance = 1e-10)
     }
   }
-  # generators whose rows do not sum to zero are rejected, whatever the time unit
+  # generators whose rows do not sum to zero are still rejected
   bad <- Q
   bad[1, 1] <- -6.001
   expect_error(new("ctmc", generator = bad, states = nm), "Row sums")
   expect_error(new("ctmc", generator = bad * 1e9, states = nm), "Row sums")
-  bad[1, 1] <- -7
-  expect_error(new("ctmc", generator = bad * 1e-7, states = nm), "Row sums")
-  expect_error(new("ctmc", generator = t(bad) * 1e-7, states = nm, byrow = FALSE), "Col sums")
   # and an exit rate that is only rounding noise still means an absorbing state
   noisy <- Q
   noisy["d", ] <- c(0, 1e-17, 0, -1e-17)
   expect_equal(unname(generatorToTransitionMatrix(noisy)["d", ]), c(0, 0, 0, 1))
   expect_equal(unname(generatorToTransitionMatrix(0 * Q)), diag(4))
+})
+
+test_that("a generator with small rounded rates is accepted with a warning", {
+  s <- c("a", "b", "c", "d")
+  # rates of 1 / 6000 as printed with six decimals: every row sums to 1e-06
+  Q <- matrix(0.000167, 4, 4, dimnames = list(s, s))
+  diag(Q) <- -0.0005
+  expect_warning(ch <- new("ctmc", states = s, generator = Q), "rows of the generator sum to zero only up to 1e-06")
+  expect_identical(ch@generator, Q)
+  expect_warning(new("ctmc", states = s, generator = t(Q), byrow = FALSE), "columns of the generator")
+  # the remedy given by the warning
+  diag(Q) <- 0
+  diag(Q) <- -rowSums(Q)
+  expect_silent(ch <- new("ctmc", states = s, generator = Q))
+  expect_equal(as.numeric(steadyStates(ch)), rep(0.25, 4))
+  # rows that do not sum to zero at all: accepted before, now with the warning
+  expect_warning(new("ctmc", states = s, generator = Q * 1e-4 + diag(1e-8, 4) * -1), "0.1%")
+  # above 5e-6 it is an error, as always; ordinary rounded rates give no warning
+  expect_error(new("ctmc", states = s, generator = Q - diag(1e-5, 4)), "Row sums")
+  expect_silent(new("ctmc", states = s[1:3], generator =
+    matrix(c(-1, 0.333333, 0.666666, 0.5, -0.5, 0, 0, 1, -1), 3, byrow = TRUE)))
 })
 
 test_that("random generators with large or small rates are valid", {
@@ -178,4 +196,10 @@ test_that("random generators with large or small rates are valid", {
       expect_equal(as.numeric(m %*% pi), rep(kemenyConstant(ch), n), tolerance = 1e-9)
     }
   }
+})
+
+test_that("the sensitivities of a chain with a single state are defined", {
+  one <- new("ctmc", states = "a", generator = matrix(0, 1, 1, dimnames = list("a", "a")))
+  expect_equal(markovSensitivity(one, "steadyStates")$value, c(a = 1))
+  expect_equal(dim(markovSensitivity(one, "steadyStates")$jacobian), c(1L, 0L))
 })

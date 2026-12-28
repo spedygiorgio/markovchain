@@ -106,14 +106,19 @@ ctmcPanelProperties <- function(fit, statistics = "meanAbsorptionTime",
   if (any(!is.finite(estimate))) stop("non-finite statistic at the estimate.")
   widths <- evaluated$widths
   labels <- evaluated$labels
-  closed <- .closedByEstimate(chain, fit$allowed)
+  closed <- fit$closed
   if (length(closed)) {
     jump <- .jumpsAtZero(chain, fit$allowed, closed, estimate, statistics, widths)
     if (any(jump)) {
-      warning("every rate of leaving ", paste(closed, collapse = ", "), " was estimated at zero, so ",
-              "the state is absorbing in the estimate, although the model lets the chain leave it. ",
-              "It counts as one more absorbing state in: ", paste(labels[jump], collapse = ", "),
-              ". A time to absorption is then the time to it or to the other absorbing states.")
+      exact <- all(diag(chain@generator)[match(closed, chain@states)] == 0)
+      warning("every rate of leaving ", paste(closed, collapse = ", "), " was estimated at zero",
+              if (exact) ", so the state is absorbing in the estimate" else
+                " up to the tolerance of the algorithm",
+              ", although the model lets the chain leave it. ",
+              if (exact) "It counts as one more absorbing state in: " else
+                "The value left is arbitrary, and so are: ",
+              paste(labels[jump], collapse = ", "),
+              if (exact) ". A time to absorption is then the time to it or to the other absorbing states." else ".")
     }
   }
   res <- if (method == "delta") {
@@ -127,23 +132,19 @@ ctmcPanelProperties <- function(fit, statistics = "meanAbsorptionTime",
             class = "ctmcPanelProperties")
 }
 
-# States that the model lets the chain leave but whose rates were all estimated at
-# exactly zero: the estimate makes them absorbing.
-.closedByEstimate <- function(chain, allowed) {
-  Q <- if (chain@byrow) chain@generator else t(chain@generator)
-  diag(Q) <- 0
-  chain@states[rowSums(allowed) > 0 & rowSums(Q) == 0]
-}
-
-# Do the statistics jump at such an estimate? They are computed again with very
-# small rates of leaving the closed states, which leave the likelihood as it is.
+# Do the statistics jump at an estimate that leaves the states `closed` without exits
+# (see .closedByEstimate())? They are computed again with other very small rates of
+# leaving them, which leave the likelihood as it is: 1e-10 times the largest rate
+# instead of zero, or a hundredth of the small rates where the algorithm stopped.
 # A time to absorption then goes from an ordinary value to a huge one; a transition
 # probability hardly moves.
 .jumpsAtZero <- function(chain, allowed, closed, value, statistics, widths) {
   Q <- if (chain@byrow) chain@generator else t(chain@generator)
   small <- 1e-10 * max(abs(diag(Q)))
   if (small == 0) return(rep(FALSE, length(value)))
-  for (i in match(closed, chain@states)) Q[i, allowed[i, ]] <- small
+  for (i in match(closed, chain@states)) {
+    Q[i, allowed[i, ]] <- if (Q[i, i] == 0) small else Q[i, allowed[i, ]] / 100
+  }
   diag(Q) <- 0
   diag(Q) <- -rowSums(Q)
   near <- .evaluateStatistics(new("ctmc", states = chain@states, byrow = TRUE, generator = Q,
@@ -248,7 +249,7 @@ ctmcPanelProperties <- function(fit, statistics = "meanAbsorptionTime",
     if (is.null(f)) return(c(rep(NA_real_, length(estimate)), NA_real_, 0))
     value <- .evaluateStatistics(f$estimate, statistics, widths)
     # a state left without exits makes some statistics mean something else
-    closed <- .closedByEstimate(f$estimate, f$allowed)
+    closed <- f$closed
     if (length(closed)) {
       value[.jumpsAtZero(f$estimate, f$allowed, closed, value, statistics, widths)] <- NA_real_
     }
@@ -272,7 +273,10 @@ ctmcPanelProperties <- function(fit, statistics = "meanAbsorptionTime",
   # a refit that stopped early is not an estimate: it does not enter the results
   reps[notConverged, ] <- NA_real_
   omitted <- colSums(!is.finite(reps))
-  if (any(nrow(reps) - omitted < 2)) {
+  # A statistic lost in the refits that leave a state without exits has no interval,
+  # but the others can still have theirs.
+  few <- nrow(reps) - omitted < 2
+  if (any(few) && (closed == 0 || nrow(reps) - unconverged < 2)) {
     stop("fewer than two bootstrap replicates are usable: ", unconverged,
          " of ", nrow(reps), " refits did not converge.")
   }
@@ -288,6 +292,8 @@ ctmcPanelProperties <- function(fit, statistics = "meanAbsorptionTime",
     stats::quantile(ok(reps[, j]), c(alpha, 1 - alpha), names = FALSE, type = 7)
   }, numeric(2)))
   dimnames(ci) <- list(labels, sprintf("%g%%", 100 * c(alpha, 1 - alpha)))
+  se[few] <- NA_real_
+  ci[few, ] <- NA_real_
   list(se = stats::setNames(se, labels), ci = ci, replicates = reps, failures = failures,
        unconverged = unconverged, closed = closed)
 }

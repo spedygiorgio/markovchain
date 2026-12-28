@@ -154,7 +154,7 @@ test_that("a state left without exits by the estimate is not taken as one more d
   chain <- new("ctmc", states = st, byrow = TRUE,
                generator = matrix(c(-1, 1, 0, 0, 0, 0, 0, 0, 0), 3, byrow = TRUE,
                                   dimnames = list(st, st)))
-  expect_identical(.closedByEstimate(chain, allowed), "ill")
+  expect_identical(.closedByEstimate(chain@generator, allowed, c(5, 5, 5)), "ill")
   value <- vapply(statistics, function(f) f(chain), 0)
   expect_equal(value[["life"]], 1)            # the time to ill or dead
   expect_identical(unname(.jumpsAtZero(chain, allowed, "ill", value, statistics, c(life = 1L, p1 = 1L))),
@@ -176,6 +176,43 @@ test_that("a state left without exits by the estimate is not taken as one more d
   expect_equal(absorptionProbabilities(noDeath$estimate)["well", "dead"], 0)
   warned <- capture_warnings(p <- ctmcPanelProperties(noDeath))
   expect_match(warned, "one more absorbing state", all = FALSE)
+})
+
+test_that("a state whose exit rate stops just above zero counts as left without exits", {
+  st <- c("a", "b", "c", "d")
+  allowed <- matrix(FALSE, 4, 4, dimnames = list(st, st))
+  allowed[cbind(c(1, 1, 2, 2, 3), c(2, 4, 1, 3, 2))] <- TRUE
+  # nobody is seen leaving c, but an exit and a return between two visits are possible,
+  # so the EM algorithm only gets close to zero
+  seen <- c("aabaab", "abbccc", "aaad", "abaabb", "bbcccc", "aabad", "abbbcc", "baaaab",
+            "aabbab", "abad", "bbabcc", "aaabba", "abccccc", "babaad", "aabbbc")
+  d <- data.frame(subject = rep(seq_along(seen), nchar(seen)), time = sequence(nchar(seen)),
+                  state = unlist(strsplit(seen, "")))
+  expect_warning(fit <- ctmcFitPanel(d, states = st, allowed = allowed),
+                 "leaving c was estimated at zero up to the tolerance")
+  expect_identical(fit$closed, "c")
+  exit <- -diag(fit$estimate@generator)[["c"]]
+  expect_gt(exit, 0)
+  statistics <- list(life = function(x) meanAbsorptionTime(x)[["a"]],
+                     p1 = function(x) probabilityatT(x, 1)["a", "a"])
+  warned <- capture_warnings(b <- ctmcPanelProperties(fit, statistics, method = "bootstrap",
+                                                      data = d, nboot = 30, seed = 1))
+  expect_match(warned, "The value left is arbitrary, and so are: life", all = FALSE)
+  expect_match(warned, "in [0-9]+ of 30 refits", all = FALSE)
+  expect_gt(b$closed, 0)
+  # no interval made of arbitrary values, and the other statistic keeps its own
+  expect_true(all(is.na(b$ci["life", ])))
+  expect_true(is.na(b$se[["life"]]))
+  expect_true(b$ci["p1", 1] < b$estimate[["p1"]] && b$estimate[["p1"]] < b$ci["p1", 2])
+})
+
+test_that("a slow rate with observed exits is not taken as zero", {
+  Q <- matrix(c(-10, 10, 1e-5, -1e-5), 2, byrow = TRUE, dimnames = list(c("a", "b"), c("a", "b")))
+  allowed <- Q > 0
+  expect_identical(.closedByEstimate(Q, allowed, c(10, 1e5)), character(0))   # one exit
+  expect_identical(.closedByEstimate(Q, allowed, c(10, 10)), "b")             # no evidence of any
+  # hardly ever visited, but its rate is not small
+  expect_identical(.closedByEstimate(Q, allowed, c(1e-9, 1e5)), character(0))
 })
 
 test_that("the estimates and the intervals do not depend on the unit of time", {

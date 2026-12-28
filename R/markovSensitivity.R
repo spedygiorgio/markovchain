@@ -296,7 +296,8 @@ markovSensitivity <- function(object, statistic = "steadyStates", horizon = NULL
     # For a CTMC the generator is first divided by its largest exit rate q, so
     # that the result does not depend on the time unit: (L / q + 11'/n)^{-1} / q
     # has column means p / q and trace K + 1 / q, K being Kemeny's constant.
-    q <- if (ct) max(diag(L)) else 1
+    # (q = 1 if no state is ever left: a single state, or a singular system)
+    q <- if (ct && any(diag(L) > 0)) max(diag(L)) else 1
     H <- fundamental(L / q + 1 / n)
     p <- colMeans(H)
     excess <- sum(diag(H)) - 1

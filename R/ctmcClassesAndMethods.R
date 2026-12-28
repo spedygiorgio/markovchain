@@ -134,19 +134,27 @@ setValidity("ctmc",
               check<-NULL
               # performs a set of check whose results are saved in check
               if (!.isGenRcpp(object@generator)) check <- "Error! Not a generator matrix" 
-              # The sums must be zero up to 5e-6. The limit follows the rates when these are
-              # very small (0.1% of the largest one, so that 5e-6 is not larger than the rates
-              # themselves) or very large (the rounding error of the sum).
-              limit <- min(5e-6, 1e-3 * max(abs(object@generator)))
-              isZero <- function(sums, sizes) abs(sums) <= pmax(limit, 1e-12 * sizes)
-              if (object@byrow) {
-                if(!all(isZero(rowSums(object@generator), rowSums(abs(object@generator))))) check <- "Error! Row sums not equal to zero"
-              } else {
-                if(!all(isZero(colSums(object@generator), colSums(abs(object@generator))))) check <- "Error! Col sums not equal to zero"
-              } 
+              # The sums must be zero up to 5e-6, or up to the rounding error of the sum when
+              # the rates are very large.
+              sumsOf <- if (object@byrow) rowSums else colSums
+              sums <- abs(sumsOf(object@generator))
+              if (!all(sums <= pmax(5e-6, 1e-12 * sumsOf(abs(object@generator))))) {
+                check <- if (object@byrow) "Error! Row sums not equal to zero" else "Error! Col sums not equal to zero"
+              }
               if (nrow(object@generator)!=ncol(object@generator)) check <- "Error! Not squared matrix" #check if squalre matrix
               if (!setequal(colnames(object@generator),object@states)) check <- "Error! Colnames <> states" #checks if 
               if (!setequal(rownames(object@generator),object@states)) check <- "Error! Rownames <> states"
+              # When the rates are small, 5e-6 can be a large part of them. Such a generator is
+              # accepted (it can come from a table with few decimals), with a warning.
+              if (is.null(check)) {
+                largest <- max(abs(object@generator))
+                if (largest < 5e-3 && any(sums > 1e-3 * largest)) {
+                  warning("the ", if (object@byrow) "rows" else "columns", " of the generator sum to zero ",
+                          "only up to ", signif(max(sums), 2), ", more than 0.1% of its largest rate (",
+                          signif(largest, 2), "). If the rates were rounded, set the diagonal to minus ",
+                          "the sum of the other rates.", call. = FALSE)
+                }
+              }
               if ( is.null(check) ) return(TRUE) else return(check)
             }
 )

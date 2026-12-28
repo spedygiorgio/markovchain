@@ -62,9 +62,10 @@ NumericMatrix probabilityatTRCpp(NumericMatrix y) {
 // small Euler steps  g <- g + delta * lower(Q g), where `lower` takes, for each state, the least favourable
 // of the two ends of the rate interval.
 // [[Rcpp::export(.impreciseProbabilityatTRCpp)]]
-NumericVector impreciseProbabilityatTRCpp(S4 C, int i,int t, int s, double error) {
+NumericVector impreciseProbabilityatTRCpp(S4 C, int i, double t, double s, double error) {
   if (!std::isfinite(error) || error <= 0.0)
     stop("error must be finite and positive");
+  if (!std::isfinite(t) || !std::isfinite(s)) stop("t and s must be finite");
   if (s <= t) stop("s must be greater than t");
   CharacterVector states = C.slot("states");
   int noOfstates = states.size();
@@ -115,7 +116,7 @@ NumericVector impreciseProbabilityatTRCpp(S4 C, int i,int t, int s, double error
   // Number of steps n needed for the requested precision; checked before converting to int.
   // Calculate the number of iterations in floating point, validate it before
   // conversion to int, and guarantee at least one iteration.
-  const double horizon = static_cast<double>(s - t);
+  const double horizon = s - t;
   const double candidate = std::max(
     horizon * QNorm,
     horizon * horizon * QNorm * QNorm / (2.0 * error));

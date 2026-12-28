@@ -31,6 +31,13 @@ NULL
 #'   every transient state can reach an absorbing state; otherwise
 #'   \eqn{Q_T} is singular and an error is given.
 #'
+#'   Every state with exit rate 0 counts as absorbing. In a generator
+#'   estimated from data this can include a state that the model lets the
+#'   chain leave, if all its rates were estimated at zero. The time to
+#'   absorption is then finite although the time to a given state, such as
+#'   death, is infinite with positive probability; `absorptionProbabilities()`
+#'   shows it, and [ctmcFitPanel()] and [ctmcPanelProperties()] warn.
+#'
 #' @return `meanAbsorptionTime()` and `expectedAbsorptionReward()`: a vector
 #'   named by the transient states. `absorptionProbabilities()`: a matrix
 #'   with one row per transient state and one column per absorbing state.

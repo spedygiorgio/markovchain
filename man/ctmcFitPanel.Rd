@@ -82,6 +82,11 @@ and when \code{se = FALSE});}
 \item{\code{vcov}}{the covariance matrix of the free rates (named
 \code{"from->to"}), or \code{NULL} when \code{se = FALSE};}
 \item{\code{allowed}}{the logical matrix of the transitions whose rates were estimated;}
+\item{\code{closed}}{the states that \code{allowed} lets the chain leave but whose
+rates were all estimated at zero, up to the tolerance of the
+algorithm (a character vector, usually empty): the expected number of
+exits is below 0.001 and the exit rate below \code{1e-4} times the
+largest one;}
 \item{\code{deathExact}}{the states whose entry times were treated as
 exact (a character vector, empty by default);}
 \item{\code{df}, \code{nobs}}{the number of free rates and of observed intervals;}

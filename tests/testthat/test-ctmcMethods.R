@@ -107,7 +107,99 @@ test_that("structure is that of the jump chain", {
   expect_equal(meanRecurrenceTime(ch), c(a = 1 / (2 / 3 * 1), b = 1 / (1 / 3 * 2), d = Inf))
   # times need irreducibility
   expect_error(meanFirstPassageTime(ch), "irreducible")
+  # nor a number for a destination that may never be reached
+  expect_error(meanFirstPassageTime(ch, destination = "d"), "irreducible")
   expect_error(kemenyConstant(ch), "irreducible")
   expect_error(spectralGap(ch), "irreducible")
   expect_error(meanFirstPassageTime(mm13(), "zz"), "do not match")
+})
+
+test_that("times do not depend on the time unit", {
+  nm <- letters[1:4]
+  Q <- matrix(c(-6,  3,   2,  1,
+                 1, -4,   0,  3,
+                 2,  2, -4.5, 0.5,
+                 0,  1,   1, -2), 4, byrow = TRUE, dimnames = list(nm, nm))
+  chain <- function(k, byrow = TRUE) {
+    G <- Q * k
+    diag(G) <- 0
+    diag(G) <- -rowSums(G)
+    new("ctmc", generator = if (byrow) G else t(G), states = nm, byrow = byrow)
+  }
+  ch <- chain(1)
+  lam <- eigen(Q, only.values = TRUE)$values
+  K <- sum(Re(-1 / lam[Mod(lam) > 1e-9]))
+  expect_equal(kemenyConstant(ch), K)
+  # K used to be computed as trace(H) - 1 with a trace of 1 + K: wrong by a
+  # factor of 70 for rates of order 1e9
+  for (k in 10^c(-13, -9, -4, 6, 9, 12)) {
+    for (byrow in c(TRUE, FALSE)) {
+      fast <- chain(k, byrow)
+      expect_true(is.irreducible(fast))
+      expect_equal(kemenyConstant(fast) * k, K, tolerance = 1e-10)
+      expect_equal(meanFirstPassageTime(fast) * k, meanFirstPassageTime(ch), tolerance = 1e-10)
+      expect_equal(meanRecurrenceTime(fast) * k, meanRecurrenceTime(ch), tolerance = 1e-10)
+      expect_equal(as.numeric(steadyStates(fast)), as.numeric(steadyStates(ch)), tolerance = 1e-10)
+    }
+    for (statistic in c("kemenyConstant", "meanFirstPassageTime", "steadyStates")) {
+      unit <- if (statistic == "steadyStates") 1 else k
+      a <- expect_no_warning(markovSensitivity(chain(k), statistic))
+      b <- markovSensitivity(ch, statistic)
+      expect_equal(a$value * unit, b$value, tolerance = 1e-10)
+      expect_equal(a$jacobian * unit * k, b$jacobian, tolerance = 1e-10)
+    }
+  }
+  # generators whose rows do not sum to zero are still rejected
+  bad <- Q
+  bad[1, 1] <- -6.001
+  expect_error(new("ctmc", generator = bad, states = nm), "Row sums")
+  expect_error(new("ctmc", generator = bad * 1e9, states = nm), "Row sums")
+  # and an exit rate that is only rounding noise still means an absorbing state
+  noisy <- Q
+  noisy["d", ] <- c(0, 1e-17, 0, -1e-17)
+  expect_equal(unname(generatorToTransitionMatrix(noisy)["d", ]), c(0, 0, 0, 1))
+  expect_equal(unname(generatorToTransitionMatrix(0 * Q)), diag(4))
+})
+
+test_that("a generator with small rounded rates is accepted with a warning", {
+  s <- c("a", "b", "c", "d")
+  # rates of 1 / 6000 as printed with six decimals: every row sums to 1e-06
+  Q <- matrix(0.000167, 4, 4, dimnames = list(s, s))
+  diag(Q) <- -0.0005
+  expect_warning(ch <- new("ctmc", states = s, generator = Q), "rows of the generator sum to zero only up to 1e-06")
+  expect_identical(ch@generator, Q)
+  expect_warning(new("ctmc", states = s, generator = t(Q), byrow = FALSE), "columns of the generator")
+  # the remedy given by the warning
+  diag(Q) <- 0
+  diag(Q) <- -rowSums(Q)
+  expect_silent(ch <- new("ctmc", states = s, generator = Q))
+  expect_equal(as.numeric(steadyStates(ch)), rep(0.25, 4))
+  # rows that do not sum to zero at all: accepted before, now with the warning
+  expect_warning(new("ctmc", states = s, generator = Q * 1e-4 + diag(1e-8, 4) * -1), "0.1%")
+  # above 5e-6 it is an error, as always; ordinary rounded rates give no warning
+  expect_error(new("ctmc", states = s, generator = Q - diag(1e-5, 4)), "Row sums")
+  expect_silent(new("ctmc", states = s[1:3], generator =
+    matrix(c(-1, 0.333333, 0.666666, 0.5, -0.5, 0, 0, 1, -1), 3, byrow = TRUE)))
+})
+
+test_that("random generators with large or small rates are valid", {
+  set.seed(11)
+  for (k in 10^c(-12, -7, 7, 11, 13)) {
+    for (r in 1:20) {
+      n <- sample(3:12, 1)
+      Q <- matrix(stats::rexp(n * n) * k, n, dimnames = list(1:n, 1:n))
+      diag(Q) <- 0
+      diag(Q) <- -rowSums(Q)    # sums to zero only up to rounding
+      ch <- new("ctmc", generator = Q, states = as.character(1:n))
+      pi <- as.numeric(steadyStates(ch))
+      m <- meanFirstPassageTime(ch)
+      expect_equal(as.numeric(m %*% pi), rep(kemenyConstant(ch), n), tolerance = 1e-9)
+    }
+  }
+})
+
+test_that("the sensitivities of a chain with a single state are defined", {
+  one <- new("ctmc", states = "a", generator = matrix(0, 1, 1, dimnames = list("a", "a")))
+  expect_equal(markovSensitivity(one, "steadyStates")$value, c(a = 1))
+  expect_equal(dim(markovSensitivity(one, "steadyStates")$jacobian), c(1L, 0L))
 })

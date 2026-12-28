@@ -162,6 +162,65 @@ test_that("impreciseProbabilityatT() with degenerate intervals is a column of ex
                tolerance = 1e-3)
 })
 
+test_that("impreciseProbabilityatT(): the R code agrees with the C++ code for every state", {
+  st <- c("a", "b", "c")
+  Q <- matrix(c(-1, 0.4, 0.6, 1, -2, 1, 0.5, 0.2, -0.7), 3, byrow = TRUE, dimnames = list(st, st))
+  ic <- new("ictmc", states = st, Q = Q, range = matrix(c(0.5, 0.8, 1, 1.5, 1.2, 2), 3))
+  # the R code used to return the probabilities of the last state whatever i
+  for (i in 1:3) {
+    expect_equal(impreciseProbabilityatT(ic, i, 0, 1, 1e-2, useRCpp = FALSE),
+                 impreciseProbabilityatT(ic, i, 0, 1, 1e-2), tolerance = 1e-6)
+  }
+})
+
+test_that("impreciseProbabilityatT() accepts times that are not whole numbers", {
+  st <- c("n", "y")
+  Q <- matrix(c(-1, 1, 2, -2), 2, byrow = TRUE, dimnames = list(st, st))
+  exact <- new("ictmc", states = st, Q = Q, range = matrix(1, 2, 2))
+  # degenerate intervals: a column of exp((s - t) Q)
+  expect_equal(impreciseProbabilityatT(exact, 2, 0.2, 0.95, 1e-4),
+               unname(expm::expm(0.75 * Q)[, 2]), tolerance = 1e-3)
+  ic <- new("ictmc", states = st, Q = Q, range = matrix(c(0.5, 0.8, 1.2, 2), 2))
+  for (i in 1:2) {
+    expect_equal(impreciseProbabilityatT(ic, i, 0.25, 1.5, 1e-3),
+                 impreciseProbabilityatT(ic, i, 0.25, 1.5, 1e-3, useRCpp = FALSE),
+                 tolerance = 1e-6)
+  }
+  # only the length of the interval matters
+  expect_equal(impreciseProbabilityatT(ic, 1, 0.5, 1.5), impreciseProbabilityatT(ic, 1, 0, 1))
+})
+
+test_that("probabilityatT() accepts the initial state by name", {
+  s <- c("a", "b", "c")
+  Q <- matrix(c(-3, 1, 2, 2, -2.5, 0.5, 1, 1, -2), 3, byrow = TRUE, dimnames = list(s, s))
+  for (byrow in c(TRUE, FALSE)) {
+    ch <- new("ctmc", states = s, byrow = byrow, generator = if (byrow) Q else t(Q))
+    for (method in c("expm", "uniformization")) {
+      for (k in 1:3) {
+        expect_identical(probabilityatT(ch, 0.7, s[k], method = method),
+                         probabilityatT(ch, 0.7, k, method = method))
+      }
+    }
+    expect_identical(probabilityatT(ch, 0.7, "b", useRCpp = FALSE),
+                     probabilityatT(ch, 0.7, 2, useRCpp = FALSE))
+  }
+  # a name is a name, also when the states are numbers
+  ch <- new("ctmc", states = c("3", "1", "2"), generator = unname(Q))
+  expect_identical(probabilityatT(ch, 0.7, "3"), probabilityatT(ch, 0.7, 1))
+  expect_error(probabilityatT(ch, 1, "z"), "not correct")
+  expect_error(probabilityatT(ch, 1, c("1", "2")), "not correct")
+  expect_error(probabilityatT(ch, 1, 4), "not correct")
+})
+
+test_that("rctmc() gives an empty data frame when there is no jump before T", {
+  s <- c("a", "b")
+  absorbed <- new("ctmc", states = s, generator =
+                    matrix(c(-1, 1, 0, 0), 2, byrow = TRUE, dimnames = list(s, s)))
+  empty <- rctmc(Inf, absorbed, initDist = c(0, 1), T = 1, include.T0 = FALSE, out.type = "df")
+  expect_identical(dim(empty), c(0L, 2L))
+  expect_named(empty, c("states", "time"))
+})
+
 test_that("plot() works for a ctmc stored by columns", {
   s <- c("a", "b")
   g <- matrix(c(-3, 3, 1, -1), 2, byrow = TRUE, dimnames = list(s, s))

@@ -60,6 +60,11 @@
 #'     \item{`vcov`}{the covariance matrix of the free rates (named
 #'       `"from->to"`), or `NULL` when `se = FALSE`;}
 #'     \item{`allowed`}{the logical matrix of the transitions whose rates were estimated;}
+#'     \item{`closed`}{the states that `allowed` lets the chain leave but whose
+#'       rates were all estimated at zero, up to the tolerance of the
+#'       algorithm (a character vector, usually empty): the expected number of
+#'       exits is below 0.001 and the exit rate below `1e-4` times the
+#'       largest one;}
 #'     \item{`deathExact`}{the states whose entry times were treated as
 #'       exact (a character vector, empty by default);}
 #'     \item{`df`, `nobs`}{the number of free rates and of observed intervals;}
@@ -299,6 +304,22 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
   }
   if (!converged) warning("the EM algorithm did not converge in ", maxIter, " iterations.")
   dimnames(Q) <- list(states, states)
+  # a state left without exits is absorbing in the estimate, which changes the
+  # meaning of a time to absorption
+  closed <- .closedByEstimate(Q, allowed, as.numeric(e$times))
+  stuck <- closed[diag(Q)[closed] == 0]
+  almost <- setdiff(closed, stuck)
+  if (length(almost)) {
+    warning("every rate of leaving ", paste(almost, collapse = ", "), " was estimated at zero up to ",
+            "the tolerance of the algorithm, although the model lets the chain leave it. The value ",
+            "left is arbitrary, and so is meanAbsorptionTime() of the estimate if it depends on it.")
+  }
+  if (length(stuck)) {
+    warning("every rate of leaving ", paste(stuck, collapse = ", "), " was estimated at zero, so ",
+            "it is absorbing in the estimate, although the model lets the chain leave it. ",
+            "meanAbsorptionTime() of the estimate gives the time to any absorbing state, this one ",
+            "included: the time to the others can be infinite.")
+  }
 
   # Step 6: standard errors from the Hessian of the log likelihood in the
   # logarithms of the free rates, then the delta method for the rates.
@@ -347,12 +368,24 @@ ctmcFitPanel <- function(data, subject = "subject", time = "time", state = "stat
 
   chain <- new("ctmc", generator = Q, states = states, byrow = TRUE, name = name)
   structure(list(estimate = chain, logLik = logLik, iterations = iter, converged = converged,
-                 se = seMatrix, vcov = V, allowed = allowed, deathExact = deathExact,
+                 se = seMatrix, vcov = V, allowed = allowed, closed = closed, deathExact = deathExact,
                  df = length(free), nobs = length(len),
                  intervals = list(lengths = lengths, counts = counts, exact = exact),
                  args = list(subject = subject, time = time, state = state,
                              maxIter = maxIter, tol = tol)),
             class = "ctmcPanelFit")
+}
+
+# States that the model lets the chain leave but whose rates were all estimated at
+# zero. `Q` is the estimate by rows and `times` the expected time spent in each
+# state. The EM algorithm rarely reaches zero: it stops at some small rate that
+# depends on its tolerance. An observed exit makes the expected number of exits,
+# rate * time, of order 1, however slow the rate is, so a state is closed when
+# that number is negligible. The rate must be small too: a state that the chain
+# hardly visits has few exits with any rate.
+.closedByEstimate <- function(Q, allowed, times) {
+  rate <- pmax(-diag(Q), 0)
+  rownames(Q)[rowSums(allowed) > 0 & (rate == 0 | (rate * times < 1e-3 & rate < 1e-4 * max(rate)))]
 }
 
 # Inverse of an observed information matrix, or the reason why it has no valid

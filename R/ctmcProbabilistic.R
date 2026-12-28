@@ -446,7 +446,8 @@ ExpectedTime <- function(C, i, j, useRCpp = TRUE) {
 #'
 #' @param C A [`ctmc`][ctmc-class] object.
 #' @param t Time, a non-negative number.
-#' @param x0 Optional index (position in `states(C)`) of the initial state.
+#' @param x0 Optional initial state, given by its index (position in
+#'   `states(C)`) or its name.
 #' @param useRCpp Logical: compute the matrix exponential in C++ (default) or
 #'   with [expm::expm()]? Only used with `method = "expm"`.
 #' @param method `"expm"` (default) for the matrix exponential, or
@@ -532,7 +533,11 @@ probabilityatT <- function(C, t, x0, useRCpp = TRUE,
     P <- matrix(P, nrow = NoofStates, dimnames = list(C@states,C@states))
     return(P)
   } else {
-    if(x0 > NoofStates || x0 < 1){
+    # a state given by name
+    if (is.character(x0)) {
+      x0 <- if (length(x0) == 1L) match(x0, C@states) else NA
+    }
+    if(anyNA(x0) || x0 > NoofStates || x0 < 1){
       stop("Initial state provided is not correct")
     }
     return(P[x0,])
@@ -808,8 +813,8 @@ ctmcFromEvents <- function(space, events, outside = c("error", "drop"), sep = ",
 #' @param t Initial time (default 0).
 #' @param s Final time, larger than `t`.
 #' @param error Maximum approximation error (default 0.001).
-#' @param useRCpp Logical: use the C++ implementation (default)? It requires
-#'   `t` and `s` to be integer-valued.
+#' @param useRCpp Logical: use the C++ implementation (default) or the
+#'   equivalent R code?
 #'
 #' @details The lower transition operator is approximated by
 #'   \eqn{n} steps \eqn{g \leftarrow g + \delta \underline{Q} g}, with
@@ -862,9 +867,6 @@ impreciseProbabilityatT <- function(C, i, t=0, s, error = 10^-3, useRCpp = TRUE)
   if (length(i) != 1L || is.na(i) || !is.finite(i) || i != floor(i)) {
     stop("Please provide a valid initial state")
   }
-  if (useRCpp && (t != floor(t) || s != floor(s))) {
-    stop("t and s must be integer-valued when useRCpp is TRUE")
-  }
   
   if(i <= 0 || i > noOfstates){
     stop("Please provide a valid initial state")
@@ -874,7 +876,7 @@ impreciseProbabilityatT <- function(C, i, t=0, s, error = 10^-3, useRCpp = TRUE)
     Qgx <- .impreciseProbabilityatTRCpp(C,i,t,s,error)
   } else {
   ## extract values from ictmc object 
-  Q <- C@Q
+  Q <- unname(C@Q)
   range <- C@range
   
   # Norm of the operator Q: the largest row sum of |Q| times the upper range.
@@ -883,18 +885,15 @@ impreciseProbabilityatT <- function(C, i, t=0, s, error = 10^-3, useRCpp = TRUE)
   #initialise Q norm value
   QNorm <- -1
   
-  for(i in 1:noOfstates){
-    sum <- 0
-    for(j in 1:noOfstates){
-      sum <- sum + abs(Q[i,j])
-    }
-    QNorm <- max(sum*range[i,2],QNorm)
+  # (the loops use k, not i: i is the state whose probability is computed)
+  for(k in 1:noOfstates){
+    QNorm <- max(sum(abs(Q[k,]))*range[k,2],QNorm)
   }
   
   # n = number of Euler steps needed to reach the required precision.
   ### calculate no of iterations
   # The 1 is for norm of I_s i.e. ||I_s|| which equals 1
-  n <- max((s-t)*QNorm, (s-t)*(s-t)*QNorm*QNorm*1/(2*error))
+  n <- max(1, ceiling(max((s-t)*QNorm, (s-t)*(s-t)*QNorm*QNorm*1/(2*error))))
   
   ### calculate delta
   delta <- (s-t)/n
@@ -907,18 +906,14 @@ impreciseProbabilityatT <- function(C, i, t=0, s, error = 10^-3, useRCpp = TRUE)
   # Lower operator: for each state take the minimum of the two extremes of the interval.
   ### calculate value of lower operator _QI_i(x) for all x belongs to no ofStates
   values <- Q%*%Ii
-  Qgx <- rep(0, noOfstates)
-  for(i in 1:noOfstates){
-    Qgx[i] <- min(values[i]*range[i,1], values[i]*range[i,2])
-  }
+  Qgx <- pmin(values[,1]*range[,1], values[,1]*range[,2])
   Qgx <- delta*Qgx
   Qgx <- Ii + Qgx
-  for(iter in 1:n-1){
+  # the remaining n - 1 steps
+  for(iter in seq_len(n-1)){
     temp <- Qgx
     values <- Q%*%Qgx
-    for(i in 1:noOfstates){
-      Qgx[i] <- min(values[i]*range[i,1], values[i]*range[i,2])
-    }
+    Qgx <- pmin(values[,1]*range[,1], values[,1]*range[,2])
     Qgx <- delta*Qgx
     Qgx <- temp + Qgx
   }

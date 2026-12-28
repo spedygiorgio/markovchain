@@ -58,7 +58,17 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="markovchain">markovchain<a class="anchor" aria-label="anchor" href="#markovchain"></a>
 </h1></div>
-<p>R package providing classes, methods and function for easily handling Discrete Time Markov Chains (DTMC), performing probabilistic analysis and fitting.</p>
+<p>R package providing S4 classes, methods and functions to create, analyse, fit and simulate Markov chains:</p>
+<ul>
+<li>
+<strong>Discrete time chains (DTMC)</strong>: classification of states, stationary distributions, hitting and absorption, mixing diagnostics, maximum likelihood and Bayesian estimation, tests of the Markov property, homogeneity and order, bootstrap and delta method intervals, and state aggregation.</li>
+<li>
+<strong>Continuous time chains (CTMC)</strong>: simulation, transition probabilities, occupation times, absorption and rewards, phase-type distributions, sensitivity analysis, and maximum likelihood estimation from exact, censored or panel observations.</li>
+<li>
+<strong>Higher-order and multivariate chains</strong>, including mixture transition distribution (MTD) models.</li>
+<li>
+<strong>Models</strong>: queues, birth-death processes, random walks, chains built from a list of events, and (experimental) Markov decision processes.</li>
+</ul>
 <div class="section level2">
 <h2 id="install-the-current-release-from-cran">Install the current release from CRAN:<a class="anchor" aria-label="anchor" href="#install-the-current-release-from-cran"></a>
 </h2>
@@ -70,7 +80,26 @@
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">'spedygiorgio/markovchain'</span><span class="op">)</span></span></code></pre></div>
-<p><img src="https://travis-ci.org/spedygiorgio/markovchain.svg?branch=master" alt="alt tag"><a href="https://cran.r-project.org/package=markovchain" class="external-link"><img src="http://cranlogs.r-pkg.org/badges/markovchain" alt="Downloads"></a> <a href="https://CRAN.R-project.org/package=markovchain" class="external-link"><img src="https://img.shields.io/cran/v/markovchain?label=CRAN" alt="CRAN_Status_Badge"></a> <a href="http://depsy.org/package/r/markovchain" class="external-link"><img src="http://depsy.org/api/package/cran/markovchain/badge.svg" alt="Research software impact"></a></p>
+</div>
+<div class="section level2">
+<h2 id="a-quick-example">A quick example<a class="anchor" aria-label="anchor" href="#a-quick-example"></a>
+</h2>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/spedygiorgio/markovchain/" class="external-link">markovchain</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># discrete time: tomorrow's weather given today's</span></span>
+<span><span class="va">weather</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/methods/new.html" class="external-link">new</a></span><span class="op">(</span><span class="st">"markovchain"</span>, states <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sunny"</span>, <span class="st">"rain"</span><span class="op">)</span>,</span>
+<span>               transitionMatrix <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">0.2</span>,</span>
+<span>                                           <span class="fl">0.5</span>, <span class="fl">0.5</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">2</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/steadyStates.html">steadyStates</a></span><span class="op">(</span><span class="va">weather</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># continuous time: a machine that fails at rate 0.1 and is repaired at rate 2</span></span>
+<span><span class="va">machine</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/methods/new.html" class="external-link">new</a></span><span class="op">(</span><span class="st">"ctmc"</span>, states <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"up"</span>, <span class="st">"down"</span><span class="op">)</span>,</span>
+<span>               generator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.1</span>, <span class="fl">0.1</span>,</span>
+<span>                                     <span class="fl">2.0</span>, <span class="op">-</span><span class="fl">2.0</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">2</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/steadyStates.html">steadyStates</a></span><span class="op">(</span><span class="va">machine</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/probabilityatT.html">probabilityatT</a></span><span class="op">(</span><span class="va">machine</span>, t <span class="op">=</span> <span class="fl">1</span>, x0 <span class="op">=</span> <span class="st">"up"</span><span class="op">)</span></span></code></pre></div>
+<p>The vignettes, listed by <code>browseVignettes("markovchain")</code>, cover discrete time chains, continuous time chains, higher-order chains and worked examples checked against the literature.</p>
 <!-- badges: start -->
 
 </div>
@@ -79,7 +108,7 @@
 </h2>
 <p>The package is distributed under the <a href="LICENSE">MIT License</a>, which permits commercial and non-commercial use, modification, distribution, and private use, provided the copyright notice and permission notice are retained in copies or substantial portions of the software.</p>
 <p>If you use <code>markovchain</code> in published work, please cite the package as follows:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/citation.html" class="external-link">citation</a></span><span class="op">(</span><span class="st">"markovchain"</span><span class="op">)</span></span></code></pre></div>
 <p>or in bibliography form:</p>
 <pre class="text"><code>Spedicato, G. A. (2017). Discrete Time Markov Chains with R. The R Journal, 9(2), 84-104.</code></pre>
@@ -126,6 +155,8 @@
 <div class="dev-status">
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
+<li><a href="https://CRAN.R-project.org/package=markovchain" class="external-link"><img src="https://img.shields.io/cran/v/markovchain?label=CRAN" alt="CRAN status"></a></li>
+<li><a href="https://CRAN.R-project.org/package=markovchain" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/markovchain" alt="Downloads"></a></li>
 <li><a href="https://github.com/spedygiorgio/markovchain/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/spedygiorgio/markovchain/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
 <li><a href="https://app.codecov.io/gh/spedygiorgio/markovchain" class="external-link"><img src="https://codecov.io/gh/spedygiorgio/markovchain/graph/badge.svg" alt="Codecov test coverage"></a></li>
 </ul>

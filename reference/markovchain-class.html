@@ -227,7 +227,7 @@ also returned, invisibly, in the <code>details</code> element of the result.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co">#show markovchain definition</span></span></span>
-<span class="r-in"><span><span class="fu">showClass</span><span class="op">(</span><span class="st">"markovchain"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/methods/RClassUtils.html" class="external-link">showClass</a></span><span class="op">(</span><span class="st">"markovchain"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class "markovchain" [package "markovchain"]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Slots:</span>
@@ -236,7 +236,7 @@ also returned, invisibly, in the <code>details</code> element of the result.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class:        character          logical           matrix        character</span>
 <span class="r-in"><span><span class="co">#create a simple Markov chain</span></span></span>
 <span class="r-in"><span><span class="va">transMatr</span><span class="op">&lt;-</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.4</span>,<span class="fl">0.6</span>,<span class="fl">.3</span>,<span class="fl">.7</span><span class="op">)</span>,nrow<span class="op">=</span><span class="fl">2</span>,byrow<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">simpleMc</span><span class="op">&lt;-</span><span class="fu">new</span><span class="op">(</span><span class="st">"markovchain"</span>, states<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>,<span class="st">"b"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span><span class="va">simpleMc</span><span class="op">&lt;-</span><span class="fu"><a href="https://rdrr.io/r/methods/new.html" class="external-link">new</a></span><span class="op">(</span><span class="st">"markovchain"</span>, states<span class="op">=</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>,<span class="st">"b"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>              transitionMatrix<span class="op">=</span><span class="va">transMatr</span>, </span></span>
 <span class="r-in"><span>              name<span class="op">=</span><span class="st">"simpleMc"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co">#power</span></span></span>
@@ -278,7 +278,7 @@ also returned, invisibly, in the <code>details</code> element of the result.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">mcFit</span><span class="op">$</span><span class="va">estimate</span>, newdata<span class="op">=</span><span class="st">"b"</span>,n.ahead<span class="op">=</span><span class="fl">3</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "a" "b" "a"</span>
 <span class="r-in"><span><span class="co">#direct conversion</span></span></span>
-<span class="r-in"><span><span class="va">myMc</span><span class="op">&lt;-</span><span class="fu">as</span><span class="op">(</span><span class="va">transMatr</span>, <span class="st">"markovchain"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">myMc</span><span class="op">&lt;-</span><span class="fu"><a href="https://rdrr.io/r/methods/as.html" class="external-link">as</a></span><span class="op">(</span><span class="va">transMatr</span>, <span class="st">"markovchain"</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">#example of summary</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">simpleMc</span><span class="op">)</span></span></span>

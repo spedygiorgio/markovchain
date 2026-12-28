@@ -27,10 +27,11 @@ fromDictionary(d)
   a plain `n x n` matrix (with or without dimnames matching `d$states`)
   for convenience when building a dictionary by hand rather than from an
   existing `markovchain` object. When it is a plain matrix, `d$byrow` is
-  honored exactly as `new("markovchain", ...)` honors its own `byrow`
-  argument: the matrix is stored as given, with `d$byrow` only
-  documenting whether it is row- or column-stochastic (so a
-  column-stochastic matrix round-trips by setting `d$byrow = FALSE`,
+  honored exactly as
+  [`new`](https://rdrr.io/r/methods/new.html)`("markovchain", ...)`
+  honors its own `byrow` argument: the matrix is stored as given, with
+  `d$byrow` only documenting whether it is row- or column-stochastic (so
+  a column-stochastic matrix round-trips by setting `d$byrow = FALSE`,
   with no transposition performed here). When `d$transitionMatrix` is a
   nested list (as `toDictionary` produces), the nesting itself is always
   keyed `[[from]][[to]]` – i.e. row-stochastic – so it is always

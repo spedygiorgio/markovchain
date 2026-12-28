@@ -28,7 +28,8 @@ probabilityatT(
 
 - x0:
 
-  Optional index (position in `states(C)`) of the initial state.
+  Optional initial state, given by its index (position in `states(C)`)
+  or its name.
 
 - useRCpp:
 

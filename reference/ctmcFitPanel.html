@@ -178,6 +178,13 @@ and when <code>se = FALSE</code>);</p></dd>
 <dt><code>allowed</code></dt>
 <dd><p>the logical matrix of the transitions whose rates were estimated;</p></dd>
 
+<dt><code>closed</code></dt>
+<dd><p>the states that <code>allowed</code> lets the chain leave but whose
+rates were all estimated at zero, up to the tolerance of the
+algorithm (a character vector, usually empty): the expected number of
+exits is below 0.001 and the exit rate below <code>1e-4</code> times the
+largest one;</p></dd>
+
 <dt><code>deathExact</code></dt>
 <dd><p>the states whose entry times were treated as
 exact (a character vector, empty by default);</p></dd>

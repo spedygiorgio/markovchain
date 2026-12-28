@@ -124,7 +124,9 @@ statistics and their <code>jacobian</code> with respect to the free rates (named
 <code>"from-&gt;to"</code>). With <code>method = "bootstrap"</code> it has the matrix of
 <code>replicates</code> (one row per replicate, <code>NA</code> when omitted), the number of replicates <code>failures</code>
 in which each statistic could not be computed and the number <code>unconverged</code>
-of refits whose EM algorithm stopped before converging, which are omitted.</p>
+of refits whose EM algorithm stopped before converging, which are omitted,
+and the number <code>closed</code> of the other refits with a state that the model lets
+the chain leave but whose rates were all estimated at zero.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -141,11 +143,15 @@ estimates, with a warning, so the intervals ignore their uncertainty and
 can be too narrow.</p>
 <p><code>method = "bootstrap"</code> resamples the subjects with replacement, refits
 the model of <code>fit</code> (same states, allowed transitions and <code>deathExact</code>)
-to each sample, starting the EM algorithm from the estimate with
+to each sample, starting the EM algorithm from the estimate, with the
+rates close to zero raised a little so that they can move, and
 tolerance <code>max(tol, 1e-8)</code>, and takes the standard deviation and the
 percentiles of the statistics over the replicates. A refit that fails
 or does not converge is omitted and counted, with a warning when they are
-more than 5%. It needs a few seconds per hundred
+more than 5%. When every rate of leaving a state is estimated at zero, the
+state is absorbing in that refit, and a time to absorption would count the
+time to it. The statistics that depend on this are omitted, with a warning;
+the others, such as a transition probability, are kept. The bootstrap needs a few seconds per hundred
 replicates for a few hundred subjects, but it does not rely on the normal
 approximation. The intervals of the two methods should be close when the
 sample is large. When they are not, neither is safe: the sample is small

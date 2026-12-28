@@ -76,7 +76,9 @@ statistics and their `jacobian` with respect to the free rates (named
 `replicates` (one row per replicate, `NA` when omitted), the number of
 replicates `failures` in which each statistic could not be computed and
 the number `unconverged` of refits whose EM algorithm stopped before
-converging, which are omitted.
+converging, which are omitted, and the number `closed` of the other
+refits with a state that the model lets the chain leave but whose rates
+were all estimated at zero.
 
 ## Details
 
@@ -95,12 +97,17 @@ their uncertainty and can be too narrow.
 
 `method = "bootstrap"` resamples the subjects with replacement, refits
 the model of `fit` (same states, allowed transitions and `deathExact`)
-to each sample, starting the EM algorithm from the estimate with
-tolerance `max(tol, 1e-8)`, and takes the standard deviation and the
-percentiles of the statistics over the replicates. A refit that fails or
-does not converge is omitted and counted, with a warning when they are
-more than 5%. It needs a few seconds per hundred replicates for a few
-hundred subjects, but it does not rely on the normal approximation. The
+to each sample, starting the EM algorithm from the estimate, with the
+rates close to zero raised a little so that they can move, and tolerance
+`max(tol, 1e-8)`, and takes the standard deviation and the percentiles
+of the statistics over the replicates. A refit that fails or does not
+converge is omitted and counted, with a warning when they are more than
+5%. When every rate of leaving a state is estimated at zero, the state
+is absorbing in that refit, and a time to absorption would count the
+time to it. The statistics that depend on this are omitted, with a
+warning; the others, such as a transition probability, are kept. The
+bootstrap needs a few seconds per hundred replicates for a few hundred
+subjects, but it does not rely on the normal approximation. The
 intervals of the two methods should be close when the sample is large.
 When they are not, neither is safe: the sample is small for the model or
 a rate is close to zero, where the bootstrap can fail too.

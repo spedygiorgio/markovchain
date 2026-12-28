@@ -126,6 +126,13 @@ An object of class `ctmcPanelFit`, a list with
 
   the logical matrix of the transitions whose rates were estimated;
 
+- `closed`:
+
+  the states that `allowed` lets the chain leave but whose rates were
+  all estimated at zero, up to the tolerance of the algorithm (a
+  character vector, usually empty): the expected number of exits is
+  below 0.001 and the exit rate below `1e-4` times the largest one;
+
 - `deathExact`:
 
   the states whose entry times were treated as exact (a character

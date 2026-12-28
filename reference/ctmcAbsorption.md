@@ -53,6 +53,15 @@ absorption when starting from \\i\\, so the mean absorption times are
 \\Q_T\\. It is first checked that every transient state can reach an
 absorbing state; otherwise \\Q_T\\ is singular and an error is given.
 
+Every state with exit rate 0 counts as absorbing. In a generator
+estimated from data this can include a state that the model lets the
+chain leave, if all its rates were estimated at zero. The time to
+absorption is then finite although the time to a given state, such as
+death, is infinite with positive probability;
+[`absorptionProbabilities()`](absorptionProbabilities.md) shows it, and
+[`ctmcFitPanel()`](ctmcFitPanel.md) and
+[`ctmcPanelProperties()`](ctmcPanelProperties.md) warn.
+
 ## References
 
 Kulkarni, V. G. (2011). Introduction to Modeling and Analysis of

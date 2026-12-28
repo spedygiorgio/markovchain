@@ -163,7 +163,7 @@ of Stochastic Systems, 2nd ed. Springer. Chapter 6.</p>
 <span class="r-in"><span><span class="va">zone</span> <span class="op">&lt;-</span> <span class="fu">ctmcFromEvents</span><span class="op">(</span><span class="va">space</span>, <span class="va">events</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">pi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="steadyStates.html">steadyStates</a></span><span class="op">(</span><span class="va">zone</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># mean number of people in the zone</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">pi</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">space</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">pi</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">space</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.524743</span>
 </code></pre></div>
     </div>

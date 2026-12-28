@@ -104,6 +104,12 @@ mean absorption times are \(N 1\), the absorption probabilities
 solved directly, without inverting \(Q_T\). It is first checked that
 every transient state can reach an absorbing state; otherwise
 \(Q_T\) is singular and an error is given.</p>
+<p>Every state with exit rate 0 counts as absorbing. In a generator
+estimated from data this can include a state that the model lets the
+chain leave, if all its rates were estimated at zero. The time to
+absorption is then finite although the time to a given state, such as
+death, is infinite with positive probability; <code><a href="absorptionProbabilities.html">absorptionProbabilities()</a></code>
+shows it, and <code><a href="ctmcFitPanel.html">ctmcFitPanel()</a></code> and <code><a href="ctmcPanelProperties.html">ctmcPanelProperties()</a></code> warn.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -132,7 +138,7 @@ Section 3.3.</p>
 <span class="r-in"><span>                <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>,</span></span>
 <span class="r-in"><span>                <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">4</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>              dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">states</span>, <span class="va">states</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">machine</span> <span class="op">&lt;-</span> <span class="fu">new</span><span class="op">(</span><span class="st">"ctmc"</span>, states <span class="op">=</span> <span class="va">states</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span>, generator <span class="op">=</span> <span class="va">gen</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">machine</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/methods/new.html" class="external-link">new</a></span><span class="op">(</span><span class="st">"ctmc"</span>, states <span class="op">=</span> <span class="va">states</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span>, generator <span class="op">=</span> <span class="va">gen</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="meanAbsorptionTime.html">meanAbsorptionTime</a></span><span class="op">(</span><span class="va">machine</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   W   D </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2.5 1.0 </span>

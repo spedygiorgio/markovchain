@@ -37,8 +37,8 @@ impreciseProbabilityatT(C, i, t = 0, s, error = 10^-3, useRCpp = TRUE)
 
 - useRCpp:
 
-  Logical: use the C++ implementation (default)? It requires `t` and `s`
-  to be integer-valued.
+  Logical: use the C++ implementation (default) or the equivalent R
+  code?
 
 ## Value
 

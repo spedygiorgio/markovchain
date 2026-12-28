@@ -2,6 +2,59 @@
 
 ## markovchain 1.3.0
 
+- [`ctmcFitPanel()`](../reference/ctmcFitPanel.md) returns in `closed`
+  the states that the model lets the chain leave but whose rates were
+  all estimated at zero, and
+  [`ctmcPanelProperties()`](../reference/ctmcPanelProperties.md) uses
+  it. The EM algorithm usually stops at a very small rate instead of
+  zero, and such states were missed: there was no warning, and the
+  bootstrap interval of
+  [`meanAbsorptionTime()`](../reference/meanAbsorptionTime.md) was made
+  of arbitrary values and could leave the estimate out. A state is now
+  in `closed` when the expected number of exits is negligible and its
+  exit rate is far below the largest one, so slow rates with observed
+  exits are not affected. A statistic that is lost in all the refits
+  gets `NA` limits with a warning, and the others keep their intervals.
+- [`probabilityatT()`](../reference/probabilityatT.md) accepts the
+  initial state `x0` by name, as
+  [`occupationTime()`](../reference/occupationTime.md) does, and not
+  only by index.
+- [`impreciseProbabilityatT()`](../reference/impreciseProbabilityatT.md)
+  accepts times `t` and `s` that are not whole numbers also with the C++
+  code (the default), which used to require integers.
+- Continuous time chains with very large or very small rates:
+  [`kemenyConstant()`](../reference/kemenyConstant.md) for `ctmc`
+  objects, and the value of
+  `markovSensitivity(statistic = "kemenyConstant")`, lost their digits
+  to cancellation when the rates were large (relative error of 1e-4 for
+  rates of order 1e6, completely wrong for 1e9), without a warning.
+  Kemeny’s constant, the mean first passage and recurrence times and the
+  sensitivities of irreducible chains are now computed from the
+  generator divided by its largest exit rate, so they no longer depend
+  on the time unit. The tests multiply the rates by factors from 1e-13
+  to 1e12.
+- The checks on generators follow the size of the rates. The rows of a
+  `ctmc` must sum to zero up to 5e-6, as before, or up to the rounding
+  error of the sum when the rates are very large (most valid generators
+  with rates of order 1e11 were rejected). When the sums are within that
+  limit but above 0.1% of the largest rate, as in a generator with small
+  rates copied from a table with few decimals, there is now a warning
+  that says how to correct the diagonal.
+  [`generatorToTransitionMatrix()`](../reference/generatorToTransitionMatrix.md)
+  takes a state as absorbing if its exit rate is below 1e-10, or 1e-10
+  times the largest one when all the rates are below 1; every state of a
+  chain with rates of order 1e-11 used to be absorbing.
+- `impreciseProbabilityatT(useRCpp = FALSE)` always returned the
+  probabilities of the last state, whatever `i`, and made one step too
+  many; it now agrees with the C++ code (the default, which was right).
+- [`ctmcFitPanel()`](../reference/ctmcFitPanel.md) warns when every rate
+  of leaving a state was estimated at zero although `allowed` lets the
+  chain leave it.
+  [`meanAbsorptionTime()`](../reference/meanAbsorptionTime.md) of the
+  estimate then counts that state as absorbing and gives a finite time,
+  also when the time to the other absorbing states is infinite. Only
+  [`ctmcPanelProperties()`](../reference/ctmcPanelProperties.md) used to
+  warn. The estimates do not change.
 - [`steadyStates()`](../reference/steadyStates.md) for a `ctmc` whose
   only closed class is an absorbing state returns the distribution that
   puts all the mass on it. It used to divide by the exit rate of that
@@ -28,6 +81,21 @@
   did not converge, which used to enter the percentiles. They are still
   counted in `unconverged`, and a warning is given when more than 5% of
   the refits are left out.
+- [`ctmcPanelProperties()`](../reference/ctmcPanelProperties.md) detects
+  a state that the model lets the chain leave but whose rates were all
+  estimated at zero. Such a state is absorbing in the estimate, and
+  [`meanAbsorptionTime()`](../reference/meanAbsorptionTime.md) gave the
+  time to it or to the other absorbing states, a finite value in place
+  of an infinite one. The bootstrap omits the affected statistics of
+  those replicates with a warning and counts the refits in `closed`; at
+  the estimate itself there is a warning.
+- The refits of `ctmcPanelProperties(method = "bootstrap")` no longer
+  keep at zero the rates that were estimated at zero. They started from
+  the estimate, where such a rate is a very small positive number that
+  the EM algorithm raises too slowly, so some refits stopped below the
+  maximum of the likelihood and the intervals ignored the uncertainty of
+  those rates. The allowed rates now start at 1% of the largest exit
+  rate or more.
 - `ctmc` objects now have
   [`show()`](https://rdrr.io/r/methods/show.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) methods.

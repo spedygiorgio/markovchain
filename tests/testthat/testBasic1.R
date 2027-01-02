@@ -429,11 +429,14 @@ testmarkov <- new("markovchain", states = statesNames, transitionMatrix =
                            dimnames = list(statesNames, statesNames)
                     ))
 answer <- matrix(c(.8000,
-                   0.6000,
-                   0.2540
+                   0.1600,
+                   0.0320
                    ),nrow = 3,dimnames = list(c("1","2","3"),"set"))
 test_that("firstPassageMultiple function satisfies", {
   expect_equal(firstPassageMultiple(testmarkov,"a",c("b","c"),3),answer)
+  # starting inside the set: first return to it
+  expect_equal(as.numeric(firstPassageMultiple(testmarkov,"b",c("b","c"),3)), c(0.5, 0.4, 0.08))
+  expect_equal(sum(firstPassageMultiple(testmarkov,"c",c("a","b"),50)), 1)
 })
                           
 

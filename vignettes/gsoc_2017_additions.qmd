@@ -321,7 +321,7 @@ We apply `firstPassageMultiple` to calculate the first passage probabilities to 
 firstPassageMultiple(testmarkov,"a",c("b","c"),4)
 ```
 
-The output shows the probability that the process hits any state of the set for the first time at step $n$. For instance, the probability of hitting $"b"$ or $"c"$ for the first time at step $2$ is $0.6000$.
+The output shows the probability that the process hits any state of the set for the first time at step $n$. For instance, the probability of hitting $"b"$ or $"c"$ for the first time at step $2$ is $0.1600$.
 
 # Mean occupation of the states during the first N steps
 

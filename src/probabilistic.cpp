@@ -523,7 +523,11 @@ NumericVector firstPassageMultipleRCpp(NumericMatrix P,int i, NumericVector setn
     H[0] += G(i-1, setno[k]-1);
   }
   
-  arma::mat E = 1 - arma::eye(P.ncol(), P.ncol());
+  // paths that already entered the set, through any of its states, are not allowed to continue
+  arma::mat E = arma::ones(P.ncol(), P.ncol());
+  for (unsigned int k = 0; k < size; k++) {
+    E.row(setno[k]-1).zeros();
+  }
   
   for (int m = 1; m < n; m++) {
     G = Pa * (G%E);
